@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Карманный байер</title>
   <script src="https://telegram.org"></script>
-<link rel="preconnect" href="https://googleapis.com">
-<link rel="preconnect" href="https://gstatic.com" crossorigin>
-<link href="https://googleapis.com" rel="stylesheet">
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root {
       --bg: #f6f7f9;
@@ -24,29 +24,31 @@
       --danger-soft: rgba(229, 57, 53, 0.10);
       --warn: #f59e0b;
       --warn-soft: rgba(245, 158, 11, 0.12);
-      --glass: rgba(255, 255, 255, 0.82);
+      --glass: rgba(255, 255, 255, 0.85);
       --shadow: 0 8px 24px rgba(17, 19, 24, 0.04);
+      --shimmer-1: #eceef2;
+      --shimmer-2: #f8f9fb;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0d0f12;
-        --surface: #16191f;
-        --surface-2: #1f242d;
-        --text: #f3f5f8;
-        --text-sec: #8a93a6;
-        --border: rgba(255, 255, 255, 0.08);
-        --accent: #ffffff;
-        --accent-text: #0d0f12;
-        --brand: #00d2a8;
-        --brand-soft: rgba(0, 210, 168, 0.14);
-        --danger: #ff5c5c;
-        --danger-soft: rgba(255, 92, 92, 0.14);
-        --warn: #fbbf24;
-        --warn-soft: rgba(251, 191, 36, 0.14);
-        --glass: rgba(22, 25, 31, 0.82);
-        --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-      }
+    html[data-theme="dark"] {
+      --bg: #0d0f12;
+      --surface: #16191f;
+      --surface-2: #1f242d;
+      --text: #f3f5f8;
+      --text-sec: #8a93a6;
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #ffffff;
+      --accent-text: #0d0f12;
+      --brand: #00d2a8;
+      --brand-soft: rgba(0, 210, 168, 0.14);
+      --danger: #ff5c5c;
+      --danger-soft: rgba(255, 92, 92, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --glass: rgba(22, 25, 31, 0.86);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      --shimmer-1: #1c2028;
+      --shimmer-2: #252b36;
     }
 
     * {
@@ -57,11 +59,12 @@
 
     body {
       margin: 0;
-      padding: 0 0 96px;
+      padding: 0 0 100px;
       background: var(--bg);
       color: var(--text);
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
     }
 
     .container {
@@ -70,7 +73,7 @@
       padding: 0 16px;
     }
 
-    /* ЛИПКИЙ СТЕКЛЯННЫЙ ХЕДЕР КАК НА СОВРЕМЕННОМ САЙТЕ */
+    /* ЛИПКИЙ СТЕКЛЯННЫЙ ХЕДЕР */
     .topbar {
       position: sticky;
       top: 0;
@@ -79,7 +82,7 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 11px 16px;
       margin-bottom: 16px;
     }
 
@@ -89,6 +92,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .brand {
@@ -122,10 +126,32 @@
     .brand-sub {
       font-size: 10px;
       color: var(--text-sec);
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.3px;
       text-transform: uppercase;
       margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      padding: 0;
     }
 
     .rate-pill {
@@ -134,9 +160,9 @@
       gap: 6px;
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 99px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       box-shadow: var(--shadow);
@@ -156,11 +182,11 @@
       50% { opacity: 0.5; transform: scale(0.85); }
     }
 
-    /* КАРТОЧКИ И ТИПОГРАФИКА */
+    /* СЕКЦИИ И КАРТОЧКИ */
     .section-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       margin: 4px 2px 12px;
     }
 
@@ -189,7 +215,7 @@
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.45px;
       color: var(--text-sec);
       margin-bottom: 7px;
       display: flex;
@@ -197,23 +223,41 @@
       align-items: center;
     }
 
+    .help-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
     .input-wrap {
       position: relative;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     input, textarea, select {
       width: 100%;
-      padding: 13px 14px;
+      padding: 12px 14px;
       border-radius: 14px;
       border: 1.5px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       outline: none;
       transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 10px;
     }
+
+    .input-wrap input { margin-bottom: 0; }
 
     input:focus, textarea:focus, select:focus {
       border-color: var(--text);
@@ -223,7 +267,7 @@
     .input-hero {
       font-size: 22px;
       font-weight: 800;
-      padding-right: 44px;
+      padding-right: 58px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -232,18 +276,34 @@
       right: 14px;
       top: 50%;
       transform: translateY(-50%);
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--text-sec);
       pointer-events: none;
     }
+
+    /* БЕЙДЖ РАСПОЗНАННОЙ ПЛОЩАДКИ */
+    .plat-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .plat-poizon { background: rgba(0, 184, 148, 0.16); color: #00b894; }
+    .plat-1688 { background: rgba(255, 106, 0, 0.16); color: #ff6a00; }
+    .plat-taobao { background: rgba(255, 80, 0, 0.16); color: #ff5000; }
+    .plat-pdd { background: rgba(224, 46, 36, 0.16); color: #e02e24; }
+    .plat-other { background: var(--surface-2); color: var(--text-sec); }
 
     /* БЫСТРЫЕ ЧИПСЫ ВЕСА */
     .chips {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
-      margin: -6px 0 14px;
+      margin: -2px 0 14px;
     }
 
     .chip {
@@ -296,29 +356,19 @@
       border-top: 1px dashed var(--border);
     }
 
-    .sum-total-lbl {
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .sum-total-val {
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.6px;
-      font-variant-numeric: tabular-nums;
-    }
+    .sum-total-lbl { font-size: 13px; font-weight: 700; }
+    .sum-total-val { font-size: 24px; font-weight: 800; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; }
 
     /* КНОПКИ */
     .btn-primary {
       width: 100%;
-      padding: 15px 18px;
+      padding: 14px 18px;
       border: none;
       border-radius: 14px;
       background: var(--accent);
       color: var(--accent-text);
       font-size: 14px;
       font-weight: 700;
-      letter-spacing: -0.1px;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -326,17 +376,34 @@
       gap: 8px;
       transition: transform 0.12s, opacity 0.2s;
     }
-
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.5; }
+
+    .btn-outline {
+      width: 100%;
+      padding: 13px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s;
+    }
+    .btn-outline:active { transform: scale(0.98); }
 
     .btn-secondary {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 10px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -355,6 +422,67 @@
       cursor: pointer;
     }
 
+    /* МУЛЬТИ-КОРЗИНА */
+    .cart-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .cart-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .cart-del {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cart-link {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .cart-meta {
+      font-size: 11.5px;
+      color: var(--text-sec);
+      line-height: 1.4;
+    }
+
+    /* СКЕЛЕТОН-ЗАГРУЗКА (SHIMMER) */
+    .skeleton {
+      background: linear-gradient(90deg, var(--shimmer-1) 25%, var(--shimmer-2) 50%, var(--shimmer-1) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 10px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
     /* КАРТОЧКИ ПОСЫЛОК + ТРЕКЕР МАРШРУТА */
     .order-card {
       background: var(--surface);
@@ -366,102 +494,33 @@
       cursor: pointer;
       transition: transform 0.12s ease;
     }
-
     .order-card:active { transform: scale(0.99); }
     .order-card.has-debt { border-color: rgba(229, 57, 53, 0.35); }
 
-    .order-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
+    .order-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .order-title { font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -0.2px; }
+    .order-price-tag { font-size: 14px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
-    .order-title {
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.35;
-      letter-spacing: -0.2px;
-    }
-
-    .order-price-tag {
-      font-size: 14px;
-      font-weight: 800;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .badges-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 8px;
-      letter-spacing: 0.1px;
-    }
-
+    .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 8px; }
     .pill-status { background: var(--surface-2); color: var(--text); }
     .pill-minsk { background: var(--brand-soft); color: var(--brand); }
     .pill-wait { background: var(--warn-soft); color: var(--warn); }
     .pill-debt { background: var(--danger-soft); color: var(--danger); }
     .pill-paid { background: var(--brand-soft); color: var(--brand); }
 
-    /* 4-ШАГОВЫЙ ПРОГРЕСС-БАР МАРШРУТА КНР -> МИНСК */
-    .route-track {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      margin-top: 13px;
-    }
-
-    .route-seg {
-      height: 4px;
-      border-radius: 4px;
-      background: var(--surface-2);
-      overflow: hidden;
-    }
-
+    .route-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 13px; }
+    .route-seg { height: 4px; border-radius: 4px; background: var(--surface-2); }
     .route-seg.done { background: var(--brand); }
     .route-seg.active { background: var(--text); }
+    .route-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-sec); font-weight: 600; margin-top: 5px; }
 
-    .route-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      color: var(--text-sec);
-      font-weight: 600;
-      margin-top: 5px;
-    }
-
-    .order-details {
-      display: none;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
-      font-size: 13px;
-    }
-
+    .order-details { display: none; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 13px; }
     .order-card.expanded .order-details { display: block; }
+    .det-line { display: flex; justify-content: space-between; padding: 4px 0; color: var(--text-sec); }
+    .det-line b { color: var(--text); font-variant-numeric: tabular-nums; }
 
-    .det-line {
-      display: flex;
-      justify-content: space-between;
-      padding: 4px 0;
-      color: var(--text-sec);
-    }
-
-    .det-line b {
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* БАНКОВСКАЯ КАРТА БАЛАНСА ВО ВКЛАДКЕ ОПЛАТА */
+    /* БАНКОВСКАЯ КАРТА ОПЛАТЫ */
     .wallet-card {
       background: linear-gradient(135deg, #161922 0%, #252b38 100%);
       color: #ffffff;
@@ -472,152 +531,68 @@
       overflow: hidden;
       box-shadow: 0 14px 30px rgba(17, 19, 24, 0.18);
     }
-
     .wallet-card::after {
-      content: '';
-      position: absolute;
-      right: -30px;
-      top: -30px;
-      width: 130px;
-      height: 130px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0, 210, 168, 0.25) 0%, transparent 70%);
-      pointer-events: none;
+      content: ''; position: absolute; right: -30px; top: -30px; width: 130px; height: 130px;
+      border-radius: 50%; background: radial-gradient(circle, rgba(0, 210, 168, 0.25) 0%, transparent 70%); pointer-events: none;
     }
-
-    .wallet-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: rgba(255, 255, 255, 0.65);
-      font-weight: 700;
-    }
-
-    .wallet-debt-lbl {
-      font-size: 12px;
-      color: rgba(255, 255, 255, 0.7);
-      margin-top: 16px;
-    }
-
-    .wallet-debt-val {
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: -0.8px;
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .wallet-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .wallet-stat-lbl { font-size: 11px; color: rgba(255, 255, 255, 0.6); }
+    .wallet-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.65); font-weight: 700; }
+    .wallet-debt-lbl { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 14px; }
+    .wallet-debt-val { font-size: 30px; font-weight: 800; letter-spacing: -0.8px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .wallet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .wallet-stat-lbl { font-size: 11px; color: rgba(255,255,255,0.6); }
     .wallet-stat-val { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
     /* УВЕДОМЛЕНИЯ */
-    .notif-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 15px;
-      margin-bottom: 10px;
-      box-shadow: var(--shadow);
-    }
-
-    .notif-card.is-new {
-      border-left: 4px solid var(--brand);
-    }
-
-    .notif-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
+    .notif-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 15px; margin-bottom: 10px; box-shadow: var(--shadow); }
+    .notif-card.is-new { border-left: 4px solid var(--brand); }
+    .notif-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
     .notif-title { font-size: 14px; font-weight: 700; }
     .notif-date { font-size: 11px; color: var(--text-sec); white-space: nowrap; }
     .notif-body { font-size: 13px; color: var(--text-sec); line-height: 1.45; white-space: pre-line; }
 
-    /* ПЛАВАЮЩАЯ НИЖНЯЯ НАВИГАЦИЯ (ОСТРОВ) */
-    .dock-wrap {
-      position: fixed;
-      bottom: 12px;
-      left: 12px;
-      right: 12px;
-      z-index: 60;
+    /* СПИСОК КЛИЕНТОВ В АДМИНКЕ */
+    .cli-row {
       display: flex;
-      justify-content: center;
-      pointer-events: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
     }
+    .cli-row:last-child { border-bottom: none; padding-bottom: 0; }
 
+    /* МОДАЛЬНЫЙ ГАЙД POIZON */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      background: var(--surface); color: var(--text); width: 100%; max-width: 520px;
+      border-radius: 24px 24px 0 0; padding: 20px 18px 28px; box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    /* ПЛАВАЮЩАЯ НИЖНЯЯ НАВИГАЦИЯ */
+    .dock-wrap { position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
     .dock {
-      pointer-events: auto;
-      width: 100%;
-      max-width: 500px;
-      background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 6px;
-      display: flex;
+      pointer-events: auto; width: 100%; max-width: 500px; background: var(--glass);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 6px; display: flex;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
     }
-
     .dock-item {
-      position: relative;
-      flex: 1;
-      padding: 8px 4px;
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      color: var(--text-sec);
-      font-size: 10px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
+      position: relative; flex: 1; padding: 8px 4px; border-radius: 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--text-sec); font-size: 10px; font-weight: 600; cursor: pointer; transition: all 0.18s ease;
     }
-
-    .dock-item.active {
-      background: var(--accent);
-      color: var(--accent-text);
-      font-weight: 700;
-    }
-
-    .dock-icon {
-      width: 20px;
-      height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .dock-item.active { background: var(--accent); color: var(--accent-text); font-weight: 700; }
+    .dock-icon { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; }
     .dock-badge {
-      position: absolute;
-      top: 4px;
-      right: 18%;
-      background: var(--danger);
-      color: #ffffff;
-      font-size: 9px;
-      font-weight: 800;
-      min-width: 15px;
-      height: 15px;
-      line-height: 15px;
-      border-radius: 99px;
-      padding: 0 4px;
-      text-align: center;
+      position: absolute; top: 4px; right: 18%; background: var(--danger); color: #ffffff;
+      font-size: 9px; font-weight: 800; min-width: 15px; height: 15px; line-height: 15px;
+      border-radius: 99px; padding: 0 4px; text-align: center;
     }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -639,9 +614,12 @@
           <div class="brand-sub">CN ✈ BY Logistics</div>
         </div>
       </div>
-      <div class="rate-pill">
-        <span class="live-dot"></span>
-        <span id="rateBadge">1¥ = 0.480 BYN</span>
+      <div class="top-actions">
+        <div class="rate-pill">
+          <span class="live-dot"></span>
+          <span id="rateBadge">1¥ = 0.480 BYN</span>
+        </div>
+        <button class="theme-btn" id="themeToggleBtn" onclick="toggleThemeManual()" title="Сменить тему">☀️</button>
       </div>
     </div>
   </header>
@@ -664,23 +642,26 @@
     <!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
     <div id="mainContent">
 
-      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР -->
+      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР И МУЛЬТИ-КОРЗИНА -->
       <section id="tab-calc" class="tab active">
         <div class="section-head">
           <div class="section-title">Калькулятор</div>
-          <div class="section-sub">Мгновенный расчёт в BYN</div>
+          <button class="btn-secondary" onclick="copyCalcResult()">📋 Скопировать расчёт</button>
         </div>
 
         <div class="card">
-          <label class="field-label">Стоимость товара в Китае</label>
+          <label class="field-label">
+            <span>Цена за 1 шт. в Китае (Юани ¥)</span>
+            <span class="help-btn" onclick="openPoizonGuide()" title="Как найти цену?">?</span>
+          </label>
           <div class="input-wrap">
             <input type="number" id="cnyInput" class="input-hero" placeholder="0" inputmode="decimal" oninput="recalc()">
             <span class="input-suffix">¥ CNY</span>
           </div>
 
           <label class="field-label">
-            <span>Примерный вес (необязательно)</span>
-            <span style="font-weight:500; text-transform:none;">Быстрый выбор ↓</span>
+            <span>Примерный вес 1 шт. (необязательно)</span>
+            <span style="font-weight:500; text-transform:none;">Пресеты ↓</span>
           </label>
           <div class="input-wrap" style="margin-bottom:10px;">
             <input type="number" id="weightInput" step="0.1" placeholder="Например: 1.1" inputmode="decimal" oninput="recalc()">
@@ -689,31 +670,65 @@
 
           <div class="chips">
             <div class="chip" onclick="setQuickWeight(0.35)">👕 Футболка ~0.35 кг</div>
-            <div class="chip" onclick="setQuickWeight(0.75)">👖 Худи / Джинсы ~0.75 кг</div>
+            <div class="chip" onclick="setQuickWeight(0.75)">👖 Худи ~0.75 кг</div>
             <div class="chip" onclick="setQuickWeight(1.15)">👟 Кроссовки ~1.15 кг</div>
             <div class="chip" onclick="setQuickWeight(1.60)">🧥 Куртка ~1.6 кг</div>
           </div>
 
           <div class="calc-summary">
-            <div class="sum-line"><span>Выкуп с комиссией байера:</span><b id="resBuyout">0.00 BYN</b></div>
+            <div class="sum-line"><span>Выкуп 1 шт. с комиссией:</span><b id="resBuyout">0.00 BYN</b></div>
             <div class="sum-line"><span>Доставка в Минск:</span><b id="resDelivery">по приходу</b></div>
             <div class="sum-total">
-              <span class="sum-total-lbl">Итого к расчёту:</span>
+              <span class="sum-total-lbl">Итого расчёт (за <span id="resQtyLabel">1</span> шт.):</span>
               <span class="sum-total-val" id="resTotal">0.00 BYN</span>
             </div>
           </div>
         </div>
 
+        <!-- ФОРМА ПОЗИЦИИ ДЛЯ ДОБАВЛЕНИЯ В КОРЗИНУ (4 ПОЛЯ) -->
         <div class="card">
-          <label class="field-label">Оформить заявку на выкуп</label>
-          <input type="text" id="orderLink" placeholder="Ссылка Poizon / 1688 / Taobao и размер">
-          <button class="btn-primary" id="btnOrder" onclick="sendOrderRequest()">
-            <span>Отправить заявку байеру</span>
+          <div class="field-label">
+            <span>Позиция для заказа</span>
+            <span id="detectedPlatformBadge"></span>
+          </div>
+
+          <input type="text" id="itemLinkInput" placeholder="1. Ссылка на товар (Poizon / 1688 / Taobao / PDD)" oninput="onLinkInput()">
+
+          <div class="grid-2" style="margin-bottom:0;">
+            <input type="text" id="itemSizeInput" placeholder="2. Размер / модификация" style="margin-bottom:10px;">
+            <input type="number" id="itemQtyInput" value="1" min="1" max="99" placeholder="3. Кол-во (шт.)" inputmode="numeric" oninput="recalc()" style="margin-bottom:10px;">
+          </div>
+
+          <input type="text" id="itemCommentInput" placeholder="4. Комментарий (пожелания / что уточнить у продавца)">
+
+          <button class="btn-outline" onclick="addToCart()">
+            <span>＋ Добавить позицию в корзину</span>
+          </button>
+        </div>
+
+        <!-- СПИСОК ПОЗИЦИЙ В КОРЗИНЕ -->
+        <div class="card" id="cartCard" style="display:none;">
+          <div class="field-label">
+            <span>🛒 Ваша корзина (<span id="cartCount">0</span> поз.)</span>
+            <span style="color:var(--danger); cursor:pointer;" onclick="clearCart()">Очистить</span>
+          </div>
+
+          <div id="cartItemsContainer"></div>
+
+          <div class="calc-summary" style="margin-top:10px; margin-bottom:12px;">
+            <div class="sum-line"><span>Всего товаров в юанях:</span><b id="cartTotalCny">0 ¥</b></div>
+            <div class="sum-total">
+              <span class="sum-total-lbl">Общий расчёт корзины:</span>
+              <span class="sum-total-val" style="font-size:21px;" id="cartTotalByn">0.00 BYN</span>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="btnSendCart" onclick="sendCartToBuyer()">
+            <span>Отправить всю корзину байеру</span>
             <span>→</span>
           </button>
         </div>
       </section>
-
       <!-- ВКЛАДКА 2: МОИ ПОСЫЛКИ -->
       <section id="tab-orders" class="tab">
         <div class="section-head">
@@ -732,7 +747,17 @@
         </div>
 
         <div id="ordersContainer">
-          <div class="card"><div style="color:var(--text-sec); font-size:13px;">Синхронизация заказов...</div></div>
+          <!-- Скелетон-загрузка при первом входе -->
+          <div class="card">
+            <div class="skeleton" style="height:18px; width:68%; margin-bottom:10px;"></div>
+            <div class="skeleton" style="height:22px; width:42%; margin-bottom:14px;"></div>
+            <div class="skeleton" style="height:6px; width:100%;"></div>
+          </div>
+          <div class="card">
+            <div class="skeleton" style="height:18px; width:55%; margin-bottom:10px;"></div>
+            <div class="skeleton" style="height:22px; width:38%; margin-bottom:14px;"></div>
+            <div class="skeleton" style="height:6px; width:100%;"></div>
+          </div>
         </div>
 
         <button class="btn-ghost" id="btnLogout" style="display:none;" onclick="logoutProfile()">Сменить профиль (Chat ID)</button>
@@ -745,7 +770,10 @@
           <div class="section-sub">История статусов</div>
         </div>
         <div id="notifsContainer">
-          <div class="card"><div style="color:var(--text-sec); font-size:13px;">Загрузка событий...</div></div>
+          <div class="card">
+            <div class="skeleton" style="height:16px; width:50%; margin-bottom:8px;"></div>
+            <div class="skeleton" style="height:14px; width:85%;"></div>
+          </div>
         </div>
       </section>
 
@@ -778,7 +806,10 @@
         <div class="card" id="reqCardBox">
           <div class="field-label">
             <span>Реквизиты и самовывоз</span>
-            <button class="btn-secondary" style="padding:4px 9px; font-size:11px;" onclick="copyRequisites()">📋 Копировать</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyCardOrPhone()">💳 Карта / Тел.</button>
+              <button class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyRequisites()">📋 Всё</button>
+            </div>
           </div>
           <div style="font-size:13px; color:var(--text); line-height:1.55; white-space:pre-line;" id="finReq">Загрузка реквизитов...</div>
         </div>
@@ -792,6 +823,7 @@
           </button>
         </div>
       </section>
+
       <!-- ВКЛАДКА 5: АДМИНКА (ВИДНА ТОЛЬКО ВЛАДЕЛЬЦУ) -->
       <section id="tab-admin" class="tab">
         <div class="section-head">
@@ -810,8 +842,40 @@
           </div>
         </div>
 
+        <!-- СИМУЛЯТОР МАРЖИ БАЙЕРА -->
         <div class="card">
-          <div class="field-label">Настройки курсов и доступа</div>
+          <div class="field-label">📈 Симулятор чистой прибыли (маржи)</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Цена в КНР (¥)</label>
+              <input type="number" id="simCny" placeholder="399" oninput="recalcMargin()">
+            </div>
+            <div>
+              <label class="field-label">Вес (кг)</label>
+              <input type="number" step="0.1" id="simWeight" placeholder="1.1" oninput="recalcMargin()">
+            </div>
+          </div>
+          <div class="calc-summary">
+            <div class="sum-line"><span>Выручка от клиента:</span><b id="simRev">0.00 BYN</b></div>
+            <div class="sum-line"><span>Ваша себестоимость (с карго и страх.):</span><b id="simCost">0.00 BYN</b></div>
+            <div class="sum-total">
+              <span class="sum-total-lbl">Чистая прибыль байера:</span>
+              <span class="sum-total-val" style="font-size:19px; color:var(--brand);" id="simProfit">0.00 BYN</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- УПРАВЛЕНИЕ КЛИЕНТАМИ -->
+        <div class="card">
+          <div class="field-label">
+            <span>👥 Клиенты и доступ (<span id="admClientsCount">0</span>)</span>
+          </div>
+          <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
+          <div id="admClientsList" style="max-height:280px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="card">
+          <div class="field-label">⚙️ Настройки курсов и доступа</div>
           <label class="field-label" style="margin-top:8px;">Режим работы бота</label>
           <select id="setBotMode">
             <option value="Работает">🟢 Работает (для одобренных клиентов)</option>
@@ -861,13 +925,30 @@
         </div>
 
         <div class="card">
-          <div class="field-label">Текущие должники</div>
+          <div class="field-label">🔻 Текущие должники</div>
           <div id="admDebtorsList" style="font-size:13px; line-height:1.65; color:var(--text);">Нет долгов</div>
         </div>
       </section>
 
     </div>
   </main>
+
+  <!-- ГАЙД: КАК НАЙТИ ЦЕНУ НА POIZON / 1688 -->
+  <div class="modal-backdrop" id="guideModal" onclick="if(event.target===this)closePoizonGuide()">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:17px; font-weight:800;">Как узнать точную цену в ¥</div>
+        <button class="theme-btn" onclick="closePoizonGuide()">✕</button>
+      </div>
+      <div style="font-size:13px; line-height:1.55; color:var(--text-sec);">
+        <p style="margin-top:0;"><b style="color:var(--text);">1. Poizon (Dewu):</b><br>
+        Откройте карточку товара → нажмите большую бирюзовую кнопку внизу → выберите свой размер. Вводите цену над <b>обычной бирюзовой кнопкой</b> (без значка молнии ≈ — кнопка с молнией означает ускоренную доставку из-за рубежа с пошлиной).</p>
+        <p><b style="color:var(--text);">2. 1688 / Taobao / Pinduoduo:</b><br>
+        Нажмите кнопку выбора цвета/модификации, чтобы увидеть финальную цену именно за нужный вариант (часто на обложке указана минимальная цена за аксессуар или мелкий опт).</p>
+      </div>
+      <button class="btn-primary" style="margin-top:8px;" onclick="closePoizonGuide()">Понятно</button>
+    </div>
+  </div>
 
   <!-- ПЛАВАЮЩАЯ НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
   <nav class="dock-wrap" id="bottomNav">
@@ -922,6 +1003,49 @@
     let isSyncing = false;
     let expandedCards = {};
     let autoRefreshTimer = null;
+    let cartItems = [];
+    let lastAnimatedTotal = 0;
+
+    /* УПРАВЛЕНИЕ СВЕТЛОЙ / ТЁМНОЙ ТЕМОЙ И ОКРАШИВАНИЕМ TELEGRAM */
+    function applyTheme(mode) {
+      const isDark = (mode === 'dark');
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.innerText = isDark ? '🌙' : '☀️';
+
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+          const bgHex = isDark ? '#0d0f12' : '#f6f7f9';
+          if (tg.setHeaderColor) tg.setHeaderColor(bgHex);
+          if (tg.setBackgroundColor) tg.setBackgroundColor(bgHex);
+        }
+      } catch (e) {}
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem('kb_theme_override');
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+        return;
+      }
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && tg.colorScheme) {
+        applyTheme(tg.colorScheme);
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        applyTheme('dark');
+      } else {
+        applyTheme('light');
+      }
+    }
+
+    function toggleThemeManual() {
+      haptic('light');
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('kb_theme_override', next);
+      applyTheme(next);
+    }
 
     function haptic(type) {
       try {
@@ -931,6 +1055,239 @@
         else if (type === 'medium') hf.impactOccurred('medium');
         else if (type === 'success') hf.notificationOccurred('success');
       } catch (e) {}
+    }
+
+    /* АНИМАЦИЯ БЕГУЩИХ ЦИФР */
+    function animateTotalValue(targetVal) {
+      const el = document.getElementById('resTotal');
+      if (!el) return;
+      const startVal = lastAnimatedTotal;
+      lastAnimatedTotal = targetVal;
+      if (Math.abs(targetVal - startVal) < 0.05) {
+        el.innerText = targetVal.toFixed(2) + ' BYN';
+        return;
+      }
+      const duration = 220;
+      const startTime = performance.now();
+      function step(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        const cur = startVal + (targetVal - startVal) * (1 - Math.pow(1 - p, 3));
+        el.innerText = cur.toFixed(2) + ' BYN';
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function openPoizonGuide() {
+      haptic('light');
+      document.getElementById('guideModal').classList.add('open');
+    }
+
+    function closePoizonGuide() {
+      document.getElementById('guideModal').classList.remove('open');
+    }
+
+    /* РАСПОЗНАВАТЕЛЬ ПЛОЩАДКИ ПО ССЫЛКЕ */
+    function detectPlatform(urlStr) {
+      const s = String(urlStr || '').toLowerCase();
+      if (!s) return null;
+      if (s.includes('dewu') || s.includes('poizon') || s.includes('dw4.co')) return { name: 'Poizon', cls: 'plat-poizon' };
+      if (s.includes('1688.com') || s.includes('qr.1688')) return { name: '1688', cls: 'plat-1688' };
+      if (s.includes('taobao') || s.includes('tmall') || s.includes('tb.cn')) return { name: 'Taobao', cls: 'plat-taobao' };
+      if (s.includes('pinduoduo') || s.includes('yangkeduo')) return { name: 'Pinduoduo', cls: 'plat-pdd' };
+      return { name: 'Китай (Другое)', cls: 'plat-other' };
+    }
+
+    function onLinkInput() {
+      const val = document.getElementById('itemLinkInput').value.trim();
+      const badgeBox = document.getElementById('detectedPlatformBadge');
+      const plat = detectPlatform(val);
+      if (plat) {
+        badgeBox.innerHTML = '<span class="plat-badge ' + plat.cls + '">' + plat.name + '</span>';
+      } else {
+        badgeBox.innerHTML = '';
+      }
+    }
+
+    function calculateItemCost(cny, weight, qty) {
+      const q = Math.max(1, parseInt(qty, 10) || 1);
+      if (cny <= 0) return { buyoutOne: 0, delivOne: 0, totalAll: 0, qty: q };
+      const clientPrice = Math.ceil((cny * appData.rateCny) * 10) / 10;
+      const fee = Math.max(clientPrice * appData.feePct, appData.minFee);
+      const buyoutOne = clientPrice + fee;
+      const delivOne = weight > 0 ? (Math.ceil((weight * appData.tariff * appData.rateUsd) * 10) / 10) : 0;
+      const totalAll = (buyoutOne + delivOne) * q;
+      return { buyoutOne: buyoutOne, delivOne: delivOne, totalAll: totalAll, qty: q };
+    }
+
+    function recalc() {
+      const cny = parseFloat(document.getElementById('cnyInput').value) || 0;
+      const w = parseFloat(document.getElementById('weightInput').value) || 0;
+      const qty = parseInt(document.getElementById('itemQtyInput').value, 10) || 1;
+      document.getElementById('resQtyLabel').innerText = Math.max(1, qty);
+
+      if (cny <= 0) {
+        document.getElementById('resBuyout').innerText = '0.00 BYN';
+        document.getElementById('resDelivery').innerText = 'по приходу';
+        animateTotalValue(0);
+        return;
+      }
+      const calc = calculateItemCost(cny, w, qty);
+      document.getElementById('resBuyout').innerText = calc.buyoutOne.toFixed(2) + ' BYN';
+      document.getElementById('resDelivery').innerText = w > 0 ? ('~' + calc.delivOne.toFixed(2) + ' BYN') : 'по приходу';
+      animateTotalValue(calc.totalAll);
+    }
+
+    function copyCalcResult() {
+      haptic('medium');
+      const cny = parseFloat(document.getElementById('cnyInput').value) || 0;
+      if (cny <= 0 && cartItems.length === 0) {
+        showNotice('Введите цену в юанях для расчёта!');
+        return;
+      }
+      let text = '';
+      if (cartItems.length > 0) {
+        let sumByn = 0, sumCny = 0;
+        const lines = cartItems.map(function(it, i) {
+          sumByn += it.totalByn;
+          sumCny += it.cny * it.qty;
+          return (i + 1) + '. [' + it.platform + '] ' + it.link + '\n   Размер: ' + it.size + ' | Кол-во: ' + it.qty + ' шт. | ' + it.cny + '¥ → ' + it.totalByn.toFixed(2) + ' BYN';
+        });
+        text = '🧮 Расчёт заказа «Карманный байер»:\n' + lines.join('\n') + '\nИтого: ' + sumCny + '¥ (~' + sumByn.toFixed(2) + ' BYN)';
+      } else {
+        const w = parseFloat(document.getElementById('weightInput').value) || 0;
+        const qty = parseInt(document.getElementById('itemQtyInput').value, 10) || 1;
+        const calc = calculateItemCost(cny, w, qty);
+        text = '🧮 Расчёт товара («Карманный байер»):\nЦена: ' + cny + '¥ × ' + calc.qty + ' шт.\nВыкуп с комиссией: ' + calc.buyoutOne.toFixed(2) + ' BYN/шт.\nДоставка: ' + (w > 0 ? ('~' + calc.delivOne.toFixed(2) + ' BYN/шт.') : 'по приходу') + '\nИтого: ' + calc.totalAll.toFixed(2) + ' BYN';
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() { showNotice('✅ Расчёт скопирован!'); });
+      }
+    }
+
+    /* МУЛЬТИ-КОРЗИНА */
+    function addToCart() {
+      haptic('medium');
+      const link = document.getElementById('itemLinkInput').value.trim();
+      const size = document.getElementById('itemSizeInput').value.trim() || 'Не указан';
+      const qty = Math.max(1, parseInt(document.getElementById('itemQtyInput').value, 10) || 1);
+      const comment = document.getElementById('itemCommentInput').value.trim();
+      const cny = parseFloat(document.getElementById('cnyInput').value) || 0;
+      const w = parseFloat(document.getElementById('weightInput').value) || 0;
+
+      if (!link) {
+        showNotice('Укажите ссылку на товар (поле №1)!');
+        return;
+      }
+
+      const platObj = detectPlatform(link) || { name: 'Китай', cls: 'plat-other' };
+      const calc = calculateItemCost(cny, w, qty);
+
+      cartItems.push({
+        platform: platObj.name,
+        platCls: platObj.cls,
+        link: link,
+        size: size,
+        qty: qty,
+        comment: comment,
+        cny: cny,
+        weight: w,
+        totalByn: Number(calc.totalAll.toFixed(2))
+      });
+
+      document.getElementById('itemLinkInput').value = '';
+      document.getElementById('itemSizeInput').value = '';
+      document.getElementById('itemQtyInput').value = '1';
+      document.getElementById('itemCommentInput').value = '';
+      document.getElementById('detectedPlatformBadge').innerHTML = '';
+      recalc();
+      renderCart();
+      haptic('success');
+    }
+
+    function removeFromCart(idx) {
+      haptic('light');
+      cartItems.splice(idx, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      haptic('light');
+      cartItems = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const card = document.getElementById('cartCard');
+      if (cartItems.length === 0) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      document.getElementById('cartCount').innerText = cartItems.length;
+
+      let totalCny = 0;
+      let totalByn = 0;
+
+      document.getElementById('cartItemsContainer').innerHTML = cartItems.map(function(it, idx) {
+        totalCny += it.cny * it.qty;
+        totalByn += it.totalByn;
+        return '<div class="cart-item">' +
+          '<div class="cart-item-top">' +
+            '<div><span class="plat-badge ' + it.platCls + '">' + it.platform + '</span> <b style="font-size:12px; margin-left:4px;">' + it.qty + ' шт. • ' + (it.cny > 0 ? (it.cny + '¥ → ' + it.totalByn.toFixed(2) + ' BYN') : 'цена уточняется') + '</b></div>' +
+            '<button class="cart-del" onclick="removeFromCart(' + idx + ')">✕</button>' +
+          '</div>' +
+          '<div class="cart-link">' + it.link + '</div>' +
+          '<div class="cart-meta">' +
+            'Размер / мод.: <b>' + it.size + '</b>' +
+            (it.comment ? ('<br>Комментарий: <i>' + it.comment + '</i>') : '') +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      document.getElementById('cartTotalCny').innerText = totalCny.toFixed(0) + ' ¥';
+      document.getElementById('cartTotalByn').innerText = totalByn.toFixed(2) + ' BYN';
+    }
+
+    function sendCartToBuyer() {
+      if (cartItems.length === 0) return;
+      haptic('medium');
+      const btn = document.getElementById('btnSendCart');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Отправка корзины...</span>';
+
+      let sumByn = 0;
+      const lines = cartItems.map(function(it, idx) {
+        sumByn += it.totalByn;
+        return (idx + 1) + '. [' + it.platform + '] ' + it.link +
+          '\n   • Размер/мод.: ' + it.size + ' | Кол-во: ' + it.qty + ' шт.' +
+          (it.cny > 0 ? ('\n   • Расчёт: ' + it.cny + '¥/шт. → ' + it.totalByn.toFixed(2) + ' BYN') : '') +
+          (it.comment ? ('\n   • Комментарий: ' + it.comment) : '');
+      });
+
+      const detailsText = 'Позиций в корзине: ' + cartItems.length + ' шт. (Итого: ~' + sumByn.toFixed(2) + ' BYN)\n\n' + lines.join('\n\n');
+
+      callGasJsonp({
+        action: 'submitForm',
+        formType: 'ORDER',
+        chatId: chatId,
+        clientLabel: username || firstName,
+        details: detailsText,
+        items: JSON.stringify(cartItems)
+      })
+      .then(function() {
+        haptic('success');
+        showNotice('✅ Вся корзина (' + cartItems.length + ' поз.) сохранена в таблицу и отправлена байеру!');
+        cartItems = [];
+        renderCart();
+        btn.disabled = false;
+        btn.innerHTML = '<span>Отправить всю корзину байеру</span><span>→</span>';
+      })
+      .catch(function() {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Отправить всю корзину байеру</span><span>→</span>';
+        showNotice('❌ Ошибка отправки, попробуйте ещё раз.');
+      });
     }
 
     function callGasJsonp(paramsObj) {
@@ -1003,11 +1360,101 @@
       if (!text) return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function() {
-          showNotice('✅ Реквизиты скопированы в буфер обмена!');
-        }).catch(function() {
-          showNotice('Скопируйте реквизиты из карточки выше.');
+          showNotice('✅ Все реквизиты скопированы!');
         });
       }
+    }
+
+    function copyCardOrPhone() {
+      haptic('medium');
+      const text = document.getElementById('finReq').innerText.trim();
+      const cardMatch = text.match(/(?:\d{4}[\s-]*){3}\d{4}/);
+      const phoneMatch = text.match(/\+375[\s()-]*\d{2}[\s()-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}/);
+      const extracted = cardMatch ? cardMatch[0].replace(/\s+/g, '') : (phoneMatch ? phoneMatch[0].replace(/[\s()-]/g, '') : text);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(extracted).then(function() {
+          showNotice('✅ Скопировано: ' + extracted);
+        });
+      }
+    }
+
+    /* АДМИН: СИМУЛЯТОР МАРЖИ И КЛИЕНТЫ */
+    function recalcMargin() {
+      if (!appData || !appData.admin || !appData.admin.settings) return;
+      const s = appData.admin.settings;
+      const cny = parseFloat(document.getElementById('simCny').value) || 0;
+      const w = parseFloat(document.getElementById('simWeight').value) || 0;
+      if (cny <= 0 && w <= 0) {
+        document.getElementById('simRev').innerText = '0.00 BYN';
+        document.getElementById('simCost').innerText = '0.00 BYN';
+        document.getElementById('simProfit').innerText = '0.00 BYN';
+        return;
+      }
+      const clientPrice = cny > 0 ? Math.ceil((cny * s.rateCnyClient) * 10) / 10 : 0;
+      const fee = cny > 0 ? Math.max(clientPrice * (s.feePct / 100), s.minFee) : 0;
+      const clientDeliv = w > 0 ? Math.ceil((w * s.tariff * s.rateUsd) * 10) / 10 : 0;
+      const rev = clientPrice + fee + clientDeliv;
+
+      const cargoRate = appData.admin.avgCargoCost || 4.30;
+      const buyoutCost = cny * s.rateCnyCost;
+      const delivCost = w > 0 ? ((w * cargoRate * s.rateUsd) + (cny * (s.insurancePct / 100) * s.rateCnyCost)) : 0;
+      const cost = buyoutCost + delivCost;
+      const profit = rev - cost;
+
+      document.getElementById('simRev').innerText = rev.toFixed(2) + ' BYN';
+      document.getElementById('simCost').innerText = cost.toFixed(2) + ' BYN';
+      document.getElementById('simProfit').innerText = (profit >= 0 ? '+' : '') + profit.toFixed(2) + ' BYN';
+    }
+
+    function renderAdminClients() {
+      const box = document.getElementById('admClientsList');
+      if (!box || !appData || !appData.admin || !appData.admin.clients) return;
+      const q = (document.getElementById('admClientSearch').value || '').trim().toLowerCase();
+      const filtered = appData.admin.clients.filter(function(c) {
+        return !q || c.login.toLowerCase().includes(q) || c.fullName.toLowerCase().includes(q) || c.chatId.includes(q);
+      });
+      document.getElementById('admClientsCount').innerText = filtered.length;
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<div style="font-size:12px; color:var(--text-sec); padding:8px 0;">Клиенты не найдены</div>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(function(c) {
+        const isBlocked = (c.status === 'Заблокирован');
+        const nextSt = isBlocked ? 'Активен' : 'Заблокирован';
+        const btnStyle = isBlocked
+          ? 'background:var(--brand-soft); color:var(--brand); border:none;'
+          : 'background:var(--danger-soft); color:var(--danger); border:none;';
+        const btnText = isBlocked ? 'Разблок.' : 'Блок';
+
+        return '<div class="cli-row">' +
+          '<div style="min-width:0; flex:1;">' +
+            '<div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.fullName + '</div>' +
+            '<div style="font-size:11px; color:var(--text-sec);">' + c.login + ' • Выдано: ' + c.issuedTotal.toFixed(0) + ' BYN</div>' +
+          '</div>' +
+          '<button class="btn-secondary" style="' + btnStyle + '" onclick="toggleClientAccess(\'' + c.login.replace(/'/g, "\\'") + '\', \'' + nextSt + '\', this)">' + btnText + '</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function toggleClientAccess(targetLogin, newStatus, btn) {
+      haptic('medium');
+      btn.disabled = true;
+      callGasJsonp({
+        action: 'toggleClient',
+        chatId: chatId,
+        targetLogin: targetLogin,
+        newStatus: newStatus
+      }).then(function(res) {
+        if (res && res.ok) {
+          haptic('success');
+          syncData(true);
+        } else {
+          btn.disabled = false;
+          showNotice('❌ Ошибка изменения статуса');
+        }
+      }).catch(function() { btn.disabled = false; });
     }
 
     function renderAppState(res, isBackgroundSync) {
@@ -1150,6 +1597,7 @@
         document.getElementById('admTotalProfit').innerText = res.admin.totalProfit.toFixed(2) + ' BYN';
         document.getElementById('admDebtorsList').innerHTML = res.admin.debtors.length > 0
           ? res.admin.debtors.join('<br>') : 'Должников нет';
+        renderAdminClients();
 
         if (!isBackgroundSync && res.admin.settings) {
           const s = res.admin.settings;
@@ -1193,10 +1641,18 @@
     }
 
     function initApp() {
+      initTheme();
       const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
       if (tg) {
         tg.ready();
         tg.expand();
+        if (tg.onEvent) {
+          tg.onEvent('themeChanged', function() {
+            if (!localStorage.getItem('kb_theme_override') && tg.colorScheme) {
+              applyTheme(tg.colorScheme);
+            }
+          });
+        }
         if (tg.initData) rawInitData = tg.initData;
         const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
         if (user.id) {
@@ -1267,7 +1723,6 @@
         localStorage.setItem('kb_username', username);
         localStorage.removeItem('kb_chatId');
       }
-      document.getElementById('ordersContainer').innerHTML = '<div class="card"><div style="color:var(--text-sec); font-size:13px;">Поиск заказов...</div></div>';
       syncData(false);
     }
 
@@ -1333,58 +1788,12 @@
       if (name === 'orders' || name === 'finance') syncData(true);
     }
 
-    function recalc() {
-      const cny = parseFloat(document.getElementById('cnyInput').value) || 0;
-      const w = parseFloat(document.getElementById('weightInput').value) || 0;
-      if (cny <= 0) {
-        document.getElementById('resBuyout').innerText = '0.00 BYN';
-        document.getElementById('resDelivery').innerText = 'по приходу';
-        document.getElementById('resTotal').innerText = '0.00 BYN';
-        return;
-      }
-      const clientPrice = Math.ceil((cny * appData.rateCny) * 10) / 10;
-      const fee = Math.max(clientPrice * appData.feePct, appData.minFee);
-      const buyout = clientPrice + fee;
-      const deliv = w > 0 ? (Math.ceil((w * appData.tariff * appData.rateUsd) * 10) / 10) : 0;
-
-      document.getElementById('resBuyout').innerText = buyout.toFixed(2) + ' BYN';
-      document.getElementById('resDelivery').innerText = w > 0 ? ('~' + deliv.toFixed(2) + ' BYN') : 'по приходу';
-      document.getElementById('resTotal').innerText = (buyout + deliv).toFixed(2) + ' BYN';
-    }
-
     function showNotice(msg) {
       if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.showAlert) {
         window.Telegram.WebApp.showAlert(msg);
       } else {
         alert(msg);
       }
-    }
-
-    function sendOrderRequest() {
-      haptic('medium');
-      const link = document.getElementById('orderLink').value.trim();
-      const cny = document.getElementById('cnyInput').value || 'не указана';
-      if (!link) { showNotice('Вставьте ссылку или описание товара!'); return; }
-      const btn = document.getElementById('btnOrder');
-      btn.disabled = true; btn.innerHTML = '<span>Отправка...</span>';
-
-      callGasJsonp({
-        action: 'submitForm',
-        formType: 'ORDER',
-        chatId: chatId,
-        clientLabel: username || firstName,
-        details: 'Цена: ' + cny + '¥\nТовар: ' + link
-      })
-      .then(function() {
-        haptic('success');
-        showNotice('✅ Заявка отправлена байеру! Скоро отвечу в чате.');
-        document.getElementById('orderLink').value = '';
-        btn.disabled = false; btn.innerHTML = '<span>Отправить заявку байеру</span><span>→</span>';
-      })
-      .catch(function() {
-        btn.disabled = false; btn.innerHTML = '<span>Отправить заявку байеру</span><span>→</span>';
-        showNotice('❌ Ошибка отправки, попробуйте еще раз.');
-      });
     }
 
     function sendDeliveryRequest() {
