@@ -238,31 +238,14 @@
         </div>
       </section>
 
-      <!-- ВКЛАДКА 5: АДМИНКА (ВИДНА ТОЛЬКО ВЛАДЕЛЬЦУ) -->
+      <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ (ВИДЕН ТОЛЬКО ВЛАДЕЛЬЦУ) -->
       <section id="tab-admin" class="tab">
         <div class="section-head">
           <div class="section-title">Управление</div>
           <div class="section-sub">Панель владельца</div>
         </div>
 
-        <!-- КНОПКИ ПЕРЕХОДА В ОТЧЁТЫ И РАССЫЛКУ -->
-        <div class="admin-hub-grid">
-          <button class="hub-tile" onclick="openAdminSubTab('reports')">
-            <div class="hub-icon">📊</div>
-            <div>
-              <div class="hub-title">Отчёты →</div>
-              <div class="hub-desc">Касса, площадки, воронка, VIP и P&L</div>
-            </div>
-          </button>
-          <button class="hub-tile" onclick="openAdminSubTab('broadcast')">
-            <div class="hub-icon">📢</div>
-            <div>
-              <div class="hub-title">Рассылка →</div>
-              <div class="hub-desc">Уведомления и акции всем клиентам</div>
-            </div>
-          </button>
-        </div>
-
+        <!-- 1. СВОДКА ПОКАЗАТЕЛЕЙ СВЕРХУ -->
         <div class="card">
           <div class="field-label">Сводка показателей</div>
           <div class="det-line"><span>Позиций в работе:</span><b id="admActive">0</b></div>
@@ -274,16 +257,67 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="field-label">
-            <span>📥 Поступившие заявки (<span id="admRequestsCount">0</span>)</span>
-            <button class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="syncData(true)">↻</button>
-          </div>
-          <div id="admRequestsList">
-            <div style="font-size:12px; color:var(--text-sec);">Новых заявок нет</div>
-          </div>
+        <!-- 2. НАВИГАЦИЯ ПО 6 РАЗДЕЛАМ АДМИНКИ (2x3) -->
+        <div class="admin-hub-grid">
+          <button class="hub-tile" onclick="openAdminSubTab('adm-requests')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div class="hub-icon">📥</div>
+              <span class="pill pill-wait" id="hubReqBadge">0</span>
+            </div>
+            <div>
+              <div class="hub-title">Заявки →</div>
+              <div class="hub-desc">Обработка корзины и факт. цена</div>
+            </div>
+          </button>
+
+          <button class="hub-tile" onclick="openAdminSubTab('adm-clients')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div class="hub-icon">👥</div>
+              <span class="pill pill-status" id="hubCliBadge">0</span>
+            </div>
+            <div>
+              <div class="hub-title">Клиенты →</div>
+              <div class="hub-desc">Поиск, чат в 1 клик и блок</div>
+            </div>
+          </button>
+
+          <button class="hub-tile" onclick="openAdminSubTab('adm-debtors')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div class="hub-icon" style="background:var(--danger-soft); color:var(--danger);">💳</div>
+              <span class="pill pill-debt" id="hubDebtBadge">0</span>
+            </div>
+            <div>
+              <div class="hub-title">Должники →</div>
+              <div class="hub-desc">Остатки к доплате по клиентам</div>
+            </div>
+          </button>
+
+          <button class="hub-tile" onclick="openAdminSubTab('adm-settings')">
+            <div class="hub-icon">⚙️</div>
+            <div>
+              <div class="hub-title">Курсы и доступ →</div>
+              <div class="hub-desc">Курсы ¥/$, комиссия и реквизиты</div>
+            </div>
+          </button>
+
+          <button class="hub-tile" onclick="openAdminSubTab('reports')">
+            <div class="hub-icon">📊</div>
+            <div>
+              <div class="hub-title">Отчёты →</div>
+              <div class="hub-desc">Касса, площадки, воронка и P&L</div>
+            </div>
+          </button>
+
+          <button class="hub-tile" onclick="openAdminSubTab('broadcast')">
+            <div class="hub-icon">📢</div>
+            <div>
+              <div class="hub-title">Рассылка →</div>
+              <div class="hub-desc">Уведомления и акции клиентам</div>
+            </div>
+          </button>
         </div>
 
+        <!-- 3. СИМУЛЯТОР МАРЖИ -->
         <div class="card">
           <div class="field-label">📈 Симулятор чистой прибыли (маржи)</div>
           <div class="grid-2">
@@ -305,18 +339,57 @@
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="card">
-          <div class="field-label">
-            <span>👥 Клиенты и доступ (<span id="admClientsCount">0</span>)</span>
-          </div>
-          <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
-          <div id="admClientsList" style="max-height:280px; overflow-y:auto;"></div>
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ПОСТУПИВШИЕ ЗАЯВКИ -->
+      <section id="tab-adm-requests" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
+        <div class="section-title" style="margin: 0 2px 12px;">Поступившие заявки (<span id="admRequestsCount">0</span>)</div>
+        <div id="admRequestsList">
+          <div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Новых заявок нет</div>
+        </div>
+      </section>
+
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ И ДОСТУП -->
+      <section id="tab-adm-clients" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <div class="section-sub">Всего: <b id="admClientsCount">0</b></div>
+        </div>
+        <div class="section-title" style="margin: 0 2px 12px;">Клиенты и доступ</div>
 
         <div class="card">
-          <div class="field-label">⚙️ Настройки курсов и доступа</div>
-          <label class="field-label" style="margin-top:8px;">Режим работы бота</label>
+          <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
+          <div id="admClientsList"></div>
+        </div>
+      </section>
+
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ТЕКУЩИЕ ДОЛЖНИКИ -->
+      <section id="tab-adm-debtors" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <div class="section-sub">Всего долг: <b style="color:var(--danger);" id="admDebtSubTotal">0.00 BYN</b></div>
+        </div>
+        <div class="section-title" style="margin: 0 2px 12px;">Текущие должники</div>
+
+        <div class="card">
+          <div id="admDebtorsList" style="font-size:13.5px; line-height:1.7; color:var(--text);">Должников нет</div>
+        </div>
+      </section>
+
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: НАСТРОЙКИ КУРСОВ И ДОСТУПА -->
+      <section id="tab-adm-settings" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <div class="section-sub">Синхронизация с таблицей</div>
+        </div>
+        <div class="section-title" style="margin: 0 2px 12px;">Курсы и доступ</div>
+
+        <div class="card">
+          <label class="field-label">Режим работы бота</label>
           <select id="setBotMode">
             <option value="Работает">🟢 Работает (для одобренных клиентов)</option>
             <option value="Заблокирован для всех">⛔ Заблокирован для всех (тех. перерыв)</option>
@@ -359,18 +432,13 @@
           <input type="number" step="0.5" id="setInsPct">
 
           <label class="field-label">Реквизиты и условия получения</label>
-          <textarea id="setRequisites" rows="3"></textarea>
+          <textarea id="setRequisites" rows="4"></textarea>
 
           <button class="btn-primary" id="btnSaveSet" onclick="saveSettings()">Сохранить изменения в таблицу</button>
         </div>
-
-        <div class="card">
-          <div class="field-label">🔻 Текущие должники</div>
-          <div id="admDebtorsList" style="font-size:13px; line-height:1.65; color:var(--text);">Нет долгов</div>
-        </div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА 6: АНАЛИТИКА И 5 ОТЧЁТОВ -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: АНАЛИТИКА И 5 ОТЧЁТОВ -->
       <section id="tab-reports" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
@@ -382,7 +450,6 @@
           <span>✈️ Прислать сводку отчётов в Telegram</span>
         </button>
 
-        <!-- 1. КАССОВЫЙ РАЗРЫВ И ОБОРОТКА -->
         <div class="card">
           <div class="field-label">💰 1. Оборотный капитал и риски</div>
           <div class="det-line"><span>Заморожено в товаре (кассовый разрыв):</span><b id="repFrozenCash">0.00 BYN</b></div>
@@ -391,7 +458,6 @@
           <div id="repStuckList"></div>
         </div>
 
-        <!-- 2. ВОРОНКА КОНВЕРСИИ MINI APP -->
         <div class="card">
           <div class="field-label">
             <span>🎯 2. Воронка заявок Mini App</span>
@@ -400,13 +466,11 @@
           <div id="repFunnelBox"></div>
         </div>
 
-        <!-- 3. АНАЛИТИКА ПО ПЛОЩАДКАМ -->
         <div class="card">
           <div class="field-label">🛍 3. Прибыль по площадкам</div>
           <div id="repPlatformsBox"></div>
         </div>
 
-        <!-- 4. ГОДОВОЙ P&L ПО МЕСЯЦАМ -->
         <div class="card">
           <div class="field-label">
             <span>📅 4. P&L по месяцам (<span id="repYearTitle">2026</span>)</span>
@@ -415,14 +479,13 @@
           <div id="repPnlBox"></div>
         </div>
 
-        <!-- 5. ТОП VIP-КЛИЕНТОВ -->
         <div class="card">
           <div class="field-label">👑 5. Рейтинг ТОП VIP-клиентов</div>
           <div id="repVipBox"></div>
         </div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА 7: МАССОВАЯ РАССЫЛКА -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: МАССОВАЯ РАССЫЛКА -->
       <section id="tab-broadcast" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
