@@ -1364,7 +1364,7 @@
 
       // 1. Если у клиента есть @username — открываем напрямую через API Telegram
       if (cleanLogin.startsWith('@') && cleanLogin.length > 1) {
-        const tgUrl = 'https://t.me' + cleanLogin.slice(1);
+        const tgUrl = 'https://t.me/' + cleanLogin.slice(1);
         if (tg && tg.openTelegramLink) {
           tg.openTelegramLink(tgUrl);
         } else {
