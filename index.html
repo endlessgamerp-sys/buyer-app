@@ -1356,18 +1356,33 @@
       document.getElementById('simProfit').innerText = (profit >= 0 ? '+' : '') + profit.toFixed(2) + ' BYN';
     }
 
-    function openClientChat(login, cChatId) {
+        function openClientChat(login, cChatId) {
       haptic('light');
       const cleanLogin = String(login || '').trim();
-      const url = cleanLogin.startsWith('@')
-        ? ('https://t.me' + cleanLogin.slice(1))
-        : ('tg://user?id=' + String(cChatId || '').trim());
-
+      const cleanId = String(cChatId || '').trim();
       const tg = window.Telegram && window.Telegram.WebApp;
-      if (tg && url.startsWith('https://t.me') && tg.openTelegramLink) {
-        tg.openTelegramLink(url);
-      } else {
-        window.open(url, '_blank');
+
+      // 1. Если у клиента есть @username — открываем напрямую через API Telegram
+      if (cleanLogin.startsWith('@') && cleanLogin.length > 1) {
+        const tgUrl = 'https://t.me' + cleanLogin.slice(1);
+        if (tg && tg.openTelegramLink) {
+          tg.openTelegramLink(tgUrl);
+        } else {
+          window.open(tgUrl, '_blank');
+        }
+        return;
+      }
+
+      // 2. Если у клиента нет @username (скрыт), пробуем открыть по ID или копируем ID для поиска в TG
+      if (cleanId) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cleanId).catch(function() {});
+        }
+        const idUrl = 'tg://user?id=' + cleanId;
+        try {
+          window.location.href = idUrl;
+        } catch (e) {}
+        showNotice('У клиента скрыт @username. Его Chat ID (' + cleanId + ') скопирован — если чат не открылся автоматически, вставьте ID в поиск Telegram.');
       }
     }
 
