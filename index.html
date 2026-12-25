@@ -52,14 +52,36 @@
     <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
     <div id="mainContent">
 
-      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР И ОФОРМЛЕНИЕ ЗАКАЗА -->
+      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР И ОФОРМЛЕНИЕ ЗАКАЗА (СТРУКТУРИРОВАННАЯ И АНИМИРОВАННАЯ) -->
       <section id="tab-calc" class="tab active">
         <div class="section-head">
           <div class="section-title">Новый заказ</div>
           <button class="btn-secondary" onclick="copyCalcResult()">📋 Скопировать расчёт</button>
         </div>
 
-        <div class="card">
+        <!-- АНИМИРОВАННЫЙ БАННЕР МАРШРУТА И ПОРЯДКА ЗАКАЗА -->
+        <div class="order-hero-card stagger-1">
+          <div class="hero-route-bar">
+            <div class="hero-node">🇨🇳 Китай</div>
+            <div class="hero-line"></div>
+            <div class="hero-node">📦 Склад КНР</div>
+            <div class="hero-line"></div>
+            <div class="hero-node">✈️ Минск</div>
+          </div>
+          <div class="steps-strip">
+            <div class="step-chip"><b>1. Ссылка</b>Poizon, 1688, Taobao</div>
+            <div class="step-chip"><b>2. Корзина</b>Добавьте все позиции</div>
+            <div class="step-chip"><b>3. Проверка</b>Подтверждение цены</div>
+          </div>
+        </div>
+
+        <!-- БЛОК 1: КАРТОЧКА ТОВАРА -->
+        <div class="card stagger-2">
+          <div class="card-step-head">
+            <div class="step-num-badge">1</div>
+            <div class="card-step-title">Карточка товара</div>
+          </div>
+
           <label class="field-label">Название товара</label>
           <input type="text" id="itemTitleInput" placeholder="Например: Кроссовки Nike Dunk Low Retro">
 
@@ -78,6 +100,17 @@
               <label class="field-label">Количество (шт.)</label>
               <input type="number" id="itemQtyInput" min="1" value="1" oninput="recalc()">
             </div>
+          </div>
+
+          <label class="field-label">Комментарий к позиции (необязательно)</label>
+          <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Например: выкупать только с проверкой на брак">
+        </div>
+
+        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ И ДОБАВЛЕНИЕ В КОРЗИНУ -->
+        <div class="card stagger-3">
+          <div class="card-step-head">
+            <div class="step-num-badge">2</div>
+            <div class="card-step-title">Расчёт стоимости в BYN</div>
           </div>
 
           <div class="grid-2">
@@ -102,10 +135,7 @@
             <button class="preset-pill" onclick="setQuickWeight(2.5)">🎒 Рюкзак / сет ~2.5 кг</button>
           </div>
 
-          <label class="field-label">Комментарий к позиции (необязательно)</label>
-          <input type="text" id="itemCommentInput" placeholder="Например: выкупать только с проверкой на брак">
-
-          <div class="calc-summary">
+          <div class="calc-summary" id="calcSummaryBox">
             <div class="sum-line"><span>Выкуп за 1 шт. (с комиссией):</span><b id="resBuyout">0.00 BYN</b></div>
             <div class="sum-line"><span>Доставка за 1 шт. в Минск:</span><b id="resDelivery">по взвешиванию</b></div>
             <div class="sum-total">
@@ -126,11 +156,11 @@
             <button class="btn-secondary" style="padding:4px 8px; font-size:11px; color:var(--danger);" onclick="clearCart()">Очистить</button>
           </div>
           <div id="cartItemsContainer"></div>
-          <div class="calc-summary" style="margin-top:10px;">
+          <div class="calc-summary has-value" style="margin-top:10px;">
             <div class="sum-line"><span>Общая сумма в юанях:</span><b id="cartTotalCny">0 ¥</b></div>
             <div class="sum-total">
               <span class="sum-total-lbl">Ориентировочно итого:</span>
-              <span class="sum-total-val" style="font-size:21px; color:var(--brand);" id="cartTotalByn">0.00 BYN</span>
+              <span class="sum-total-val" style="font-size:21px;" id="cartTotalByn">0.00 BYN</span>
             </div>
           </div>
           <button class="btn-primary" id="btnSendCart" style="margin-top:12px;" onclick="sendCartToBuyer()">
@@ -298,7 +328,7 @@
             </div>
             <div>
               <div class="hub-title">Клиенты →</div>
-              <div class="hub-desc">Поиск, чат в 1 клик и блок</div>
+              <div class="hub-desc">Доступ, менеджеры и чат</div>
             </div>
           </button>
 
@@ -371,15 +401,20 @@
         <div id="admRequestsList"></div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ И ДОСТУП -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ И ВЫДАЧА АДМИНКИ МЕНЕДЖЕРУ -->
       <section id="tab-adm-clients" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <div class="section-sub">Всего: <b id="admClientsCount">0</b></div>
+          <div class="section-sub">Показано: <b id="admClientsCount">0</b></div>
         </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Клиенты и доступ</div>
+        <div class="section-title" style="margin: 0 2px 12px;">Клиенты и менеджеры</div>
 
         <div class="card">
+          <div class="filter-pills" id="cliFilterBar">
+            <button class="filter-pill active" onclick="setClientRoleFilter('ALL', this)">Все</button>
+            <button class="filter-pill" id="btnFilterManagers" onclick="setClientRoleFilter('MANAGERS', this)">👑 Менеджеры</button>
+            <button class="filter-pill" onclick="setClientRoleFilter('BLOCKED', this)">⛔ Блок</button>
+          </div>
           <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
           <div id="admClientsList"></div>
         </div>
