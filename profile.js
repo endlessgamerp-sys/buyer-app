@@ -32,6 +32,28 @@ const CLOTH_SIZE_CHART = [
   { code: '3XL', minH: 185, maxH: 205, minW: 96, maxW: 115, ru: '54' }
 ];
 
+function ensureArchiveBatchDetailSection() {
+  let sec = document.getElementById('tab-archive-batch');
+  if (sec) return sec;
+  const archTab = document.getElementById('tab-archive');
+  if (!archTab || !archTab.parentNode) return null;
+
+  sec = document.createElement('section');
+  sec.id = 'tab-archive-batch';
+  sec.className = 'tab';
+  sec.innerHTML =
+    '<div class="section-head">' +
+      '<button class="btn-secondary" onclick="backToArchiveBatchesList()">← К выданным поставкам</button>' +
+      '<div class="section-sub">Архив</div>' +
+    '</div>' +
+    '<div class="section-title" style="margin: 0 2px 4px;" id="archBatchDetailTitle">Поставка</div>' +
+    '<div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;" id="archBatchDetailSub">Детализация выкупа, доставки и ссылки на товары</div>' +
+    '<div id="archBatchItemsContainer"></div>';
+
+  archTab.parentNode.insertBefore(sec, archTab.nextSibling);
+  return sec;
+}
+
 function toggleProfileTab() {
   haptic('light');
   const profTab = document.getElementById('tab-profile');
@@ -566,6 +588,7 @@ function groupArchivedOrdersByBatch(archArr) {
 
 function openArchiveBatchDetail(batchId) {
   haptic('light');
+  ensureArchiveBatchDetailSection();
   activeArchiveBatchFilter = batchId;
   renderSelectedArchiveBatchDetail();
   switchTab('archive-batch', null);
@@ -573,6 +596,7 @@ function openArchiveBatchDetail(batchId) {
 }
 
 function renderSelectedArchiveBatchDetail() {
+  ensureArchiveBatchDetailSection();
   const box = document.getElementById('archBatchItemsContainer');
   const titleEl = document.getElementById('archBatchDetailTitle');
   if (!box || !appData) return;
