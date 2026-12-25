@@ -9,8 +9,100 @@ let rawInitData = '';
 let isSyncing = false;
 let expandedCards = {};
 let autoRefreshTimer = null;
+let headerAnimTimer = null;
+let headerAnimIdx = 0;
 let cartItems = [];
 let lastAnimatedTotal = 0;
+let activeBatchFilter = null;
+
+function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
+  const cls = isHeaderSmall ? 'width="44" height="36"' : 'class="loader-svg"';
+  const idx = sceneIndex % 4;
+
+  // Сцена 0: Человечек бежит со стопкой трясущихся коробок в руках
+  if (idx === 0) {
+    return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
+      '<line class="ground-dash" x1="16" y1="88" x2="144" y2="88" stroke="var(--brand)" stroke-width="3" stroke-linecap="round"/>' +
+      '<line class="speed-line-1" x1="14" y1="34" x2="34" y2="34" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<line class="speed-line-2" x1="10" y1="50" x2="28" y2="50" stroke="var(--text-sec)" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path class="leg-back" d="M52 58 L38 72 L28 70" stroke="var(--text)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path class="leg-front" d="M52 58 L66 74 L58 86" stroke="var(--text)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<g class="runner-body">' +
+        '<path d="M52 58 L56 36" stroke="var(--text)" stroke-width="6.5" stroke-linecap="round"/>' +
+        '<circle cx="58" cy="23" r="8.5" fill="var(--text)"/>' +
+        '<path d="M51 18 Q59 12 67 18 L73 19" stroke="var(--brand)" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<path d="M55 41 L68 48 L76 45" stroke="var(--text)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</g>' +
+      '<g class="boxes-stack">' +
+        '<rect x="68" y="42" width="28" height="19" rx="3" fill="#e69500" stroke="var(--text)" stroke-width="2"/>' +
+        '<line x1="82" y1="42" x2="82" y2="61" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>' +
+        '<rect x="70" y="25" width="24" height="17" rx="3" fill="var(--brand)" stroke="var(--text)" stroke-width="2"/>' +
+        '<line x1="82" y1="25" x2="82" y2="42" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>' +
+        '<g class="box-top-shake">' +
+          '<rect x="73" y="11" width="19" height="14" rx="2.5" fill="#ff7a45" stroke="var(--text)" stroke-width="2"/>' +
+        '</g>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  // Сцена 1: Грузовой самолёт карго в облаках
+  if (idx === 1) {
+    return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
+      '<path class="cloud-drift-1" d="M26 30 H52 M32 24 H46" stroke="var(--text-sec)" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>' +
+      '<path class="cloud-drift-2" d="M104 72 H136 M112 66 H128" stroke="var(--brand)" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>' +
+      '<g class="plane-float">' +
+        '<path d="M32 52 L116 42 C128 41 136 46 136 52 C136 58 126 62 112 62 L44 62 L32 52 Z" fill="var(--text)"/>' +
+        '<path d="M34 54 L24 36 L38 36 L48 52 Z" fill="var(--brand)"/>' +
+        '<path d="M72 52 L56 76 L72 76 L92 52 Z" fill="var(--brand)"/>' +
+        '<circle cx="114" cy="50" r="3" fill="var(--bg)"/>' +
+        '<circle cx="102" cy="50" r="3" fill="var(--bg)"/>' +
+        '<circle cx="90" cy="50" r="3" fill="var(--bg)"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  // Сцена 2: Золотая монетка юаня ¥ и пульсирующий радар
+  if (idx === 2) {
+    return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
+      '<circle class="radar-ring" cx="80" cy="50" r="28" stroke="var(--brand)" stroke-width="3"/>' +
+      '<g class="coin-bounce">' +
+        '<circle cx="80" cy="50" r="26" fill="var(--brand)" stroke="var(--text)" stroke-width="3"/>' +
+        '<circle cx="80" cy="50" r="20" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.8"/>' +
+        '<path d="M71 38 L80 50 L89 38 M80 50 V64 M72 53 H88 M72 59 H88" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  // Сцена 3: Качающийся фирменный пакет выкупа
+  return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
+    '<g class="bag-sway">' +
+      '<path d="M64 34 C64 20 96 20 96 34" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="50" y="34" width="60" height="48" rx="10" fill="var(--brand)" stroke="var(--text)" stroke-width="3"/>' +
+      '<path d="M68 58 L77 67 L94 49" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</g>' +
+  '</svg>';
+}
+
+function cycleHeaderIcon(isManualClick) {
+  const el = document.getElementById('brandAnimIcon');
+  if (!el) return;
+  if (isManualClick) haptic('light');
+  el.classList.add('switching');
+  setTimeout(function() {
+    el.innerHTML = getAnimatedSvgHtml(headerAnimIdx, true);
+    headerAnimIdx = (headerAnimIdx + 1) % 4;
+    el.classList.remove('switching');
+  }, 180);
+}
+
+function renderTransparentLoaderHtml(title, sub) {
+  const rnd = Math.floor(Math.random() * 4);
+  return '<div class="transparent-loader">' +
+    getAnimatedSvgHtml(rnd, false) +
+    '<div class="loader-title">' + (title || 'Загружаем данные...') + '</div>' +
+    '<div class="loader-sub">' + (sub || 'Синхронизация с таблицей байера') + '</div>' +
+  '</div>';
+}
 
 function applyTheme(mode) {
   const isDark = (mode === 'dark');
@@ -281,7 +373,7 @@ function sendCartToBuyer() {
   })
   .then(function() {
     haptic('success');
-    showNotice('✅ Заказ (' + cartItems.length + ' поз.) отправлен байеру! Статус проверки можно отслеживать во вкладке «Оплата».');
+    showNotice('✅ Заказ (' + cartItems.length + ' поз.) отправлен байеру! Согласовать цену можно во вкладке «Оплата → Заказы на одобрение».');
     cartItems = [];
     renderCart();
     btn.disabled = false;
@@ -371,10 +463,10 @@ function getStatusPillClass(status) {
   return 'pill-status';
 }
 
-function toggleOrderCard(idx, el) {
+function toggleOrderCard(key, el) {
   haptic('light');
-  expandedCards[idx] = !expandedCards[idx];
-  el.classList.toggle('expanded', Boolean(expandedCards[idx]));
+  expandedCards[key] = !expandedCards[key];
+  el.classList.toggle('expanded', Boolean(expandedCards[key]));
 }
 
 function setQuickWeight(w) {
@@ -405,6 +497,114 @@ function copyCardOrPhone() {
       showNotice('✅ Скопировано: ' + extracted);
     });
   }
+}
+
+function renderSingleOrderCardHtml(o, cardKey) {
+  const hasDebt = o.debtByn > 0.01;
+  const stClass = getStatusPillClass(o.status);
+  const isExp = Boolean(expandedCards[cardKey]);
+  const step = getRouteStep(o.status);
+
+  const payBadge = hasDebt
+    ? '<span class="pill pill-debt">Доплата ' + o.debtByn.toFixed(2) + ' BYN</span>'
+    : '<span class="pill pill-paid">Оплачено</span>';
+
+  const weightText = o.weight > 0 ? (o.weight.toFixed(3) + ' кг') : 'по взвешиванию';
+  const delivText = o.weight > 0 ? (o.deliveryByn.toFixed(2) + ' BYN') : 'по взвешиванию';
+
+  let segs = '';
+  for (let s = 1; s <= 4; s++) {
+    let cls = '';
+    if (s < step) cls = 'done';
+    else if (s === step) cls = (step === 4 ? 'done' : 'active');
+    segs += '<div class="route-seg ' + cls + '"></div>';
+  }
+
+  return '<div class="order-card ' + (hasDebt ? 'has-debt' : '') + (isExp ? ' expanded' : '') + '" onclick="toggleOrderCard(\'' + cardKey + '\', this)">' +
+    '<div class="order-head">' +
+      '<div class="order-title">' + o.name + '</div>' +
+      '<div class="order-price-tag">' + o.totalByn.toFixed(2) + ' BYN</div>' +
+    '</div>' +
+    '<div class="badges-row">' +
+      '<span class="pill ' + stClass + '">' + o.status + '</span>' +
+      payBadge +
+    '</div>' +
+    '<div class="route-track">' + segs + '</div>' +
+    '<div class="route-labels">' +
+      '<span>Выкуп</span><span>Склад КНР</span><span>В пути</span><span>Минск</span>' +
+    '</div>' +
+    '<div class="order-details">' +
+      '<div class="det-line"><span>Выкуп товара (' + o.cny.toFixed(0) + ' ¥):</span><b>' + o.buyoutByn.toFixed(2) + ' BYN</b></div>' +
+      '<div class="det-line"><span>Вес посылки:</span><b>' + weightText + '</b></div>' +
+      '<div class="det-line"><span>Доставка в Минск:</span><b>' + delivText + '</b></div>' +
+      '<div class="det-line" style="margin-top:6px; padding-top:6px; border-top:1px solid var(--border);"><span>Итого по позиции:</span><b>' + o.totalByn.toFixed(2) + ' BYN</b></div>' +
+      '<div class="det-line"><span>Внесено предоплаты:</span><b style="color:var(--brand);">' + o.paidByn.toFixed(2) + ' BYN</b></div>' +
+      '<div class="det-line"><span>Остаток к доплате:</span><b style="color:' + (hasDebt ? 'var(--danger)' : 'var(--brand)') + ';">' + o.debtByn.toFixed(2) + ' BYN</b></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function groupOrdersByBatch(ordersArr) {
+  const map = {};
+  const list = [];
+  (ordersArr || []).forEach(function(o, idx) {
+    const bId = String(o.batchId || 'Текущий сбор').trim() || 'Текущий сбор';
+    if (!map[bId]) {
+      map[bId] = { batchId: bId, items: [], totalByn: 0, paidByn: 0, debtByn: 0 };
+      list.push(map[bId]);
+    }
+    map[bId].items.push({ order: o, idx: idx });
+    map[bId].totalByn += Number(o.totalByn) || 0;
+    map[bId].paidByn += Number(o.paidByn) || 0;
+    map[bId].debtByn += Number(o.debtByn) || 0;
+  });
+  return list;
+}
+
+function openBatchOrders(batchId) {
+  haptic('light');
+  activeBatchFilter = batchId;
+  renderSelectedBatchOrders();
+  switchTab('batch-orders', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToBatchesList() {
+  haptic('light');
+  activeBatchFilter = null;
+  switchTab('orders', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderSelectedBatchOrders() {
+  const container = document.getElementById('batchOrdersContainer');
+  const titleEl = document.getElementById('batchDetailTitle');
+  if (!container || !appData) return;
+
+  const batches = groupOrdersByBatch(appData.orders || []);
+  const found = batches.find(function(b) { return b.batchId === activeBatchFilter; });
+  if (!found) {
+    if (titleEl) titleEl.innerText = activeBatchFilter || 'Партия';
+    container.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:28px 16px;">В этой поставке нет активных позиций</div>';
+    return;
+  }
+
+  if (titleEl) titleEl.innerText = '📦 Поставка ' + found.batchId + ' (' + found.items.length + ' поз.)';
+  container.innerHTML = found.items.map(function(entry) {
+    return renderSingleOrderCardHtml(entry.order, found.batchId + '_' + entry.idx);
+  }).join('');
+}
+
+function openClientApprovalsTab() {
+  haptic('light');
+  switchTab('client-approvals', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToFinanceTab() {
+  haptic('light');
+  switchTab('finance', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderAppState(res, isBackgroundSync) {
@@ -450,98 +650,119 @@ function renderAppState(res, isBackgroundSync) {
   document.getElementById('loginCard').style.display = hasIdentity ? 'none' : 'block';
   document.getElementById('btnLogout').style.display = hasIdentity ? 'block' : 'none';
 
-  const ordBox = document.getElementById('ordersContainer');
+  // 1. Вкладка ПОСЫЛКИ -> Кнопки поставок с суммой, предоплатой и долгом по поставке
+  const batchesBox = document.getElementById('batchesContainer');
   const hintEl = document.getElementById('ordersHint');
-  if (res.orders && res.orders.length > 0) {
-    hintEl.style.display = 'block';
-    ordBox.innerHTML = res.orders.map(function(o, idx) {
-      const hasDebt = o.debtByn > 0.01;
-      const stClass = getStatusPillClass(o.status);
-      const isExp = Boolean(expandedCards[idx]);
-      const step = getRouteStep(o.status);
+  const batches = groupOrdersByBatch(res.orders || []);
 
-      const payBadge = hasDebt
-        ? '<span class="pill pill-debt">Доплата ' + o.debtByn.toFixed(2) + ' BYN</span>'
+  if (batches.length > 0) {
+    hintEl.style.display = 'block';
+    batchesBox.innerHTML = batches.map(function(b) {
+      const hasDebt = b.debtByn > 0.01;
+      const statusBadge = hasDebt
+        ? '<span class="pill pill-debt">Доплата ' + b.debtByn.toFixed(2) + ' BYN</span>'
         : '<span class="pill pill-paid">Оплачено</span>';
 
-      const weightText = o.weight > 0 ? (o.weight.toFixed(3) + ' кг') : 'по взвешиванию';
-      const delivText = o.weight > 0 ? (o.deliveryByn.toFixed(2) + ' BYN') : 'по взвешиванию';
-
-      let segs = '';
-      for (let s = 1; s <= 4; s++) {
-        let cls = '';
-        if (s < step) cls = 'done';
-        else if (s === step) cls = (step === 4 ? 'done' : 'active');
-        segs += '<div class="route-seg ' + cls + '"></div>';
-      }
-
-      return '<div class="order-card ' + (hasDebt ? 'has-debt' : '') + (isExp ? ' expanded' : '') + '" onclick="toggleOrderCard(' + idx + ', this)">' +
-        '<div class="order-head">' +
-          '<div class="order-title">' + o.name + '</div>' +
-          '<div class="order-price-tag">' + o.totalByn.toFixed(2) + ' BYN</div>' +
+      return '<button class="batch-tile ' + (hasDebt ? 'has-debt' : '') + '" onclick="openBatchOrders(\'' + b.batchId.replace(/'/g, "\\'") + '\')">' +
+        '<div class="batch-tile-head">' +
+          '<div>' +
+            '<div class="batch-tile-title">📦 ' + b.batchId + ' →</div>' +
+            '<div style="font-size:11.5px; color:var(--text-sec); margin-top:2px;">Позиций в поставке: <b>' + b.items.length + ' шт.</b></div>' +
+          '</div>' +
+          statusBadge +
         '</div>' +
-        '<div class="badges-row">' +
-          '<span class="pill ' + stClass + '">' + o.status + '</span>' +
-          payBadge +
+        '<div class="batch-tile-grid">' +
+          '<div>' +
+            '<div class="batch-stat-lbl">Сумма заказа</div>' +
+            '<div class="batch-stat-val">' + b.totalByn.toFixed(2) + ' BYN</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="batch-stat-lbl">Предоплата</div>' +
+            '<div class="batch-stat-val" style="color:var(--brand);">' + b.paidByn.toFixed(2) + ' BYN</div>' +
+          '</div>' +
+          '<div>' +
+            '<div class="batch-stat-lbl">Долг по партии</div>' +
+            '<div class="batch-stat-val" style="color:' + (hasDebt ? 'var(--danger)' : 'var(--text)') + ';">' + b.debtByn.toFixed(2) + ' BYN</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="route-track">' + segs + '</div>' +
-        '<div class="route-labels">' +
-          '<span>Выкуп</span><span>Склад КНР</span><span>В пути</span><span>Минск</span>' +
-        '</div>' +
-        '<div class="order-details">' +
-          '<div class="det-line"><span>Выкуп товара (' + o.cny.toFixed(0) + ' ¥):</span><b>' + o.buyoutByn.toFixed(2) + ' BYN</b></div>' +
-          '<div class="det-line"><span>Вес посылки:</span><b>' + weightText + '</b></div>' +
-          '<div class="det-line"><span>Доставка в Минск:</span><b>' + delivText + '</b></div>' +
-          '<div class="det-line" style="margin-top:6px; padding-top:6px; border-top:1px solid var(--border);"><span>Итого по позиции:</span><b>' + o.totalByn.toFixed(2) + ' BYN</b></div>' +
-          '<div class="det-line"><span>Внесено предоплаты:</span><b style="color:var(--brand);">' + o.paidByn.toFixed(2) + ' BYN</b></div>' +
-          '<div class="det-line"><span>Остаток к доплате:</span><b style="color:' + (hasDebt ? 'var(--danger)' : 'var(--brand)') + ';">' + o.debtByn.toFixed(2) + ' BYN</b></div>' +
-        '</div>' +
-      '</div>';
+      '</button>';
     }).join('');
   } else {
     hintEl.style.display = 'none';
-    ordBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
+    batchesBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
       '<div style="font-size:28px; margin-bottom:8px;">📦</div>' +
-      (hasIdentity ? 'Активных посылок в пути сейчас нет' : 'Введите ваш Chat ID выше, чтобы загрузить заказы') +
+      (hasIdentity ? 'Активных поставок в пути сейчас нет' : 'Введите ваш Chat ID выше, чтобы загрузить заказы') +
     '</div>';
   }
 
-  const reqBox = document.getElementById('clientRequestsBox');
-  const reqList = document.getElementById('clientRequestsList');
-  if (res.clientRequests && res.clientRequests.length > 0) {
-    reqBox.style.display = 'block';
-    reqList.innerHTML = res.clientRequests.map(function(r) {
-      const isProc = (r.status === 'Обработан');
-      const isAppr = (r.status === 'Одобрена');
-      const cardCls = isProc ? 'is-processed' : (isAppr ? 'is-approved' : '');
-      const pillCls = isAppr ? 'pill-paid' : (isProc ? 'pill-wait' : 'pill-status');
-      const showPriceByn = r.actualByn > 0 ? r.actualByn.toFixed(2) + ' BYN' : 'уточняется';
-      const showCny = r.actualCny > 0 ? (r.actualCny.toFixed(2) + ' ¥') : (r.estCny > 0 ? (r.estCny + ' ¥/шт.') : '—');
-
-      const actionBtns = isProc
-        ? '<div style="display:flex; gap:8px; margin-top:12px;">' +
-            '<button class="btn-approve" onclick="respondRequest(' + r.rowIdx + ', \'APPROVE\', this)">✅ Одобрить</button>' +
-            '<button class="btn-reject" onclick="respondRequest(' + r.rowIdx + ', \'REJECT\', this)">❌ Отказ</button>' +
-          '</div>'
-        : '';
-
-      return '<div class="req-card ' + cardCls + '">' +
-        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
-          '<div style="font-size:14.5px; font-weight:700;">' + r.title + '</div>' +
-          '<span class="pill ' + pillCls + '">' + r.status + '</span>' +
-        '</div>' +
-        (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Открыть ссылку (' + r.platform + ')</a>') : '') +
-        '<div class="det-line" style="margin-top:6px;"><span>Размер / модификация:</span><b>' + r.size + '</b></div>' +
-        '<div class="det-line"><span>Количество:</span><b>' + r.qty + ' шт.</b></div>' +
-        '<div class="det-line"><span>' + (isProc || isAppr ? 'Фактическая цена:' : 'Расчётная цена:') + '</span><b>' + showCny + ' → ' + showPriceByn + '</b></div>' +
-        '<div class="det-line"><span>Доставка в Минск:</span><b>по взвешиванию</b></div>' +
-        actionBtns +
-      '</div>';
-    }).join('');
-  } else {
-    reqBox.style.display = 'none';
+  if (activeBatchFilter) {
+    renderSelectedBatchOrders();
   }
 
+  // 2. Вкладка ОПЛАТА -> Кнопка «Заказы на одобрение» со счётчиком
+  const reqs = Array.isArray(res.clientRequests) ? res.clientRequests : [];
+  const needApprovalCount = reqs.filter(function(r) { return r.status === 'Обработан'; }).length;
+  const appBadge = document.getElementById('clientApprovalsBadge');
+  const finDockBadge = document.getElementById('finApprovalsBadge');
+  const appDesc = document.getElementById('clientApprovalsDesc');
+
+  if (appBadge) {
+    appBadge.innerText = reqs.length;
+    appBadge.className = 'pill ' + (needApprovalCount > 0 ? 'pill-wait' : 'pill-status');
+  }
+  if (finDockBadge) {
+    if (needApprovalCount > 0) {
+      finDockBadge.innerText = needApprovalCount;
+      finDockBadge.style.display = 'inline-block';
+    } else {
+      finDockBadge.style.display = 'none';
+    }
+  }
+  if (appDesc) {
+    appDesc.innerText = needApprovalCount > 0
+      ? ('Ожидают вашего подтверждения цены: ' + needApprovalCount + ' поз.')
+      : (reqs.length > 0 ? 'Заявки на проверке у байера' : 'Нет активных заявок на согласование');
+  }
+
+  const reqList = document.getElementById('clientRequestsList');
+  if (reqList) {
+    if (reqs.length > 0) {
+      reqList.innerHTML = reqs.map(function(r) {
+        const isProc = (r.status === 'Обработан');
+        const isAppr = (r.status === 'Одобрена');
+        const cardCls = isProc ? 'is-processed' : (isAppr ? 'is-approved' : '');
+        const pillCls = isAppr ? 'pill-paid' : (isProc ? 'pill-wait' : 'pill-status');
+        const showPriceByn = r.actualByn > 0 ? r.actualByn.toFixed(2) + ' BYN' : 'уточняется';
+        const showCny = r.actualCny > 0 ? (r.actualCny.toFixed(2) + ' ¥') : (r.estCny > 0 ? (r.estCny + ' ¥/шт.') : '—');
+
+        const actionBtns = isProc
+          ? '<div style="display:flex; gap:8px; margin-top:12px;">' +
+              '<button class="btn-approve" onclick="respondRequest(' + r.rowIdx + ', \'APPROVE\', this)">✅ Одобрить</button>' +
+              '<button class="btn-reject" onclick="respondRequest(' + r.rowIdx + ', \'REJECT\', this)">❌ Отказ</button>' +
+            '</div>'
+          : '';
+
+        return '<div class="req-card ' + cardCls + '">' +
+          '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+            '<div style="font-size:14.5px; font-weight:700;">' + r.title + '</div>' +
+            '<span class="pill ' + pillCls + '">' + r.status + '</span>' +
+          '</div>' +
+          (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Открыть ссылку (' + r.platform + ')</a>') : '') +
+          '<div class="det-line" style="margin-top:6px;"><span>Размер / модификация:</span><b>' + r.size + '</b></div>' +
+          '<div class="det-line"><span>Количество:</span><b>' + r.qty + ' шт.</b></div>' +
+          '<div class="det-line"><span>' + (isProc || isAppr ? 'Фактическая цена:' : 'Расчётная цена:') + '</span><b>' + showCny + ' → ' + showPriceByn + '</b></div>' +
+          '<div class="det-line"><span>Доставка в Минск:</span><b>по взвешиванию</b></div>' +
+          actionBtns +
+        '</div>';
+      }).join('');
+    } else {
+      reqList.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
+        '<div style="font-size:28px; margin-bottom:8px;">📝</div>Активных заказов на одобрение сейчас нет' +
+      '</div>';
+    }
+  }
+
+  // 3. События
   const badgeEl = document.getElementById('notifBadge');
   const isNotifsTabOpen = document.getElementById('tab-notifs').classList.contains('active');
   if (res.unreadCount && res.unreadCount > 0 && !isNotifsTabOpen) {
@@ -584,6 +805,13 @@ function syncData(isBackground) {
   if (isSyncing) return Promise.resolve();
   isSyncing = true;
 
+  if (!isBackground) {
+    const batchesBox = document.getElementById('batchesContainer');
+    const notifsBox = document.getElementById('notifsContainer');
+    if (batchesBox) batchesBox.innerHTML = renderTransparentLoaderHtml('Загружаем ваши поставки...', 'Сверяем статусы и предоплаты');
+    if (notifsBox) notifsBox.innerHTML = renderTransparentLoaderHtml('Загружаем события...', 'Проверяем историю уведомлений');
+  }
+
   return callGasJsonp({
     action: 'getData',
     chatId: chatId,
@@ -599,13 +827,23 @@ function syncData(isBackground) {
     if (!isBackground) {
       document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3) + ' BYN';
       document.getElementById('loginCard').style.display = 'block';
-      document.getElementById('ordersContainer').innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Введите ваш Chat ID выше, чтобы загрузить заказы</div>';
+      document.getElementById('batchesContainer').innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Введите ваш Chat ID выше, чтобы загрузить заказы</div>';
     }
   });
 }
 
 function initApp() {
   initTheme();
+  const iconEl = document.getElementById('brandAnimIcon');
+  if (iconEl) {
+    iconEl.innerHTML = getAnimatedSvgHtml(0, true);
+    headerAnimIdx = 1;
+  }
+  if (headerAnimTimer) clearInterval(headerAnimTimer);
+  headerAnimTimer = setInterval(function() {
+    if (document.visibilityState === 'visible') cycleHeaderIcon(false);
+  }, 5500);
+
   const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready();
@@ -697,6 +935,7 @@ function logoutProfile() {
   chatId = '';
   username = '';
   expandedCards = {};
+  activeBatchFilter = null;
   document.getElementById('manualLoginInput').value = '';
   document.getElementById('navAdmin').style.display = 'none';
   syncData(false);
@@ -708,14 +947,24 @@ function switchTab(name, el) {
   document.querySelectorAll('.dock-item').forEach(function(b) { b.classList.remove('active'); });
   const targetTab = document.getElementById('tab-' + name);
   if (targetTab) targetTab.classList.add('active');
+
   const adminSubTabs = ['adm-requests', 'adm-clients', 'adm-debtors', 'adm-settings', 'reports', 'broadcast'];
   if (el) {
     el.classList.add('active');
   } else if (adminSubTabs.indexOf(name) !== -1) {
     const admBtn = document.getElementById('navAdmin');
     if (admBtn) admBtn.classList.add('active');
+  } else if (name === 'orders' || name === 'batch-orders') {
+    const ordBtn = document.getElementById('navOrders');
+    if (ordBtn) ordBtn.classList.add('active');
+  } else if (name === 'finance' || name === 'client-approvals') {
+    const finBtn = document.getElementById('navFinance');
+    if (finBtn) finBtn.classList.add('active');
   }
-  if (name === 'orders' || name === 'finance' || name === 'reports') syncData(true);
+
+  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports') {
+    syncData(true);
+  }
 }
 
 function showNotice(msg) {
