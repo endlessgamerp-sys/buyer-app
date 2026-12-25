@@ -38,7 +38,7 @@ function openClientChat(login, cChatId) {
   const tg = window.Telegram && window.Telegram.WebApp;
 
   if (cleanLogin.startsWith('@') && cleanLogin.length > 1) {
-    const tgUrl = 'https://t.me' + cleanLogin.slice(1);
+    const tgUrl = ['https:', '', 't.me', cleanLogin.slice(1)].join('/');
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(tgUrl);
     } else {
