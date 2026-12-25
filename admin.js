@@ -89,12 +89,14 @@ function saveAdminRequestRow(rowIdx, btn) {
 function renderAdminRequests() {
   const box = document.getElementById('admRequestsList');
   const cntEl = document.getElementById('admRequestsCount');
+  const hubBadge = document.getElementById('hubReqBadge');
   if (!box || !appData || !appData.admin) return;
   const list = appData.admin.requests || [];
   if (cntEl) cntEl.innerText = list.length;
+  if (hubBadge) hubBadge.innerText = list.length;
 
   if (list.length === 0) {
-    box.innerHTML = '<div style="font-size:12px; color:var(--text-sec); padding:6px 0;">Актуальных заявок нет</div>';
+    box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Новых заявок нет</div>';
     return;
   }
 
@@ -105,14 +107,14 @@ function renderAdminRequests() {
       return '<option value="' + st + '" ' + (r.status === st ? 'selected' : '') + '>' + st + '</option>';
     }).join('');
 
-    return '<div class="cart-item" style="margin-bottom:10px;">' +
+    return '<div class="card" style="margin-bottom:10px;">' +
       '<div class="cart-item-top">' +
         '<div><span class="plat-badge plat-other">' + r.platform + '</span> <b style="font-size:12.5px;">' + r.fullName + ' (' + r.nick + ')</b></div>' +
         '<span style="font-size:10.5px; color:var(--text-sec);">' + r.date + '</span>' +
       '</div>' +
-      '<div style="font-size:13.5px; font-weight:700; margin-top:4px;">' + r.title + '</div>' +
+      '<div style="font-size:14px; font-weight:700; margin-top:4px;">' + r.title + '</div>' +
       (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Открыть ссылку на товар</a>') : '') +
-      '<div class="cart-meta" style="margin-bottom:8px;">' +
+      '<div class="cart-meta" style="margin-bottom:10px;">' +
         'Размер: <b>' + r.size + '</b> • Кол-во: <b>' + r.qty + ' шт.</b> • Клиент ввёл: <b>' + r.estCny + '¥/шт.</b>' +
         (r.comment ? ('<br>Комментарий: <i>' + r.comment + '</i>') : '') +
       '</div>' +
@@ -127,9 +129,13 @@ function renderAdminRequests() {
 
 function renderAdminClients() {
   const box = document.getElementById('admClientsList');
+  const hubCliBadge = document.getElementById('hubCliBadge');
   if (!box || !appData || !appData.admin || !appData.admin.clients) return;
+  const allClients = appData.admin.clients || [];
+  if (hubCliBadge) hubCliBadge.innerText = allClients.length;
+
   const q = (document.getElementById('admClientSearch').value || '').trim().toLowerCase();
-  const filtered = appData.admin.clients.filter(function(c) {
+  const filtered = allClients.filter(function(c) {
     return !q || c.login.toLowerCase().includes(q) || c.fullName.toLowerCase().includes(q) || c.chatId.includes(q);
   });
   document.getElementById('admClientsCount').innerText = filtered.length;
@@ -229,7 +235,6 @@ function renderReportsTab(an) {
   if (!an) return;
   document.getElementById('repUpdatedAt').innerText = 'Обновлено: ' + (an.updatedAt || '');
 
-  // 1. Кассовый разрыв и оборотка
   document.getElementById('repFrozenCash').innerText = an.cashflow.frozenCash.toFixed(2) + ' BYN';
   document.getElementById('repDebtCash').innerText = an.cashflow.totalClientDebt.toFixed(2) + ' BYN';
   document.getElementById('repStuckCount').innerText = an.cashflow.stuckCount + ' шт.';
@@ -245,7 +250,6 @@ function renderReportsTab(an) {
     stuckBox.innerHTML = '<div style="font-size:11.5px; color:var(--brand); margin-top:6px;">✅ Зависших посылок (>20 дней) нет</div>';
   }
 
-  // 2. Воронка заявок Mini App
   const f = an.funnel;
   const convPct = f.total > 0 ? ((f.approved / f.total) * 100).toFixed(1) : '0.0';
   document.getElementById('repFunnelConv').innerText = convPct + '%';
@@ -255,7 +259,6 @@ function renderReportsTab(an) {
     '<div class="det-line"><span>3. Одобрено клиентами:</span><b style="color:var(--brand);">' + f.approved + ' поз.</b></div>' +
     '<div class="det-line"><span>4. Перенесено в Заказы:</span><b>' + f.transferred + ' поз.</b></div>';
 
-  // 3. Площадки
   const platBox = document.getElementById('repPlatformsBox');
   if (an.platforms && an.platforms.length > 0) {
     const maxP = Math.max(1, an.platforms[0].profit);
@@ -273,7 +276,6 @@ function renderReportsTab(an) {
     platBox.innerHTML = '<div style="font-size:12px; color:var(--text-sec);">Данных по площадкам пока нет</div>';
   }
 
-  // 4. ТОП VIP-клиентов
   const vipBox = document.getElementById('repVipBox');
   if (an.topClients && an.topClients.length > 0) {
     vipBox.innerHTML = an.topClients.slice(0, 10).map(function(c, i) {
@@ -289,7 +291,6 @@ function renderReportsTab(an) {
     vipBox.innerHTML = '<div style="font-size:12px; color:var(--text-sec);">Данных по клиентам пока нет</div>';
   }
 
-  // 5. Годовой P&L по месяцам
   document.getElementById('repYearTitle').innerText = an.year;
   document.getElementById('repYearNet').innerText = an.yearTotals.net.toFixed(2) + ' BYN (' + an.yearTotals.marginPct + '%)';
   document.getElementById('repPnlBox').innerHTML = an.pnl.map(function(m) {
@@ -390,10 +391,16 @@ function renderAdminSection(res, isBackgroundSync) {
     document.getElementById('navAdmin').style.display = 'flex';
     document.getElementById('admActive').innerText = res.admin.activeCount + ' шт.';
     document.getElementById('admDebt').innerText = res.admin.totalDebt.toFixed(2) + ' BYN';
+    document.getElementById('admDebtSubTotal').innerText = res.admin.totalDebt.toFixed(2) + ' BYN';
     document.getElementById('admMonthProfit').innerText = res.admin.monthProfit.toFixed(2) + ' BYN';
     document.getElementById('admTotalProfit').innerText = res.admin.totalProfit.toFixed(2) + ' BYN';
-    document.getElementById('admDebtorsList').innerHTML = res.admin.debtors.length > 0
-      ? res.admin.debtors.join('<br>') : 'Должников нет';
+
+    const debtors = res.admin.debtors || [];
+    const hubDebtBadge = document.getElementById('hubDebtBadge');
+    if (hubDebtBadge) hubDebtBadge.innerText = debtors.length;
+    document.getElementById('admDebtorsList').innerHTML = debtors.length > 0
+      ? debtors.join('<br>') : 'Должников нет';
+
     renderAdminRequests();
     renderAdminClients();
     updateBroadcastAudienceCount();
