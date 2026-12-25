@@ -1,7 +1,26 @@
-// ВСТАВЬТЕ СЮДА ВАШУ ССЫЛКУ ВЕБ-ПРИЛОЖЕНИЯ GOOGLE APPS SCRIPT (которая заканчивается на /exec):
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzGBBPWZ1JsWlCFHo2EJE9ojANoxGzwDJeYodAVfJt3aHdCOyE7qB5-JAuyjO40WlI_/exec';
+function resolveGasApiUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const apiParam = (params.get('api') || '').trim();
+    if (apiParam && apiParam.indexOf('/exec') !== -1 && apiParam.indexOf('https://') === 0) {
+      localStorage.setItem('kb_custom_api_url', apiParam);
+      return apiParam;
+    }
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const startParam = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param ? String(tg.initDataUnsafe.start_param).trim() : '';
+    if (startParam && startParam.indexOf('api_') === 0) {
+      const decoded = atob(startParam.slice(4));
+      if (decoded && decoded.indexOf('/exec') !== -1) {
+        localStorage.setItem('kb_custom_api_url', decoded);
+        return decoded;
+      }
+    }
+  } catch (e) {}
+  return localStorage.getItem('kb_custom_api_url') || '';
+}
 
-let appData = { rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5, unreadCount: 0 };
+let GAS_API_URL = resolveGasApiUrl();
+let appData = { rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5, unreadCount: 0, brandTitle: 'Карманный байер', brandSub: 'Китай → Минск' };
 let chatId = localStorage.getItem('kb_chatId') || '';
 let username = localStorage.getItem('kb_username') || '';
 let firstName = 'Клиент';
@@ -14,6 +33,32 @@ let headerAnimIdx = 0;
 let cartItems = [];
 let lastAnimatedTotal = 0;
 let activeBatchFilter = null;
+
+function applyBranding(title, sub) {
+  const cleanTitle = String(title || '').trim() || 'Карманный байер';
+  const cleanSub = String(sub || '').trim() || 'Китай → Минск';
+  document.title = cleanTitle;
+  const tEl = document.getElementById('headerBrandTitle');
+  const sEl = document.getElementById('headerBrandSub');
+  const wEl = document.getElementById('walletBrandLabel');
+  if (tEl) tEl.innerText = cleanTitle;
+  if (sEl) sEl.innerText = cleanSub;
+  if (wEl) wEl.innerText = cleanTitle.toUpperCase() + ' • PAY';
+}
+
+function saveManualApiUrl() {
+  haptic('medium');
+  const inp = document.getElementById('setupApiUrlInput');
+  const val = inp ? inp.value.trim() : '';
+  if (!val || val.indexOf('https://') !== 0 || val.indexOf('/exec') === -1) {
+    showNotice('Введите корректную ссылку развертывания Google Apps Script (начинается с https:// и заканчивается на /exec).');
+    return;
+  }
+  localStorage.setItem('kb_custom_api_url', val);
+  GAS_API_URL = val;
+  document.getElementById('setupScreen').style.display = 'none';
+  syncData(false);
+}
 
 function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
   const cls = isHeaderSmall ? 'width="44" height="36"' : 'class="loader-svg"';
@@ -212,20 +257,35 @@ function recalc() {
   const w = parseFloat(document.getElementById('weightInput').value) || 0;
   const qty = parseInt(document.getElementById('itemQtyInput').value, 10) || 1;
   const sumBox = document.getElementById('calcSummaryBox');
+  const noteEl = document.getElementById('resTotalNote');
   document.getElementById('resQtyLabel').innerText = Math.max(1, qty);
 
   if (cny <= 0) {
     if (sumBox) sumBox.classList.remove('has-value');
     document.getElementById('resBuyout').innerText = '0.00 BYN';
     document.getElementById('resDelivery').innerText = 'по взвешиванию';
+    if (noteEl) {
+      noteEl.style.display = 'none';
+      noteEl.innerHTML = '';
+    }
     animateTotalValue(0);
     return;
   }
+
   if (sumBox) sumBox.classList.add('has-value');
   const calc = calculateItemCost(cny, w, qty);
   document.getElementById('resBuyout').innerText = calc.buyoutOne.toFixed(2) + ' BYN';
   document.getElementById('resDelivery').innerText = w > 0 ? ('~' + calc.delivOne.toFixed(2) + ' BYN') : 'по взвешиванию';
   animateTotalValue(calc.totalAll);
+
+  if (noteEl) {
+    noteEl.style.display = 'block';
+    if (w <= 0) {
+      noteEl.innerHTML = '<span style="color:var(--warn); font-weight:600;">⚠️ Цена указана только за выкуп товара без доставки</span> — доставка оплачивается отдельно после взвешивания и увеличит итоговую стоимость.';
+    } else {
+      noteEl.innerHTML = '<span style="color:var(--brand); font-weight:600;">ℹ️ Стоимость доставки ориентировочная</span> — рассчитана по указанному весу (' + w.toFixed(2) + ' кг) и будет уточнена после взвешивания посылки на складе.';
+    }
+  }
 }
 
 function copyCalcResult() {
@@ -235,6 +295,7 @@ function copyCalcResult() {
     showNotice('Введите цену в юанях для расчёта!');
     return;
   }
+  const brand = appData.brandTitle || 'Карманный байер';
   let text = '';
   if (cartItems.length > 0) {
     let sumByn = 0, sumCny = 0;
@@ -243,13 +304,16 @@ function copyCalcResult() {
       sumCny += it.cny * it.qty;
       return (i + 1) + '. [' + it.platform + '] ' + it.title + '\n   Ссылка: ' + it.link + '\n   Размер: ' + it.size + ' | Кол-во: ' + it.qty + ' шт. | ' + it.cny + '¥ → ' + it.totalByn.toFixed(2) + ' BYN';
     });
-    text = '🧮 Расчёт заказа «Карманный байер»:\n' + lines.join('\n') + '\nИтого: ' + sumCny + '¥ (~' + sumByn.toFixed(2) + ' BYN)';
+    text = '🧮 Расчёт заказа «' + brand + '»:\n' + lines.join('\n') + '\nИтого: ' + sumCny + '¥ (~' + sumByn.toFixed(2) + ' BYN)';
   } else {
     const title = document.getElementById('itemTitleInput').value.trim() || 'Товар из Китая';
     const w = parseFloat(document.getElementById('weightInput').value) || 0;
     const qty = parseInt(document.getElementById('itemQtyInput').value, 10) || 1;
     const calc = calculateItemCost(cny, w, qty);
-    text = '🧮 Расчёт: ' + title + ' («Карманный байер»)\nЦена: ' + cny + '¥ × ' + calc.qty + ' шт.\nВыкуп с комиссией: ' + calc.buyoutOne.toFixed(2) + ' BYN/шт.\nДоставка: ' + (w > 0 ? ('~' + calc.delivOne.toFixed(2) + ' BYN/шт.') : 'по взвешиванию') + '\nИтого: ' + calc.totalAll.toFixed(2) + ' BYN';
+    const noteLine = w > 0
+      ? 'Доставка: ~' + calc.delivOne.toFixed(2) + ' BYN/шт. (ориентировочно, точнее после взвешивания)'
+      : 'Доставка: не включена (увеличит итоговую цену после взвешивания)';
+    text = '🧮 Расчёт: ' + title + ' («' + brand + '»)\nЦена: ' + cny + '¥ × ' + calc.qty + ' шт.\nВыкуп с комиссией: ' + calc.buyoutOne.toFixed(2) + ' BYN/шт.\n' + noteLine + '\nИтого: ' + calc.totalAll.toFixed(2) + ' BYN';
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function() { showNotice('✅ Расчёт скопирован!'); });
@@ -321,10 +385,13 @@ function renderCart() {
 
   let totalCny = 0;
   let totalByn = 0;
+  let hasAnyWithoutWeight = false;
 
   document.getElementById('cartItemsContainer').innerHTML = cartItems.map(function(it, idx) {
     totalCny += it.cny * it.qty;
     totalByn += it.totalByn;
+    if (!it.weight || it.weight <= 0) hasAnyWithoutWeight = true;
+    const wInfo = it.weight > 0 ? ('вес ~' + it.weight + ' кг') : 'без учёта доставки';
     return '<div class="cart-item">' +
       '<div class="cart-item-top">' +
         '<div><span class="plat-badge ' + it.platCls + '">' + it.platform + '</span> <b style="font-size:13px; margin-left:4px;">' + it.title + '</b></div>' +
@@ -332,7 +399,7 @@ function renderCart() {
       '</div>' +
       (it.link ? ('<a class="cart-link" href="' + it.link + '" target="_blank">' + it.link + '</a>') : '') +
       '<div class="cart-meta">' +
-        'Размер / мод.: <b>' + it.size + '</b> • Кол-во: <b>' + it.qty + ' шт.</b><br>' +
+        'Размер / мод.: <b>' + it.size + '</b> • Кол-во: <b>' + it.qty + ' шт.</b> (' + wInfo + ')<br>' +
         'Расчёт: <b>' + (it.cny > 0 ? (it.cny + '¥/шт. → ' + it.totalByn.toFixed(2) + ' BYN') : 'цена уточняется') + '</b>' +
         (it.comment ? ('<br>Комментарий: <i>' + it.comment + '</i>') : '') +
       '</div>' +
@@ -341,6 +408,13 @@ function renderCart() {
 
   document.getElementById('cartTotalCny').innerText = totalCny.toFixed(0) + ' ¥';
   document.getElementById('cartTotalByn').innerText = totalByn.toFixed(2) + ' BYN';
+
+  const cartNoteEl = document.getElementById('cartTotalNote');
+  if (cartNoteEl) {
+    cartNoteEl.innerHTML = hasAnyWithoutWeight
+      ? '<span style="color:var(--warn); font-weight:600;">⚠️ По позициям без веса учтён только выкуп</span> — доставка увеличит итоговую стоимость после взвешивания.'
+      : '<span style="color:var(--brand); font-weight:600;">ℹ️ Доставка рассчитана ориентировочно</span> и будет уточнена после взвешивания посылок.';
+  }
 }
 
 function sendCartToBuyer() {
@@ -412,8 +486,8 @@ function respondRequest(rowIdx, decision, btn) {
 
 function callGasJsonp(paramsObj) {
   return new Promise(function(resolve, reject) {
-    if (!GAS_API_URL || GAS_API_URL.indexOf('http') !== 0) {
-      reject(new Error('Не настроен GAS_API_URL'));
+    if (!GAS_API_URL || GAS_API_URL.indexOf('https://') !== 0) {
+      reject(new Error('NO_API_URL'));
       return;
     }
     const cbName = 'gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
@@ -530,12 +604,12 @@ function renderSingleOrderCardHtml(o, cardKey) {
     '</div>' +
     '<div class="route-track">' + segs + '</div>' +
     '<div class="route-labels">' +
-      '<span>Выкуп</span><span>Склад КНР</span><span>В пути</span><span>Минск</span>' +
+      '<span>Выкуп</span><span>Склад КНР</span><span>В пути</span><span>Прибыл</span>' +
     '</div>' +
     '<div class="order-details">' +
       '<div class="det-line"><span>Выкуп товара (' + o.cny.toFixed(0) + ' ¥):</span><b>' + o.buyoutByn.toFixed(2) + ' BYN</b></div>' +
       '<div class="det-line"><span>Вес посылки:</span><b>' + weightText + '</b></div>' +
-      '<div class="det-line"><span>Доставка в Минск:</span><b>' + delivText + '</b></div>' +
+      '<div class="det-line"><span>Доставка:</span><b>' + delivText + '</b></div>' +
       '<div class="det-line" style="margin-top:6px; padding-top:6px; border-top:1px solid var(--border);"><span>Итого по позиции:</span><b>' + o.totalByn.toFixed(2) + ' BYN</b></div>' +
       '<div class="det-line"><span>Внесено предоплаты:</span><b style="color:var(--brand);">' + o.paidByn.toFixed(2) + ' BYN</b></div>' +
       '<div class="det-line"><span>Остаток к доплате:</span><b style="color:' + (hasDebt ? 'var(--danger)' : 'var(--brand)') + ';">' + o.debtByn.toFixed(2) + ' BYN</b></div>' +
@@ -609,6 +683,8 @@ function backToFinanceTab() {
 function renderAppState(res, isBackgroundSync) {
   if (!res) return;
   appData = res;
+  applyBranding(res.brandTitle, res.brandSub);
+
   if (res.resolvedChatId) {
     chatId = res.resolvedChatId;
     localStorage.setItem('kb_chatId', chatId);
@@ -617,6 +693,8 @@ function renderAppState(res, isBackgroundSync) {
     username = res.resolvedUsername;
     localStorage.setItem('kb_username', username);
   }
+
+  document.getElementById('setupScreen').style.display = 'none';
 
   if (res.accessDenied) {
     document.getElementById('mainContent').style.display = 'none';
@@ -748,7 +826,7 @@ function renderAppState(res, isBackgroundSync) {
           '<div class="det-line" style="margin-top:6px;"><span>Размер / модификация:</span><b>' + r.size + '</b></div>' +
           '<div class="det-line"><span>Количество:</span><b>' + r.qty + ' шт.</b></div>' +
           '<div class="det-line"><span>' + (isProc || isAppr ? 'Фактическая цена:' : 'Расчётная цена:') + '</span><b>' + showCny + ' → ' + showPriceByn + '</b></div>' +
-          '<div class="det-line"><span>Доставка в Минск:</span><b>по взвешиванию</b></div>' +
+          '<div class="det-line"><span>Доставка:</span><b>по взвешиванию</b></div>' +
           actionBtns +
         '</div>';
       }).join('');
@@ -798,6 +876,15 @@ function renderAppState(res, isBackgroundSync) {
 }
 
 function syncData(isBackground) {
+  if (!GAS_API_URL || GAS_API_URL.indexOf('https://') !== 0) {
+    document.getElementById('mainContent').style.display = 'none';
+    document.getElementById('bottomNav').style.display = 'none';
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('setupScreen').style.display = 'block';
+    document.getElementById('rateBadge').innerText = 'Не подключено';
+    return Promise.resolve();
+  }
+
   if (isSyncing) return Promise.resolve();
   isSyncing = true;
 
@@ -864,6 +951,7 @@ function initApp() {
     if (user.first_name) firstName = user.first_name;
   }
 
+  GAS_API_URL = resolveGasApiUrl();
   syncData(false);
 
   if (autoRefreshTimer) clearInterval(autoRefreshTimer);
@@ -987,7 +1075,7 @@ function sendDeliveryRequest() {
   })
   .then(function() {
     haptic('success');
-    showNotice('✅ Данные для отправки по РБ переданы байеру!');
+    showNotice('✅ Данные для отправки переданы байеру!');
     document.getElementById('delivAddress').value = '';
     btn.disabled = false; btn.innerHTML = '<span>Отправить адрес для посылки</span><span>→</span>';
   })
