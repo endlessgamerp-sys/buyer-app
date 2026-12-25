@@ -65,16 +65,19 @@ function applyBranding(title, sub, fullName, issuedByn) {
   document.title = cleanTitle;
   const tEl = document.getElementById('headerBrandTitle');
   const sEl = document.getElementById('headerBrandSub');
+  const cEl = document.getElementById('headerClientBadge');
   const wEl = document.getElementById('walletBrandLabel');
   if (tEl) tEl.innerText = cleanTitle;
+  if (sEl) sEl.innerText = cleanSub;
 
   const clientName = String(fullName || '').trim();
-  if (sEl) {
+  if (cEl) {
     if (clientName) {
       const tierLbl = getClientTierShortLabel(issuedByn);
-      sEl.innerText = cleanSub + ' • ' + clientName + ' (' + tierLbl + ')';
+      cEl.innerText = clientName + ' • ' + tierLbl;
+      cEl.style.display = 'block';
     } else {
-      sEl.innerText = cleanSub;
+      cEl.style.display = 'none';
     }
   }
   if (wEl) wEl.innerText = cleanTitle.toUpperCase() + ' • PAY';
@@ -90,7 +93,23 @@ function resetOrderFormFields() {
   if (qtyEl) qtyEl.value = '1';
   const badgeEl = document.getElementById('detectedPlatformBadge');
   if (badgeEl) badgeEl.innerHTML = '';
-  recalc();
+
+  lastAnimatedTotal = 0;
+  const sumBox = document.getElementById('calcSummaryBox');
+  if (sumBox) sumBox.classList.remove('has-value');
+  const resBuy = document.getElementById('resBuyout');
+  if (resBuy) resBuy.innerText = '0.00 BYN';
+  const resDel = document.getElementById('resDelivery');
+  if (resDel) resDel.innerText = 'по взвешиванию';
+  const resTot = document.getElementById('resTotal');
+  if (resTot) resTot.innerText = '0.00 BYN';
+  const resQty = document.getElementById('resQtyLabel');
+  if (resQty) resQty.innerText = '1';
+  const noteEl = document.getElementById('resTotalNote');
+  if (noteEl) {
+    noteEl.style.display = 'none';
+    noteEl.innerHTML = '';
+  }
 }
 
 function saveManualApiUrl() {
@@ -1054,8 +1073,7 @@ function openNotificationsTab(el) {
 
 function switchTab(name, el) {
   haptic('light');
-  const calcTab = document.getElementById('tab-calc');
-  if (calcTab && calcTab.classList.contains('active') && name !== 'calc') {
+  if (name !== 'calc') {
     resetOrderFormFields();
   }
 
