@@ -14,7 +14,7 @@
     <div class="header-inner">
       <div class="brand" onclick="cycleHeaderIcon(true)" title="Нажмите, чтобы сменить анимацию">
         <div class="brand-anim-icon" id="brandAnimIcon"></div>
-        <div>
+        <div class="brand-text">
           <div class="brand-title" id="headerBrandTitle">Карманный байер</div>
           <div class="brand-sub" id="headerBrandSub">Китай → Минск</div>
         </div>
@@ -22,7 +22,7 @@
       <div class="header-controls">
         <div class="rate-chip">
           <span class="rate-dot"></span>
-          <span id="rateBadge">1¥ = 0.480 BYN</span>
+          <span id="rateBadge">1¥ = 0.480</span>
         </div>
         <button class="theme-btn" id="profileToggleBtn" onclick="toggleProfileTab()" title="Мой профиль">
           <span>👤</span>
@@ -35,7 +35,7 @@
 
   <main class="container">
 
-    <!-- ЭКРАН ПОДКЛЮЧЕНИЯ БЭКЕНДА (ЕСЛИ ОТКРЫТО БЕЗ ?api=...) -->
+    <!-- ЭКРАН ПОДКЛЮЧЕНИЯ БЭКЕНДА -->
     <div id="setupScreen" style="display:none; padding: 28px 6px;">
       <div class="card" style="text-align:center; padding: 28px 20px;">
         <div style="font-size:40px; margin-bottom:10px;">🔗</div>
@@ -51,7 +51,7 @@
       </div>
     </div>
 
-    <!-- ЭКРАН ЗАКРЫТОГО ДОСТУПА / КРИПТОГРАФИЧЕСКОЙ ПРОВЕРКИ TELEGRAM -->
+    <!-- ЭКРАН ЗАКРЫТОГО ДОСТУПА -->
     <div id="lockScreen" style="display:none; padding: 28px 6px;">
       <div class="card" style="text-align:center; padding: 28px 20px;">
         <div style="font-size:42px; margin-bottom:10px;" id="lockEmoji">🔐</div>
@@ -75,7 +75,6 @@
           <button class="btn-secondary" onclick="copyCalcResult()">📋 Скопировать расчёт</button>
         </div>
 
-        <!-- АНИМИРОВАННЫЙ БАННЕР МАРШРУТА И ПОРЯДКА ЗАКАЗА -->
         <div class="order-hero-card stagger-1">
           <div class="hero-route-bar">
             <div class="hero-node">🇨🇳 Китай</div>
@@ -119,10 +118,10 @@
           </div>
 
           <label class="field-label">Комментарий к позиции (необязательно)</label>
-          <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Например: выкупать только с проверкой на брак">
+          <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Если пусто — подставятся ваши параметры из профиля">
         </div>
 
-        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ, КОРЗИНА И ВИШЛИСТ -->
+        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ -->
         <div class="card stagger-3">
           <div class="card-step-head" style="justify-content:space-between;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -171,7 +170,7 @@
           </div>
         </div>
 
-        <!-- КОРЗИНА С ДОБАВЛЕННЫМИ ПОЗИЦИЯМИ -->
+        <!-- КОРЗИНА -->
         <div class="card" id="cartCard" style="display:none; border-color: var(--brand);">
           <div class="field-label" style="margin-bottom:10px;">
             <span style="color:var(--text); font-size:14px; font-weight:800;">🛒 Корзина заказа (<span id="cartCount">0</span>)</span>
@@ -256,7 +255,6 @@
           </div>
         </div>
 
-        <!-- КНОПКА-ПЛИТКА «ЗАКАЗЫ НА ОДОБРЕНИЕ» -->
         <button class="hub-tile" id="clientApprovalsTile" style="width:100%; margin-bottom:12px;" onclick="openClientApprovalsTab()">
           <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
             <div style="display:flex; align-items:center; gap:12px;">
@@ -283,7 +281,7 @@
 
         <div class="card">
           <div class="field-label">
-            <span>Доставка по стране (почта / СДЭК)</span>
+            <span>Быстрая заявка на отправку (почта / СДЭК)</span>
             <span class="help-link" id="btnUseSavedAddr" style="display:none;" onclick="fillSavedDeliveryAddress()">Подставить из профиля</span>
           </div>
           <textarea id="delivAddress" rows="3" placeholder="ФИО получателя, телефон, город и № отделения / адрес доставки"></textarea>
@@ -307,22 +305,26 @@
         <div id="clientRequestsList"></div>
       </section>
 
-      <!-- ВКЛАДКА ПРОФИЛЯ (ОТКРЫВАЕТСЯ ПО ИКОНКЕ 👤 В ШАПКЕ) -->
+      <!-- ВКЛАДКА ПРОФИЛЯ -->
       <section id="tab-profile" class="tab">
         <div class="section-head">
           <div class="section-title">Мой профиль</div>
           <button class="btn-secondary" onclick="closeProfileTab()">← Назад</button>
         </div>
 
-        <!-- ВИЗИТКА КЛИЕНТА + УРОВЕНЬ ЛОЯЛЬНОСТИ -->
-        <div class="profile-hero-card">
+        <!-- ВИЗИТКА КЛИЕНТА + АВАТАР + ЦВЕТОВОЙ СТАТУС УРОВНЯ -->
+        <div class="profile-hero-card" id="profileHeroCard">
           <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-            <div class="profile-avatar" id="profAvatar">👤</div>
+            <div class="profile-avatar-wrap" onclick="triggerAvatarUpload()" title="Нажмите, чтобы изменить фото">
+              <div class="profile-avatar" id="profAvatar">👤</div>
+              <div class="avatar-cam-badge">📷</div>
+            </div>
+            <input type="file" id="profAvatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarFileSelect(event)">
             <div style="min-width:0; flex:1;">
               <div style="font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="profFullName">Клиент</div>
               <div style="font-size:12px; color:var(--text-sec);" id="profLoginId">@username • ID: —</div>
             </div>
-            <span class="pill pill-minsk" id="profTierBadge">Старт</span>
+            <span class="pill pill-minsk" id="profTierBadge">🥉 Старт</span>
           </div>
 
           <div style="display:flex; justify-content:space-between; font-size:12px;">
@@ -332,7 +334,116 @@
           <div class="loyalty-track">
             <div class="loyalty-fill" id="profLoyaltyFill" style="width:10%;"></div>
           </div>
-          <div style="font-size:11px; color:var(--text-sec);" id="profLoyaltyHint">До уровня «Постоянный» (500 BYN) осталось 500 BYN</div>
+          <div style="font-size:11px; color:var(--text-sec);" id="profLoyaltyHint">До уровня «🥈 Постоянный» (500 BYN) осталось 500 BYN</div>
+        </div>
+
+        <!-- КНОПКИ ОТДЕЛЬНЫХ СТРАНИЦ: ВИШЛИСТ И ВЫДАННЫЕ ЗАКАЗЫ -->
+        <div class="admin-hub-grid" style="margin-bottom:12px;">
+          <button class="hub-tile" onclick="openProfileSubTab('wishlist')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
+              <div class="hub-icon">🤍</div>
+              <span class="pill pill-status" id="wishlistCountBadge">0</span>
+            </div>
+            <div>
+              <div class="hub-title">Мой вишлист →</div>
+              <div class="hub-desc">Сохранённые товары и пересчёт курса</div>
+            </div>
+          </button>
+
+          <button class="hub-tile" onclick="openProfileSubTab('archive')">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
+              <div class="hub-icon">✅</div>
+              <span class="pill pill-paid" id="archOrdersCountBadge">0</span>
+            </div>
+            <div>
+              <div class="hub-title">Выданные заказы →</div>
+              <div class="hub-desc">История завершённых посылок</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- ОТДЕЛЬНЫЙ БЛОК: АДРЕС ДОСТАВКИ ПО УМОЛЧАНИЮ (4 ПОЛЯ + СТАТУС ПРИНЯТО/ИЗМЕНЕНО) -->
+        <div class="card addr-card" id="profileAddressCard">
+          <div class="field-label" style="margin-bottom:10px;">
+            <span style="color:var(--text); font-size:14px; font-weight:800;">🚚 Адрес доставки по умолчанию</span>
+            <span class="addr-status-pill empty" id="addrSaveStatusPill">Не заполнен</span>
+          </div>
+
+          <label class="field-label">ФИО получателя</label>
+          <input type="text" id="profAddrFio" placeholder="Иванов Иван Иванович" oninput="onAddressFieldInput()">
+
+          <label class="field-label">Номер телефона</label>
+          <input type="tel" id="profAddrPhone" placeholder="+375 (29) 123-45-67" oninput="onAddressFieldInput()">
+
+          <label class="field-label">Город / населённый пункт</label>
+          <input type="text" id="profAddrCity" placeholder="г. Минск" oninput="onAddressFieldInput()">
+
+          <label class="field-label">Служба доставки и № отделения / адрес</label>
+          <input type="text" id="profAddrBranch" style="margin-bottom:12px;" placeholder="Европочта №124 или СДЭК ул. Немига 5" oninput="onAddressFieldInput()">
+
+          <button class="btn-primary" id="btnSaveAddressOnly" onclick="saveDeliveryAddressOnly()">Сохранить адрес доставки</button>
+        </div>
+
+        <!-- ОТДЕЛЬНЫЙ БЛОК: МОИ ПАРАМЕТРЫ И 2 РАЗДЕЛЬНЫЕ ТАБЛИЦЫ РАЗМЕРОВ -->
+        <div class="card">
+          <div class="field-label" style="margin-bottom:10px;">
+            <span style="color:var(--text); font-size:14px; font-weight:800;">📏 Мои параметры и сетки размеров</span>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label class="field-label">Стопа (см)</label>
+              <input type="text" inputmode="decimal" id="profFootInput" placeholder="26,5" oninput="renderLiveSizeTables()">
+            </div>
+            <div>
+              <label class="field-label">Рост (см)</label>
+              <input type="number" id="profHeightInput" placeholder="178" oninput="renderLiveSizeTables()">
+            </div>
+            <div>
+              <label class="field-label">Вес (кг)</label>
+              <input type="number" id="profWeightInput" placeholder="74" oninput="renderLiveSizeTables()">
+            </div>
+          </div>
+
+          <!-- ТАБЛИЦА 1: ТОЛЬКО ОБУВЬ ПО ДЛИНЕ СТОПЫ -->
+          <div style="font-size:12px; font-weight:700; color:var(--text); margin: 4px 0 4px;">👟 Размерная сетка обуви (Poizon / Nike / Adidas)</div>
+          <div style="font-size:11.5px; color:var(--text-sec); margin-bottom:6px;" id="shoeMatchHint">
+            Укажите длину стопы в см — таблица подсветит ваш размер обуви:
+          </div>
+          <div class="size-table-wrap" style="margin-bottom:14px;">
+            <table class="size-table">
+              <thead>
+                <tr>
+                  <th>Стопа (см)</th>
+                  <th>EU (Poizon)</th>
+                  <th>US (Men)</th>
+                  <th>UK</th>
+                </tr>
+              </thead>
+              <tbody id="shoeSizeTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- ТАБЛИЦА 2: ТОЛЬКО ОДЕЖДА ПО РОСТУ И ВЕСУ -->
+          <div style="font-size:12px; font-weight:700; color:var(--text); margin: 4px 0 4px;">👕 Размерная сетка одежды (по росту и весу)</div>
+          <div style="font-size:11.5px; color:var(--text-sec); margin-bottom:6px;" id="clothMatchHint">
+            Укажите рост и вес — система рассчитает и подсветит размер одежды:
+          </div>
+          <div class="size-table-wrap" style="margin-bottom:12px;">
+            <table class="size-table">
+              <thead>
+                <tr>
+                  <th>Размер</th>
+                  <th>Рост (см)</th>
+                  <th>Вес (кг)</th>
+                  <th>RU</th>
+                </tr>
+              </thead>
+              <tbody id="clothSizeTableBody"></tbody>
+            </table>
+          </div>
+
+          <button class="btn-primary" id="btnSaveSizesOnly" onclick="saveSizesOnly()">Сохранить мои параметры</button>
         </div>
 
         <!-- КНОПКИ: ОСТАВИТЬ ОТЗЫВ И ПОДЕЛИТЬСЯ С ДРУГОМ -->
@@ -344,69 +455,26 @@
             <span>📤 Поделиться</span>
           </button>
         </div>
+      </section>
 
-        <!-- ЛИЧНЫЙ ВИШЛИСТ (ИЗБРАННОЕ) -->
-        <div class="card">
-          <div class="field-label" style="margin-bottom:10px;">
-            <span style="color:var(--text); font-size:14px; font-weight:800;">🤍 Личный вишлист (<span id="wishlistCount">0</span>)</span>
-            <span style="font-size:11px; color:var(--text-sec);">Пересчёт по курсу дня</span>
-          </div>
-          <div id="wishlistContainer"></div>
+      <!-- ОТДЕЛЬНАЯ СТРАНИЦА: МОЙ ВИШЛИСТ -->
+      <section id="tab-wishlist" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
+          <div class="section-sub">Пересчёт по курсу дня</div>
         </div>
+        <div class="section-title" style="margin: 0 2px 12px;">🤍 Мой вишлист (<span id="wishlistPageCount">0</span>)</div>
+        <div id="wishlistContainer"></div>
+      </section>
 
-        <!-- МОИ ПАРАМЕТРЫ + ЖИВАЯ ТАБЛИЦА РАЗМЕРОВ POIZON / КИТАЙ -->
-        <div class="card">
-          <div class="field-label" style="margin-bottom:10px;">
-            <span style="color:var(--text); font-size:14px; font-weight:800;">📏 Мои параметры и сетка размеров</span>
-          </div>
-
-          <div class="grid-3">
-            <div>
-              <label class="field-label">Стопа (см)</label>
-              <input type="number" step="0.5" id="profFootInput" placeholder="26.5" oninput="renderLiveSizeTable()">
-            </div>
-            <div>
-              <label class="field-label">Рост (см)</label>
-              <input type="number" id="profHeightInput" placeholder="178">
-            </div>
-            <div>
-              <label class="field-label">Вес (кг)</label>
-              <input type="number" id="profWeightInput" placeholder="74">
-            </div>
-          </div>
-
-          <div style="font-size:11.5px; color:var(--text-sec); margin-bottom:6px;" id="sizeMatchHint">
-            Введите длину стопы в см — таблица автоматически подсветит ваш размер для Poizon / Nike / Adidas:
-          </div>
-
-          <div class="size-table-wrap">
-            <table class="size-table">
-              <thead>
-                <tr>
-                  <th>Стопа (см)</th>
-                  <th>EU (Poizon)</th>
-                  <th>US (Men)</th>
-                  <th>UK</th>
-                  <th>Одежда</th>
-                </tr>
-              </thead>
-              <tbody id="liveSizeTableBody"></tbody>
-            </table>
-          </div>
-
-          <label class="field-label" style="margin-top:12px;">Адрес доставки по умолчанию (почта / СДЭК)</label>
-          <textarea id="profDefaultAddrInput" rows="2" placeholder="ФИО, телефон, город и № отделения для быстрого заполнения"></textarea>
-
-          <button class="btn-primary" id="btnSaveProfile" onclick="saveProfileFromTab()">Сохранить мои параметры</button>
+      <!-- ОТДЕЛЬНАЯ СТРАНИЦА: ИСТОРИЯ ВЫДАННЫХ ЗАКАЗОВ -->
+      <section id="tab-archive" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
+          <div class="section-sub">Архив</div>
         </div>
-
-        <!-- ИСТОРИЯ ВЫДАННЫХ ПОСЫЛОК -->
-        <div class="card">
-          <div class="field-label" style="margin-bottom:8px;">
-            <span style="color:var(--text); font-size:14px; font-weight:800;">✅ История выданных заказов (<span id="archOrdersCount">0</span>)</span>
-          </div>
-          <div id="archOrdersContainer"></div>
-        </div>
+        <div class="section-title" style="margin: 0 2px 12px;">✅ Выданные заказы (<span id="archPageCount">0</span>)</div>
+        <div id="archOrdersContainer"></div>
       </section>
 
       <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ -->
