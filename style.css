@@ -68,14 +68,14 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
-.brand { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.brand { display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; }
 
 .brand-anim-icon {
-  width: 44px;
-  height: 38px;
+  width: 42px;
+  height: 36px;
   background: transparent;
   display: flex;
   align-items: center;
@@ -89,20 +89,20 @@ body {
   transform: scale(0.82);
 }
 
-.brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-.brand-sub { font-size: 11px; color: var(--text-sec); font-weight: 500; }
+.brand-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-sub { font-size: 11px; color: var(--text-sec); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.header-controls { display: flex; align-items: center; gap: 8px; }
+.header-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
 .rate-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   background: var(--surface);
   border: 1px solid var(--border);
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: 99px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text);
   box-shadow: var(--shadow-sm);
@@ -135,9 +135,26 @@ body {
   cursor: pointer;
   font-size: 15px;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.15s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  position: relative;
 }
 .theme-btn:active { transform: scale(0.92); }
+.theme-btn.active-profile {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.profile-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 1.5px solid var(--surface);
+}
 
 .container { max-width: 520px; margin: 0 auto; padding: 14px 16px 0; }
 
@@ -165,7 +182,6 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-/* КАСКАДНАЯ АНИМАЦИЯ КАРТОЧЕК НА ВКЛАДКЕ «ЗАКАЗАТЬ» */
 .stagger-1 { animation: cardSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .stagger-2 { animation: cardSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
 .stagger-3 { animation: cardSlideUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both; }
@@ -175,7 +191,6 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* БАННЕР-МАРШРУТ И ШАГИ ЗАКАЗА */
 .order-hero-card {
   background: linear-gradient(135deg, var(--surface) 0%, color-mix(in srgb, var(--brand) 7%, var(--surface)) 100%);
   border: 1px solid color-mix(in srgb, var(--brand) 25%, var(--border));
@@ -316,6 +331,7 @@ input:focus, select:focus, textarea:focus {
 input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7; }
 
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
 .presets {
   display: flex;
@@ -427,6 +443,7 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
 }
 .btn-secondary:active { opacity: 0.75; }
@@ -525,6 +542,84 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
   cursor: pointer;
   flex-shrink: 0;
 }
+
+/* ПРОФИЛЬ КЛИЕНТА, УРОВЕНЬ ЛОЯЛЬНОСТИ И ЖИВАЯ ТАБЛИЦА РАЗМЕРОВ */
+.profile-hero-card {
+  background: linear-gradient(135deg, var(--surface) 0%, color-mix(in srgb, var(--brand) 9%, var(--surface)) 100%);
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, var(--border));
+  border-radius: var(--radius-lg);
+  padding: 18px 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.profile-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.loyalty-track {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.loyalty-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--brand), #00e6b8);
+  transition: width 0.4s ease;
+}
+
+.size-table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+.size-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: center;
+}
+.size-table th {
+  background: var(--surface-2);
+  color: var(--text-sec);
+  font-weight: 700;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.size-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+.size-table tr:last-child td { border-bottom: none; }
+.size-table tr.size-match td {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.star-btn {
+  font-size: 28px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  transition: transform 0.12s ease;
+}
+.star-btn:active { transform: scale(1.2); }
 
 /* КАРТОЧКИ ПОСТАВОК (ПАРТИЙ) ДЛЯ КЛИЕНТА */
 .batch-tile {
@@ -721,7 +816,6 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
   border-color: var(--accent);
 }
 
-/* ПЛИТКИ НАВИГАЦИИ АДМИНКИ И ОДОБРЕНИЙ */
 .admin-hub-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -760,13 +854,11 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
 .hub-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
 .hub-desc { font-size: 11px; color: var(--text-sec); line-height: 1.35; }
 
-/* ПРОГРЕСС-БАРЫ ДЛЯ АНАЛИТИКИ */
 .stat-bar-row { margin-bottom: 10px; }
 .stat-bar-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
 .stat-bar-bg { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .stat-bar-fill { height: 100%; border-radius: 99px; background: var(--brand); }
 
-/* ПРОЗРАЧНЫЕ АНИМАЦИИ (ДЛЯ ШАПКИ И СПИСКОВ БЕЗ ФОНА) */
 .transparent-loader {
   background: transparent;
   padding: 26px 12px 20px;
