@@ -23,7 +23,7 @@ let GAS_API_URL = resolveGasApiUrl();
 let appData = {
   rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5,
   unreadCount: 0, brandTitle: 'Карманный байер', brandSub: 'Китай → Минск',
-  profile: { footCm: '', heightCm: '', weightKg: '', defaultAddress: '', wishlist: [] },
+  profile: { footCm: '', heightCm: '', weightKg: '', addrFio: '', addrPhone: '', addrCity: '', addrBranch: '', wishlist: [], avatarUrl: '' },
   archivedOrders: [], issuedTotalByn: 0
 };
 let chatId = '';
@@ -91,7 +91,7 @@ function openBotChat() {
 }
 
 function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
-  const cls = isHeaderSmall ? 'width="44" height="36"' : 'class="loader-svg"';
+  const cls = isHeaderSmall ? 'width="38" height="32"' : 'class="loader-svg"';
   const idx = sceneIndex % 4;
 
   if (idx === 0) {
@@ -356,7 +356,7 @@ function addToCart() {
   const link = document.getElementById('itemLinkInput').value.trim();
   const size = document.getElementById('itemSizeInput').value.trim() || 'Не указан';
   const qty = Math.max(1, parseInt(document.getElementById('itemQtyInput').value, 10) || 1);
-  const comment = document.getElementById('itemCommentInput').value.trim();
+  const rawComment = document.getElementById('itemCommentInput').value.trim();
   const cny = parseFloat(document.getElementById('cnyInput').value) || 0;
   const w = parseFloat(document.getElementById('weightInput').value) || 0;
 
@@ -364,6 +364,11 @@ function addToCart() {
     showNotice('Укажите название товара или ссылку!');
     return;
   }
+
+  const autoMetrics = (!rawComment && typeof getClientMetricsSummaryForOrder === 'function')
+    ? getClientMetricsSummaryForOrder()
+    : '';
+  const finalComment = rawComment || autoMetrics;
 
   const platObj = detectPlatform(link) || { name: 'Другое', cls: 'plat-other' };
   const calc = calculateItemCost(cny, w, qty);
@@ -375,7 +380,7 @@ function addToCart() {
     link: link,
     size: size,
     qty: qty,
-    comment: comment,
+    comment: finalComment,
     cny: cny,
     weight: w,
     totalByn: Number(calc.totalAll.toFixed(2))
@@ -729,7 +734,7 @@ function renderAppState(res, isBackgroundSync) {
     document.getElementById('mainContent').style.display = 'none';
     document.getElementById('bottomNav').style.display = 'none';
     document.getElementById('lockScreen').style.display = 'block';
-    document.getElementById('rateBadge').innerText = 'Доступ закрыт';
+    document.getElementById('rateBadge').innerText = 'Закрыто';
     const openBotBtn = document.getElementById('btnOpenBotFromLock');
 
     if (res.denyReason === 'NOT_TELEGRAM') {
@@ -759,7 +764,7 @@ function renderAppState(res, isBackgroundSync) {
   document.getElementById('lockScreen').style.display = 'none';
   document.getElementById('mainContent').style.display = 'block';
   document.getElementById('bottomNav').style.display = 'flex';
-  document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3) + ' BYN';
+  document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3);
 
   const batchesBox = document.getElementById('batchesContainer');
   const hintEl = document.getElementById('ordersHint');
@@ -951,7 +956,7 @@ function syncData(isBackground) {
   .catch(function() {
     isSyncing = false;
     if (!isBackground) {
-      document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3) + ' BYN';
+      document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3);
       document.getElementById('batchesContainer').innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Не удалось загрузить данные. Нажмите «↻ Обновить».</div>';
     }
   });
@@ -959,7 +964,7 @@ function syncData(isBackground) {
 
 function initApp() {
   initTheme();
-  if (typeof renderLiveSizeTable === 'function') renderLiveSizeTable();
+  if (typeof renderLiveSizeTables === 'function') renderLiveSizeTables();
   const iconEl = document.getElementById('brandAnimIcon');
   if (iconEl) {
     iconEl.innerHTML = getAnimatedSvgHtml(0, true);
@@ -1023,7 +1028,10 @@ function switchTab(name, el) {
   document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
   document.querySelectorAll('.dock-item').forEach(function(b) { b.classList.remove('active'); });
   const profBtn = document.getElementById('profileToggleBtn');
-  if (profBtn) profBtn.classList.toggle('active-profile', name === 'profile');
+  if (profBtn) {
+    const isProfGroup = (name === 'profile' || name === 'wishlist' || name === 'archive');
+    profBtn.classList.toggle('active-profile', isProfGroup);
+  }
 
   const targetTab = document.getElementById('tab-' + name);
   if (targetTab) targetTab.classList.add('active');
@@ -1042,7 +1050,7 @@ function switchTab(name, el) {
     if (finBtn) finBtn.classList.add('active');
   }
 
-  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports' || name === 'profile') {
+  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports' || name === 'profile' || name === 'wishlist' || name === 'archive') {
     syncData(true);
   }
 }
