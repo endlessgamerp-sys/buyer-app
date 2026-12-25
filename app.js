@@ -38,6 +38,7 @@ let headerAnimIdx = 0;
 let cartItems = [];
 let lastAnimatedTotal = 0;
 let activeBatchFilter = null;
+let initDataRetryCount = 0;
 
 function refreshTelegramIdentity() {
   try {
@@ -921,6 +922,13 @@ function syncData(isBackground) {
     return Promise.resolve();
   }
 
+  refreshTelegramIdentity();
+  if (!rawInitData && initDataRetryCount < 5) {
+    initDataRetryCount++;
+    setTimeout(function() { syncData(isBackground); }, 350);
+    return Promise.resolve();
+  }
+
   if (isSyncing) return Promise.resolve();
   isSyncing = true;
 
@@ -977,15 +985,7 @@ function initApp() {
 
   refreshTelegramIdentity();
   GAS_API_URL = resolveGasApiUrl();
-
-  if (!rawInitData) {
-    setTimeout(function() {
-      refreshTelegramIdentity();
-      syncData(false);
-    }, 280);
-  } else {
-    syncData(false);
-  }
+  syncData(false);
 
   if (autoRefreshTimer) clearInterval(autoRefreshTimer);
   autoRefreshTimer = setInterval(function() {
