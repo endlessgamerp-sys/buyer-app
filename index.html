@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карманный байер</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261225">
   <script>document.write('<script src="https://telegram.org' + '/js/telegram-web-app.js"><\/script>');</script>
 </head>
 <body>
@@ -17,6 +17,7 @@
         <div class="brand-text">
           <div class="brand-title" id="headerBrandTitle">Карманный байер</div>
           <div class="brand-sub" id="headerBrandSub">Китай → Минск</div>
+          <div class="brand-sub" id="headerClientBadge" style="display:none; color:var(--brand); font-weight:700; margin-top:1px;"></div>
         </div>
       </div>
       <div class="header-controls">
@@ -314,17 +315,19 @@
 
         <!-- ВИЗИТКА КЛИЕНТА + АВАТАР + ЦВЕТОВОЙ СТАТУС УРОВНЯ -->
         <div class="profile-hero-card" id="profileHeroCard">
-          <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:14px;">
             <div class="profile-avatar-wrap" onclick="triggerAvatarUpload()" title="Нажмите, чтобы изменить фото">
               <div class="profile-avatar" id="profAvatar">👤</div>
               <div class="avatar-cam-badge">📷</div>
             </div>
             <input type="file" id="profAvatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarFileSelect(event)">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="profFullName">Клиент</div>
-              <div style="font-size:12px; color:var(--text-sec);" id="profLoginId">@username • ID: —</div>
+              <div style="font-size:16px; font-weight:800; line-height:1.25; word-break:break-word;" id="profFullName">Клиент</div>
+              <div style="font-size:12px; color:var(--text-sec); margin-top:2px; word-break:break-all;" id="profLoginId">@username • ID: —</div>
+              <div style="margin-top:6px;">
+                <span class="pill pill-minsk" id="profTierBadge">🥉 Старт</span>
+              </div>
             </div>
-            <span class="pill pill-minsk" id="profTierBadge">🥉 Старт</span>
           </div>
 
           <div style="display:flex; justify-content:space-between; font-size:12px;">
@@ -357,12 +360,12 @@
             </div>
             <div>
               <div class="hub-title">Выданные заказы →</div>
-              <div class="hub-desc">История завершённых посылок</div>
+              <div class="hub-desc">Поставки и история посылок</div>
             </div>
           </button>
         </div>
 
-        <!-- ОТДЕЛЬНЫЙ БЛОК: АДРЕС ДОСТАВКИ ПО УМОЛЧАНИЮ (4 ПОЛЯ + СТАТУС ПРИНЯТО/ИЗМЕНЕНО) -->
+        <!-- ОТДЕЛЬНЫЙ БЛОК: АДРЕС ДОСТАВКИ ПО УМОЛЧАНИЮ -->
         <div class="card addr-card" id="profileAddressCard">
           <div class="field-label" style="margin-bottom:10px;">
             <span style="color:var(--text); font-size:14px; font-weight:800;">🚚 Адрес доставки по умолчанию</span>
@@ -467,14 +470,30 @@
         <div id="wishlistContainer"></div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ СТРАНИЦА: ИСТОРИЯ ВЫДАННЫХ ЗАКАЗОВ -->
+      <!-- ОТДЕЛЬНАЯ СТРАНИЦА: СПИСОК ВЫДАННЫХ ПОСТАВОК (ПАРТИЙ) -->
       <section id="tab-archive" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
+          <div class="section-sub">Позиций: <b id="archPageCount">0</b></div>
+        </div>
+        <div class="section-title" style="margin: 0 2px 4px;">✅ Выданные поставки</div>
+        <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;">
+          Нажмите на поставку, чтобы открыть список выданных товаров
+        </div>
+        <div id="archOrdersContainer"></div>
+      </section>
+
+      <!-- ОТДЕЛЬНОЕ ОКНО: СПИСОК ВЫДАННЫХ ЗАКАЗОВ ВНУТРИ ВЫБРАННОЙ ПОСТАВКИ -->
+      <section id="tab-archive-batch" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="backToArchiveBatchesList()">← К выданным поставкам</button>
           <div class="section-sub">Архив</div>
         </div>
-        <div class="section-title" style="margin: 0 2px 12px;">✅ Выданные заказы (<span id="archPageCount">0</span>)</div>
-        <div id="archOrdersContainer"></div>
+        <div class="section-title" style="margin: 0 2px 4px;" id="archBatchDetailTitle">Поставка</div>
+        <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;" id="archBatchDetailSub">
+          Детализация выкупа, доставки и ссылки на товары
+        </div>
+        <div id="archBatchItemsContainer"></div>
       </section>
 
       <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ -->
@@ -606,6 +625,15 @@
           <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
           <div id="admClientsList"></div>
         </div>
+      </section>
+
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КАРТОЧКА-ДОСЬЕ КЛИЕНТА -->
+      <section id="tab-adm-client-detail" class="tab">
+        <div class="section-head">
+          <button class="btn-secondary" onclick="backToAdminClientsList()">← К списку клиентов</button>
+          <button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
+        </div>
+        <div id="admClientDetailBody"></div>
       </section>
 
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ДОЛЖНИКИ -->
@@ -846,8 +874,8 @@
     </div>
   </nav>
 
-  <script src="app.js"></script>
-  <script src="profile.js"></script>
-  <script src="admin.js"></script>
+  <script src="app.js?v=20261225"></script>
+  <script src="profile.js?v=20261225"></script>
+  <script src="admin.js?v=20261225"></script>
 </body>
 </html>
