@@ -19,7 +19,6 @@ function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
   const cls = isHeaderSmall ? 'width="44" height="36"' : 'class="loader-svg"';
   const idx = sceneIndex % 4;
 
-  // Сцена 0: Человечек бежит со стопкой трясущихся коробок в руках
   if (idx === 0) {
     return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
       '<line class="ground-dash" x1="16" y1="88" x2="144" y2="88" stroke="var(--brand)" stroke-width="3" stroke-linecap="round"/>' +
@@ -45,7 +44,6 @@ function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
     '</svg>';
   }
 
-  // Сцена 1: Грузовой самолёт карго в облаках
   if (idx === 1) {
     return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
       '<path class="cloud-drift-1" d="M26 30 H52 M32 24 H46" stroke="var(--text-sec)" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>' +
@@ -61,7 +59,6 @@ function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
     '</svg>';
   }
 
-  // Сцена 2: Золотая монетка юаня ¥ и пульсирующий радар
   if (idx === 2) {
     return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
       '<circle class="radar-ring" cx="80" cy="50" r="28" stroke="var(--brand)" stroke-width="3"/>' +
@@ -73,7 +70,6 @@ function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
     '</svg>';
   }
 
-  // Сцена 3: Качающийся фирменный пакет выкупа
   return '<svg ' + cls + ' viewBox="0 0 160 100" fill="none">' +
     '<g class="bag-sway">' +
       '<path d="M64 34 C64 20 96 20 96 34" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>' +
@@ -215,14 +211,17 @@ function recalc() {
   const cny = parseFloat(document.getElementById('cnyInput').value) || 0;
   const w = parseFloat(document.getElementById('weightInput').value) || 0;
   const qty = parseInt(document.getElementById('itemQtyInput').value, 10) || 1;
+  const sumBox = document.getElementById('calcSummaryBox');
   document.getElementById('resQtyLabel').innerText = Math.max(1, qty);
 
   if (cny <= 0) {
+    if (sumBox) sumBox.classList.remove('has-value');
     document.getElementById('resBuyout').innerText = '0.00 BYN';
     document.getElementById('resDelivery').innerText = 'по взвешиванию';
     animateTotalValue(0);
     return;
   }
+  if (sumBox) sumBox.classList.add('has-value');
   const calc = calculateItemCost(cny, w, qty);
   document.getElementById('resBuyout').innerText = calc.buyoutOne.toFixed(2) + ' BYN';
   document.getElementById('resDelivery').innerText = w > 0 ? ('~' + calc.delivOne.toFixed(2) + ' BYN') : 'по взвешиванию';
@@ -650,7 +649,6 @@ function renderAppState(res, isBackgroundSync) {
   document.getElementById('loginCard').style.display = hasIdentity ? 'none' : 'block';
   document.getElementById('btnLogout').style.display = hasIdentity ? 'block' : 'none';
 
-  // 1. Вкладка ПОСЫЛКИ -> Кнопки поставок с суммой, предоплатой и долгом по поставке
   const batchesBox = document.getElementById('batchesContainer');
   const hintEl = document.getElementById('ordersHint');
   const batches = groupOrdersByBatch(res.orders || []);
@@ -699,7 +697,6 @@ function renderAppState(res, isBackgroundSync) {
     renderSelectedBatchOrders();
   }
 
-  // 2. Вкладка ОПЛАТА -> Кнопка «Заказы на одобрение» со счётчиком
   const reqs = Array.isArray(res.clientRequests) ? res.clientRequests : [];
   const needApprovalCount = reqs.filter(function(r) { return r.status === 'Обработан'; }).length;
   const appBadge = document.getElementById('clientApprovalsBadge');
@@ -762,7 +759,6 @@ function renderAppState(res, isBackgroundSync) {
     }
   }
 
-  // 3. События
   const badgeEl = document.getElementById('notifBadge');
   const isNotifsTabOpen = document.getElementById('tab-notifs').classList.contains('active');
   if (res.unreadCount && res.unreadCount > 0 && !isNotifsTabOpen) {
