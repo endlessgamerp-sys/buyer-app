@@ -1,11 +1,15 @@
 function openAdminSubTab(tabName) {
   haptic('light');
+  if (appData && !appData.isOwner && (tabName === 'adm-settings' || tabName === 'reports')) {
+    showNotice('Этот раздел доступен только владельцу.');
+    return;
+  }
   switchTab(tabName, null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function recalcMargin() {
-  if (!appData || !appData.admin || !appData.admin.settings) return;
+  if (!appData || !appData.isOwner || !appData.admin || !appData.admin.settings) return;
   const s = appData.admin.settings;
   const cny = parseFloat(document.getElementById('simCny').value) || 0;
   const w = parseFloat(document.getElementById('simWeight').value) || 0;
@@ -58,6 +62,28 @@ function openClientChat(login, cChatId) {
   }
 }
 
+function toggleManagerRole(targetChatId, makeManager, btn) {
+  haptic('medium');
+  btn.disabled = true;
+  callGasJsonp({
+    action: 'toggleManager',
+    chatId: chatId,
+    targetChatId: targetChatId,
+    makeManager: makeManager ? '1' : '0'
+  })
+  .then(function(res) {
+    btn.disabled = false;
+    if (res && res.ok) {
+      haptic('success');
+      showNotice(makeManager ? '👑 Права Менеджера выданы!' : 'ℹ️ Права Менеджера сняты.');
+      syncData(true);
+    } else {
+      showNotice('❌ Ошибка: ' + (res ? res.error : 'нет доступа'));
+    }
+  })
+  .catch(function() { btn.disabled = false; });
+}
+
 function saveAdminRequestRow(rowIdx, btn) {
   haptic('medium');
   const priceEl = document.getElementById('admReqPrice_' + rowIdx);
@@ -91,7 +117,7 @@ function renderAdminRequests() {
   const cntEl = document.getElementById('admRequestsCount');
   const hubBadge = document.getElementById('hubReqBadge');
   if (!box || !appData || !appData.admin) return;
-  const list = appData.admin.requests || [];
+  const list = Array.isArray(appData.admin.requests) ? appData.admin.requests : [];
   if (cntEl) cntEl.innerText = list.length;
   if (hubBadge) hubBadge.innerText = list.length;
 
@@ -130,20 +156,24 @@ function renderAdminRequests() {
 function renderAdminClients() {
   const box = document.getElementById('admClientsList');
   const hubCliBadge = document.getElementById('hubCliBadge');
-  if (!box || !appData || !appData.admin || !appData.admin.clients) return;
-  const allClients = appData.admin.clients || [];
+  if (!box || !appData || !appData.admin) return;
+  const allClients = Array.isArray(appData.admin.clients) ? appData.admin.clients : [];
   if (hubCliBadge) hubCliBadge.innerText = allClients.length;
 
-  const q = (document.getElementById('admClientSearch').value || '').trim().toLowerCase();
+  const searchEl = document.getElementById('admClientSearch');
+  const q = searchEl ? (searchEl.value || '').trim().toLowerCase() : '';
   const filtered = allClients.filter(function(c) {
     return !q || c.login.toLowerCase().includes(q) || c.fullName.toLowerCase().includes(q) || c.chatId.includes(q);
   });
-  document.getElementById('admClientsCount').innerText = filtered.length;
+  const cntEl = document.getElementById('admClientsCount');
+  if (cntEl) cntEl.innerText = filtered.length;
 
   if (filtered.length === 0) {
     box.innerHTML = '<div style="font-size:12px; color:var(--text-sec); padding:8px 0;">Клиенты не найдены</div>';
     return;
   }
+
+  const isOwner = Boolean(appData.isOwner);
 
   box.innerHTML = filtered.map(function(c) {
     const isBlocked = (c.status === 'Заблокирован');
@@ -158,12 +188,25 @@ function renderAdminClients() {
       ? '<button class="btn-secondary" style="padding:7px 9px;" onclick="openClientChat(\'' + c.login.replace(/'/g, "\\'") + '\', \'' + c.chatId + '\')" title="Написать в Telegram">💬</button>'
       : '';
 
+    let mgrBtn = '';
+    if (isOwner && c.chatId && c.chatId !== chatId) {
+      mgrBtn = c.isManager
+        ? '<button class="btn-secondary" style="padding:7px 9px; background:var(--warn-soft); color:var(--warn); border:none;" onclick="toggleManagerRole(\'' + c.chatId + '\', false, this)" title="Снять права менеджера">👑 Снять</button>'
+        : '<button class="btn-secondary" style="padding:7px 9px;" onclick="toggleManagerRole(\'' + c.chatId + '\', true, this)" title="Выдать права менеджера">👑</button>';
+    }
+
+    const mgrTag = c.isManager ? ' <span class="pill pill-wait" style="font-size:9.5px; padding:2px 6px;">Менеджер</span>' : '';
+    const subInfo = isOwner
+      ? (c.login + ' • Выдано: ' + c.issuedTotal.toFixed(0) + ' BYN')
+      : (c.login + (c.debt > 0.01 ? (' • Долг: ' + c.debt.toFixed(0) + ' BYN') : ''));
+
     return '<div class="cli-row">' +
       '<div style="min-width:0; flex:1;">' +
-        '<div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.fullName + '</div>' +
-        '<div style="font-size:11px; color:var(--text-sec);">' + c.login + ' • Выдано: ' + c.issuedTotal.toFixed(0) + ' BYN</div>' +
+        '<div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.fullName + mgrTag + '</div>' +
+        '<div style="font-size:11px; color:var(--text-sec);">' + subInfo + '</div>' +
       '</div>' +
-      '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+      '<div style="display:flex; gap:5px; flex-shrink:0;">' +
+        mgrBtn +
         chatBtn +
         '<button class="btn-secondary" style="' + btnStyle + '" onclick="toggleClientAccess(\'' + c.login.replace(/'/g, "\\'") + '\', \'' + nextSt + '\', this)">' + btnText + '</button>' +
       '</div>' +
@@ -341,7 +384,10 @@ function applyBroadcastTemplate(type) {
 function updateBroadcastAudienceCount() {
   if (!appData || !appData.admin) return;
   const aud = document.getElementById('bcAudienceSelect').value;
-  const cnt = (aud === 'DEBTORS') ? (appData.admin.debtorsCount || 0) : (appData.admin.activeClientsCount || 0);
+  const clientsArr = Array.isArray(appData.admin.clients) ? appData.admin.clients : [];
+  const debtorsArr = Array.isArray(appData.admin.debtors) ? appData.admin.debtors : [];
+  const activeWithId = clientsArr.filter(function(c) { return c.status !== 'Заблокирован' && Boolean(c.chatId); }).length;
+  const cnt = (aud === 'DEBTORS') ? debtorsArr.length : (appData.admin.activeClientsCount || activeWithId);
   const el = document.getElementById('bcRecipientsCount');
   if (el) el.innerText = cnt + ' чел.';
 }
@@ -387,36 +433,61 @@ function runBroadcastFromApp() {
 }
 
 function renderAdminSection(res, isBackgroundSync) {
-  if (res.isOwner && res.admin) {
+  const isStaff = Boolean(res.isStaff || res.isOwner || res.isManager);
+  const isOwner = Boolean(res.isOwner);
+
+  if (isStaff && res.admin) {
     document.getElementById('navAdmin').style.display = 'flex';
+    document.getElementById('admRoleLabel').innerText = isOwner ? 'Панель владельца' : 'Панель менеджера';
+
+    // Скрываем финансовые разделы и прибыль от Менеджера
+    document.getElementById('admOwnerProfitWrap').style.display = isOwner ? 'block' : 'none';
+    document.getElementById('tileAdmSettings').style.display = isOwner ? 'flex' : 'none';
+    document.getElementById('tileAdmReports').style.display = isOwner ? 'flex' : 'none';
+    document.getElementById('admMarginCard').style.display = isOwner ? 'block' : 'none';
+
     document.getElementById('admActive').innerText = res.admin.activeCount + ' шт.';
     document.getElementById('admDebt').innerText = res.admin.totalDebt.toFixed(2) + ' BYN';
     document.getElementById('admDebtSubTotal').innerText = res.admin.totalDebt.toFixed(2) + ' BYN';
-    document.getElementById('admMonthProfit').innerText = res.admin.monthProfit.toFixed(2) + ' BYN';
-    document.getElementById('admTotalProfit').innerText = res.admin.totalProfit.toFixed(2) + ' BYN';
 
-    const debtors = res.admin.debtors || [];
+    if (isOwner) {
+      document.getElementById('admMonthProfit').innerText = res.admin.monthProfit.toFixed(2) + ' BYN';
+      document.getElementById('admTotalProfit').innerText = res.admin.totalProfit.toFixed(2) + ' BYN';
+    }
+
+    const debtors = Array.isArray(res.admin.debtors) ? res.admin.debtors : [];
+    const clients = Array.isArray(res.admin.clients) ? res.admin.clients : [];
+    const requests = Array.isArray(res.admin.requests) ? res.admin.requests : [];
+
+    const hubReqBadge = document.getElementById('hubReqBadge');
+    const hubCliBadge = document.getElementById('hubCliBadge');
     const hubDebtBadge = document.getElementById('hubDebtBadge');
+
+    if (hubReqBadge) hubReqBadge.innerText = requests.length;
+    if (hubCliBadge) hubCliBadge.innerText = clients.length;
     if (hubDebtBadge) hubDebtBadge.innerText = debtors.length;
+
     document.getElementById('admDebtorsList').innerHTML = debtors.length > 0
       ? debtors.join('<br>') : 'Должников нет';
 
     renderAdminRequests();
     renderAdminClients();
     updateBroadcastAudienceCount();
-    if (res.admin.analytics) renderReportsTab(res.admin.analytics);
 
-    if (!isBackgroundSync && res.admin.settings) {
-      const s = res.admin.settings;
-      document.getElementById('setBotMode').value = s.botMode;
-      document.getElementById('setCnyCost').value = s.rateCnyCost;
-      document.getElementById('setCnyClient').value = s.rateCnyClient;
-      document.getElementById('setUsd').value = s.rateUsd;
-      document.getElementById('setTariff').value = s.tariff;
-      document.getElementById('setFeePct').value = s.feePct;
-      document.getElementById('setMinFee').value = s.minFee;
-      document.getElementById('setInsPct').value = s.insurancePct;
-      document.getElementById('setRequisites').value = s.requisites;
+    if (isOwner) {
+      if (res.admin.analytics) renderReportsTab(res.admin.analytics);
+      if (!isBackgroundSync && res.admin.settings) {
+        const s = res.admin.settings;
+        document.getElementById('setBotMode').value = s.botMode;
+        document.getElementById('setCnyCost').value = s.rateCnyCost;
+        document.getElementById('setCnyClient').value = s.rateCnyClient;
+        document.getElementById('setUsd').value = s.rateUsd;
+        document.getElementById('setTariff').value = s.tariff;
+        document.getElementById('setFeePct').value = s.feePct;
+        document.getElementById('setMinFee').value = s.minFee;
+        document.getElementById('setInsPct').value = s.insurancePct;
+        document.getElementById('setRequisites').value = s.requisites;
+      }
     }
   } else {
     document.getElementById('navAdmin').style.display = 'none';
