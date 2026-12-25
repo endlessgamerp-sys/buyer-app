@@ -52,7 +52,14 @@ function refreshTelegramIdentity() {
   } catch (e) {}
 }
 
-function applyBranding(title, sub) {
+function getClientTierShortLabel(issuedByn) {
+  const issued = Number(issuedByn) || 0;
+  if (issued >= 1500) return '👑 VIP';
+  if (issued >= 500) return '🥈 Постоянный';
+  return '🥉 Старт';
+}
+
+function applyBranding(title, sub, fullName, issuedByn) {
   const cleanTitle = String(title || '').trim() || 'Карманный байер';
   const cleanSub = String(sub || '').trim() || 'Китай → Минск';
   document.title = cleanTitle;
@@ -60,8 +67,30 @@ function applyBranding(title, sub) {
   const sEl = document.getElementById('headerBrandSub');
   const wEl = document.getElementById('walletBrandLabel');
   if (tEl) tEl.innerText = cleanTitle;
-  if (sEl) sEl.innerText = cleanSub;
+
+  const clientName = String(fullName || '').trim();
+  if (sEl) {
+    if (clientName) {
+      const tierLbl = getClientTierShortLabel(issuedByn);
+      sEl.innerText = cleanSub + ' • ' + clientName + ' (' + tierLbl + ')';
+    } else {
+      sEl.innerText = cleanSub;
+    }
+  }
   if (wEl) wEl.innerText = cleanTitle.toUpperCase() + ' • PAY';
+}
+
+function resetOrderFormFields() {
+  const ids = ['itemTitleInput', 'itemLinkInput', 'itemSizeInput', 'itemCommentInput', 'cnyInput', 'weightInput'];
+  ids.forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const qtyEl = document.getElementById('itemQtyInput');
+  if (qtyEl) qtyEl.value = '1';
+  const badgeEl = document.getElementById('detectedPlatformBadge');
+  if (badgeEl) badgeEl.innerHTML = '';
+  recalc();
 }
 
 function saveManualApiUrl() {
@@ -386,13 +415,7 @@ function addToCart() {
     totalByn: Number(calc.totalAll.toFixed(2))
   });
 
-  document.getElementById('itemTitleInput').value = '';
-  document.getElementById('itemLinkInput').value = '';
-  document.getElementById('itemSizeInput').value = '';
-  document.getElementById('itemQtyInput').value = '1';
-  document.getElementById('itemCommentInput').value = '';
-  document.getElementById('detectedPlatformBadge').innerHTML = '';
-  recalc();
+  resetOrderFormFields();
   renderCart();
   haptic('success');
 }
@@ -488,6 +511,7 @@ function sendCartToBuyer() {
     showNotice('✅ Заказ (' + cartItems.length + ' поз.) отправлен байеру! Согласовать цену можно во вкладке «Оплата → Заказы на одобрение».');
     cartItems = [];
     renderCart();
+    resetOrderFormFields();
     btn.disabled = false;
     btn.innerHTML = '<span>Отправить заказ байеру</span><span>→</span>';
     syncData(true);
@@ -633,6 +657,10 @@ function renderSingleOrderCardHtml(o, cardKey) {
     segs += '<div class="route-seg ' + cls + '"></div>';
   }
 
+  const linkHtml = o.link
+    ? '<a class="cart-link" href="' + o.link + '" target="_blank" onclick="event.stopPropagation()" style="margin-bottom:8px;">🔗 Открыть карточку товара</a>'
+    : '';
+
   return '<div class="order-card ' + (hasDebt ? 'has-debt' : '') + (isExp ? ' expanded' : '') + '" onclick="toggleOrderCard(\'' + cardKey + '\', this)">' +
     '<div class="order-head">' +
       '<div class="order-title">' + o.name + '</div>' +
@@ -647,6 +675,7 @@ function renderSingleOrderCardHtml(o, cardKey) {
       '<span>Выкуп</span><span>Склад КНР</span><span>В пути</span><span>Прибыл</span>' +
     '</div>' +
     '<div class="order-details">' +
+      linkHtml +
       '<div class="det-line"><span>Выкуп товара (' + o.cny.toFixed(0) + ' ¥):</span><b>' + o.buyoutByn.toFixed(2) + ' BYN</b></div>' +
       '<div class="det-line"><span>Вес посылки:</span><b>' + weightText + '</b></div>' +
       '<div class="det-line"><span>Доставка:</span><b>' + delivText + '</b></div>' +
@@ -723,7 +752,7 @@ function backToFinanceTab() {
 function renderAppState(res, isBackgroundSync) {
   if (!res) return;
   appData = res;
-  applyBranding(res.brandTitle, res.brandSub);
+  applyBranding(res.brandTitle, res.brandSub, res.clientFullName, res.issuedTotalByn);
 
   if (res.resolvedChatId) chatId = res.resolvedChatId;
   if (res.resolvedUsername) username = res.resolvedUsername;
@@ -1025,18 +1054,23 @@ function openNotificationsTab(el) {
 
 function switchTab(name, el) {
   haptic('light');
+  const calcTab = document.getElementById('tab-calc');
+  if (calcTab && calcTab.classList.contains('active') && name !== 'calc') {
+    resetOrderFormFields();
+  }
+
   document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
   document.querySelectorAll('.dock-item').forEach(function(b) { b.classList.remove('active'); });
   const profBtn = document.getElementById('profileToggleBtn');
   if (profBtn) {
-    const isProfGroup = (name === 'profile' || name === 'wishlist' || name === 'archive');
+    const isProfGroup = (name === 'profile' || name === 'wishlist' || name === 'archive' || name === 'archive-batch');
     profBtn.classList.toggle('active-profile', isProfGroup);
   }
 
   const targetTab = document.getElementById('tab-' + name);
   if (targetTab) targetTab.classList.add('active');
 
-  const adminSubTabs = ['adm-requests', 'adm-clients', 'adm-debtors', 'adm-settings', 'reports', 'broadcast'];
+  const adminSubTabs = ['adm-requests', 'adm-clients', 'adm-client-detail', 'adm-debtors', 'adm-settings', 'reports', 'broadcast'];
   if (el) {
     el.classList.add('active');
   } else if (adminSubTabs.indexOf(name) !== -1) {
@@ -1050,7 +1084,7 @@ function switchTab(name, el) {
     if (finBtn) finBtn.classList.add('active');
   }
 
-  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports' || name === 'profile' || name === 'wishlist' || name === 'archive') {
+  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports' || name === 'profile' || name === 'wishlist' || name === 'archive' || name === 'archive-batch') {
     syncData(true);
   }
 }
