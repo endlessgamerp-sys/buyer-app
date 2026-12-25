@@ -1,5 +1,5 @@
 // ВСТАВЬТЕ СЮДА ВАШУ ССЫЛКУ ВЕБ-ПРИЛОЖЕНИЯ GOOGLE APPS SCRIPT (которая заканчивается на /exec):
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzGBBPWZ1JsWlCFHo2EJE9ojANoxGzwDJeYodAVfJt3aHdCOyE7qB5-JAuyjO40WlI_/exec';
+const GAS_API_URL = 'ВСТАВЬТЕ_СЮДА_URL_С_КОНЦОМ_EXEC';
 
 let appData = { rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5, unreadCount: 0 };
 let chatId = localStorage.getItem('kb_chatId') || '';
@@ -708,9 +708,10 @@ function switchTab(name, el) {
   document.querySelectorAll('.dock-item').forEach(function(b) { b.classList.remove('active'); });
   const targetTab = document.getElementById('tab-' + name);
   if (targetTab) targetTab.classList.add('active');
+  const adminSubTabs = ['adm-requests', 'adm-clients', 'adm-debtors', 'adm-settings', 'reports', 'broadcast'];
   if (el) {
     el.classList.add('active');
-  } else if (name === 'reports' || name === 'broadcast') {
+  } else if (adminSubTabs.indexOf(name) !== -1) {
     const admBtn = document.getElementById('navAdmin');
     if (admBtn) admBtn.classList.add('active');
   }
