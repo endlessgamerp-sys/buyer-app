@@ -38,6 +38,10 @@
           <span class="rate-dot"></span>
           <span id="rateBadge">1¥ = 0.480 BYN</span>
         </div>
+        <button class="theme-btn" id="profileToggleBtn" onclick="toggleProfileTab()" title="Мой профиль">
+          <span>👤</span>
+          <span class="profile-dot" id="profileWishDot" style="display:none;"></span>
+        </button>
         <button class="theme-btn" id="themeToggleBtn" onclick="toggleThemeManual()" title="Сменить тему">☀️</button>
       </div>
     </div>
@@ -61,19 +65,17 @@
       </div>
     </div>
 
-    <!-- ЭКРАН БЛОКИРОВКИ / ЗАКРЫТОГО ДОСТУПА -->
+    <!-- ЭКРАН ЗАКРЫТОГО ДОСТУПА / КРИПТОГРАФИЧЕСКОЙ ПРОВЕРКИ TELEGRAM -->
     <div id="lockScreen" style="display:none; padding: 28px 6px;">
       <div class="card" style="text-align:center; padding: 28px 20px;">
-        <div style="font-size:40px; margin-bottom:10px;">🔐</div>
+        <div style="font-size:42px; margin-bottom:10px;" id="lockEmoji">🔐</div>
         <div style="font-size:19px; font-weight:800; margin-bottom:8px;" id="lockTitle">Закрытый доступ</div>
-        <div style="font-size:13.5px; color:var(--text-sec); line-height:1.5; margin-bottom:20px;" id="lockDesc">
+        <div style="font-size:13.5px; color:var(--text-sec); line-height:1.55;" id="lockDesc">
           Доступ к приложению открыт только одобренным клиентам. Перейдите в чат с ботом и нажмите /start.
         </div>
-        <div id="lockLoginBox" style="text-align:left; border-top:1px solid var(--border); padding-top:16px;">
-          <label class="field-label">Уже одобрены? Введите ваш Chat ID:</label>
-          <input type="text" id="lockIdInput" placeholder="Например: 123456789">
-          <button class="btn-primary" onclick="loginFromLock()">Войти по Chat ID</button>
-        </div>
+        <button class="btn-brand" id="btnOpenBotFromLock" style="display:none; margin-top:18px;" onclick="openBotChat()">
+          <span>🤖 Открыть в Telegram-боте</span>
+        </button>
       </div>
     </div>
 
@@ -134,7 +136,7 @@
           <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Например: выкупать только с проверкой на брак">
         </div>
 
-        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ И ДОБАВЛЕНИЕ В КОРЗИНУ -->
+        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ, КОРЗИНА И ВИШЛИСТ -->
         <div class="card stagger-3">
           <div class="card-step-head" style="justify-content:space-between;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -173,9 +175,14 @@
             <div id="resTotalNote" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:11.5px; line-height:1.4; color:var(--text-sec);"></div>
           </div>
 
-          <button class="btn-brand" style="margin-top:12px;" onclick="addToCart()">
-            <span>＋ Добавить в корзину заказа</span>
-          </button>
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="btn-secondary" style="padding:14px 12px; border-radius:var(--radius-md); flex-shrink:0;" onclick="addCurrentToWishlist()" title="Сохранить в вишлист">
+              <span>🤍 В вишлист</span>
+            </button>
+            <button class="btn-brand" style="flex:1;" onclick="addToCart()">
+              <span>＋ В корзину</span>
+            </button>
+          </div>
         </div>
 
         <!-- КОРЗИНА С ДОБАВЛЕННЫМИ ПОЗИЦИЯМИ -->
@@ -207,19 +214,11 @@
           <button class="btn-secondary" id="btnRefreshOrders" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
 
-        <div class="card" id="loginCard" style="display:none;">
-          <label class="field-label">Вход по логину (Chat ID из бота)</label>
-          <input type="text" id="manualLoginInput" placeholder="Ваш числовой Chat ID">
-          <button class="btn-primary" onclick="manualLogin()">Найти мои заказы</button>
-        </div>
-
         <div style="font-size:12px; color:var(--text-sec); margin: -4px 2px 12px;" id="ordersHint">
           Выберите поставку (партию), чтобы посмотреть список товаров и статусы
         </div>
 
         <div id="batchesContainer"></div>
-
-        <button class="btn-ghost" id="btnLogout" style="display:none;" onclick="logoutProfile()">Сменить профиль (Chat ID)</button>
       </section>
 
       <!-- ВЛОЖЕННАЯ ВКЛАДКА КЛИЕНТА: ПОСЫЛКИ ВЫБРАННОЙ ПОСТАВКИ -->
@@ -297,7 +296,10 @@
         </div>
 
         <div class="card">
-          <label class="field-label">Доставка по стране (почта / СДЭК / курьер)</label>
+          <div class="field-label">
+            <span>Доставка по стране (почта / СДЭК)</span>
+            <span class="help-link" id="btnUseSavedAddr" style="display:none;" onclick="fillSavedDeliveryAddress()">Подставить из профиля</span>
+          </div>
           <textarea id="delivAddress" rows="3" placeholder="ФИО получателя, телефон, город и № отделения / адрес доставки"></textarea>
           <button class="btn-primary" id="btnDeliv" onclick="sendDeliveryRequest()">
             <span>Отправить адрес для посылки</span>
@@ -317,6 +319,108 @@
           Подтвердите фактическую цену в юанях после проверки байером
         </div>
         <div id="clientRequestsList"></div>
+      </section>
+
+      <!-- ВКЛАДКА ПРОФИЛЯ (ОТКРЫВАЕТСЯ ПО ИКОНКЕ 👤 В ШАПКЕ) -->
+      <section id="tab-profile" class="tab">
+        <div class="section-head">
+          <div class="section-title">Мой профиль</div>
+          <button class="btn-secondary" onclick="closeProfileTab()">← Назад</button>
+        </div>
+
+        <!-- ВИЗИТКА КЛИЕНТА + УРОВЕНЬ ЛОЯЛЬНОСТИ -->
+        <div class="profile-hero-card">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+            <div class="profile-avatar" id="profAvatar">👤</div>
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="profFullName">Клиент</div>
+              <div style="font-size:12px; color:var(--text-sec);" id="profLoginId">@username • ID: —</div>
+            </div>
+            <span class="pill pill-minsk" id="profTierBadge">Старт</span>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span style="color:var(--text-sec);">Выкуплено за всё время:</span>
+            <b id="profIssuedTotal">0.00 BYN</b>
+          </div>
+          <div class="loyalty-track">
+            <div class="loyalty-fill" id="profLoyaltyFill" style="width:10%;"></div>
+          </div>
+          <div style="font-size:11px; color:var(--text-sec);" id="profLoyaltyHint">До уровня «Постоянный» (500 BYN) осталось 500 BYN</div>
+        </div>
+
+        <!-- КНОПКИ: ОСТАВИТЬ ОТЗЫВ И ПОДЕЛИТЬСЯ С ДРУГОМ -->
+        <div class="grid-2" style="margin-bottom:12px;">
+          <button class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="openReviewModal()">
+            <span>⭐ Оставить отзыв</span>
+          </button>
+          <button class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="shareBotWithFriend()">
+            <span>📤 Поделиться</span>
+          </button>
+        </div>
+
+        <!-- ЛИЧНЫЙ ВИШЛИСТ (ИЗБРАННОЕ) -->
+        <div class="card">
+          <div class="field-label" style="margin-bottom:10px;">
+            <span style="color:var(--text); font-size:14px; font-weight:800;">🤍 Личный вишлист (<span id="wishlistCount">0</span>)</span>
+            <span style="font-size:11px; color:var(--text-sec);">Пересчёт по курсу дня</span>
+          </div>
+          <div id="wishlistContainer"></div>
+        </div>
+
+        <!-- МОИ ПАРАМЕТРЫ + ЖИВАЯ ТАБЛИЦА РАЗМЕРОВ POIZON / КИТАЙ -->
+        <div class="card">
+          <div class="field-label" style="margin-bottom:10px;">
+            <span style="color:var(--text); font-size:14px; font-weight:800;">📏 Мои параметры и сетка размеров</span>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label class="field-label">Стопа (см)</label>
+              <input type="number" step="0.5" id="profFootInput" placeholder="26.5" oninput="renderLiveSizeTable()">
+            </div>
+            <div>
+              <label class="field-label">Рост (см)</label>
+              <input type="number" id="profHeightInput" placeholder="178">
+            </div>
+            <div>
+              <label class="field-label">Вес (кг)</label>
+              <input type="number" id="profWeightInput" placeholder="74">
+            </div>
+          </div>
+
+          <div style="font-size:11.5px; color:var(--text-sec); margin-bottom:6px;" id="sizeMatchHint">
+            Введите длину стопы в см — таблица автоматически подсветит ваш размер для Poizon / Nike / Adidas:
+          </div>
+
+          <div class="size-table-wrap">
+            <table class="size-table">
+              <thead>
+                <tr>
+                  <th>Стопа (см)</th>
+                  <th>EU (Poizon)</th>
+                  <th>US (Men)</th>
+                  <th>UK</th>
+                  <th>Одежда</th>
+                </tr>
+              </thead>
+              <tbody id="liveSizeTableBody"></tbody>
+            </table>
+          </div>
+
+          <label class="field-label" style="margin-top:12px;">Адрес доставки по умолчанию (почта / СДЭК)</label>
+          <textarea id="profDefaultAddrInput" rows="2" placeholder="ФИО, телефон, город и № отделения для быстрого заполнения"></textarea>
+
+          <button class="btn-primary" id="btnSaveProfile" onclick="saveProfileFromTab()">Сохранить мои параметры</button>
+        </div>
+
+        <!-- ИСТОРИЯ ВЫДАННЫХ ПОСЫЛОК -->
+        <div class="card">
+          <div class="field-label" style="margin-bottom:8px;">
+            <span style="color:var(--text); font-size:14px; font-weight:800;">✅ История выданных заказов (<span id="archOrdersCount">0</span>)</span>
+          </div>
+          <div id="archOrdersContainer"></div>
+        </div>
       </section>
 
       <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ -->
@@ -622,6 +726,27 @@
         Нажмите кнопку выбора цвета/модификации, чтобы увидеть финальную цену именно за нужный вариант (часто на обложке указана минимальная цена за аксессуар или мелкий опт).</p>
       </div>
       <button class="btn-primary" style="margin-top:8px;" onclick="closePoizonGuide()">Понятно</button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ОСТАВИТЬ ОТЗЫВ -->
+  <div class="modal-backdrop" id="reviewModal" onclick="if(event.target===this)closeReviewModal()">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="font-size:17px; font-weight:800;">⭐ Оставить отзыв</div>
+        <button class="theme-btn" onclick="closeReviewModal()">✕</button>
+      </div>
+      <div style="text-align:center; margin-bottom:10px;" id="reviewStarsBar">
+        <button class="star-btn" onclick="setReviewStars(1)">⭐</button>
+        <button class="star-btn" onclick="setReviewStars(2)">⭐</button>
+        <button class="star-btn" onclick="setReviewStars(3)">⭐</button>
+        <button class="star-btn" onclick="setReviewStars(4)">⭐</button>
+        <button class="star-btn" onclick="setReviewStars(5)">⭐</button>
+      </div>
+      <textarea id="reviewTextInput" rows="3" placeholder="Напишите пару слов о скорости доставки, упаковке и работе байера..."></textarea>
+      <button class="btn-brand" id="btnSendReview" onclick="submitReviewFromModal()">
+        <span>Отправить отзыв</span>
+      </button>
     </div>
   </div>
 
