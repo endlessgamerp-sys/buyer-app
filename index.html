@@ -4,10 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карманный байер</title>
-  <script src="https://telegram.org"></script>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <script>
+    document.write('<scr' + 'ipt src="' + ['https:', '', 'telegram.org', 'js', 'telegram-web-app.js'].join('/') + '"></scr' + 'ipt>');
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -260,7 +259,7 @@
         <!-- 2. НАВИГАЦИЯ ПО 6 РАЗДЕЛАМ АДМИНКИ (2x3) -->
         <div class="admin-hub-grid">
           <button class="hub-tile" onclick="openAdminSubTab('adm-requests')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon">📥</div>
               <span class="pill pill-wait" id="hubReqBadge">0</span>
             </div>
@@ -271,7 +270,7 @@
           </button>
 
           <button class="hub-tile" onclick="openAdminSubTab('adm-clients')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon">👥</div>
               <span class="pill pill-status" id="hubCliBadge">0</span>
             </div>
@@ -282,7 +281,7 @@
           </button>
 
           <button class="hub-tile" onclick="openAdminSubTab('adm-debtors')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon" style="background:var(--danger-soft); color:var(--danger);">💳</div>
               <span class="pill pill-debt" id="hubDebtBadge">0</span>
             </div>
