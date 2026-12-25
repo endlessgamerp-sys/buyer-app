@@ -39,6 +39,18 @@ let cartItems = [];
 let lastAnimatedTotal = 0;
 let activeBatchFilter = null;
 
+function refreshTelegramIdentity() {
+  try {
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    if (!tg) return;
+    if (tg.initData) rawInitData = tg.initData;
+    const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
+    if (user.id) chatId = String(user.id);
+    if (user.username) username = '@' + user.username;
+    if (user.first_name) firstName = user.first_name;
+  } catch (e) {}
+}
+
 function applyBranding(title, sub) {
   const cleanTitle = String(title || '').trim() || 'Карманный байер';
   const cleanSub = String(sub || '').trim() || 'Китай → Минск';
@@ -505,6 +517,7 @@ function respondRequest(rowIdx, decision, btn) {
 }
 
 function callGasJsonp(paramsObj) {
+  refreshTelegramIdentity();
   return new Promise(function(resolve, reject) {
     if (!GAS_API_URL || GAS_API_URL.indexOf('https://') !== 0) {
       reject(new Error('NO_API_URL'));
@@ -960,15 +973,19 @@ function initApp() {
         }
       });
     }
-    if (tg.initData) rawInitData = tg.initData;
-    const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
-    if (user.id) chatId = String(user.id);
-    if (user.username) username = '@' + user.username;
-    if (user.first_name) firstName = user.first_name;
   }
 
+  refreshTelegramIdentity();
   GAS_API_URL = resolveGasApiUrl();
-  syncData(false);
+
+  if (!rawInitData) {
+    setTimeout(function() {
+      refreshTelegramIdentity();
+      syncData(false);
+    }, 280);
+  } else {
+    syncData(false);
+  }
 
   if (autoRefreshTimer) clearInterval(autoRefreshTimer);
   autoRefreshTimer = setInterval(function() {
