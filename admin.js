@@ -1,3 +1,15 @@
+let clientRoleFilter = 'ALL';
+
+function setClientRoleFilter(mode, btnEl) {
+  haptic('light');
+  clientRoleFilter = mode;
+  document.querySelectorAll('#cliFilterBar .filter-pill').forEach(function(b) {
+    b.classList.remove('active');
+  });
+  if (btnEl) btnEl.classList.add('active');
+  renderAdminClients();
+}
+
 function openAdminSubTab(tabName) {
   haptic('light');
   if (appData && !appData.isOwner && (tabName === 'adm-settings' || tabName === 'reports')) {
@@ -75,7 +87,7 @@ function toggleManagerRole(targetChatId, makeManager, btn) {
     btn.disabled = false;
     if (res && res.ok) {
       haptic('success');
-      showNotice(makeManager ? '👑 Права Менеджера выданы!' : 'ℹ️ Права Менеджера сняты.');
+      showNotice(makeManager ? '👑 Права Менеджера выданы! Сотрудник получил уведомление.' : 'ℹ️ Права Менеджера сняты.');
       syncData(true);
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'нет доступа'));
@@ -160,20 +172,24 @@ function renderAdminClients() {
   const allClients = Array.isArray(appData.admin.clients) ? appData.admin.clients : [];
   if (hubCliBadge) hubCliBadge.innerText = allClients.length;
 
+  const isOwner = Boolean(appData.isOwner);
+  const mgrFilterBtn = document.getElementById('btnFilterManagers');
+  if (mgrFilterBtn) mgrFilterBtn.style.display = isOwner ? 'block' : 'none';
+
   const searchEl = document.getElementById('admClientSearch');
   const q = searchEl ? (searchEl.value || '').trim().toLowerCase() : '';
   const filtered = allClients.filter(function(c) {
+    if (clientRoleFilter === 'MANAGERS' && !c.isManager) return false;
+    if (clientRoleFilter === 'BLOCKED' && c.status !== 'Заблокирован') return false;
     return !q || c.login.toLowerCase().includes(q) || c.fullName.toLowerCase().includes(q) || c.chatId.includes(q);
   });
   const cntEl = document.getElementById('admClientsCount');
   if (cntEl) cntEl.innerText = filtered.length;
 
   if (filtered.length === 0) {
-    box.innerHTML = '<div style="font-size:12px; color:var(--text-sec); padding:8px 0;">Клиенты не найдены</div>';
+    box.innerHTML = '<div style="font-size:12px; color:var(--text-sec); padding:10px 0; text-align:center;">Клиенты по выбранному фильтру не найдены</div>';
     return;
   }
-
-  const isOwner = Boolean(appData.isOwner);
 
   box.innerHTML = filtered.map(function(c) {
     const isBlocked = (c.status === 'Заблокирован');
@@ -189,10 +205,14 @@ function renderAdminClients() {
       : '';
 
     let mgrBtn = '';
-    if (isOwner && c.chatId && c.chatId !== chatId) {
-      mgrBtn = c.isManager
-        ? '<button class="btn-secondary" style="padding:7px 9px; background:var(--warn-soft); color:var(--warn); border:none;" onclick="toggleManagerRole(\'' + c.chatId + '\', false, this)" title="Снять права менеджера">👑 Снять</button>'
-        : '<button class="btn-secondary" style="padding:7px 9px;" onclick="toggleManagerRole(\'' + c.chatId + '\', true, this)" title="Выдать права менеджера">👑</button>';
+    if (isOwner && c.chatId !== chatId) {
+      if (c.chatId) {
+        mgrBtn = c.isManager
+          ? '<button class="btn-secondary" style="padding:7px 9px; background:var(--warn-soft); color:var(--warn); border:none;" onclick="toggleManagerRole(\'' + c.chatId + '\', false, this)" title="Отозвать права менеджера">👑 Снять</button>'
+          : '<button class="btn-secondary" style="padding:7px 9px; background:var(--brand-soft); color:var(--brand); border:none;" onclick="toggleManagerRole(\'' + c.chatId + '\', true, this)" title="Выдать доступ менеджера">👑 + Админ</button>';
+      } else {
+        mgrBtn = '<span style="font-size:10px; color:var(--text-sec); padding:0 4px;">Нет ID</span>';
+      }
     }
 
     const mgrTag = c.isManager ? ' <span class="pill pill-wait" style="font-size:9.5px; padding:2px 6px;">Менеджер</span>' : '';
@@ -205,7 +225,7 @@ function renderAdminClients() {
         '<div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.fullName + mgrTag + '</div>' +
         '<div style="font-size:11px; color:var(--text-sec);">' + subInfo + '</div>' +
       '</div>' +
-      '<div style="display:flex; gap:5px; flex-shrink:0;">' +
+      '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
         mgrBtn +
         chatBtn +
         '<button class="btn-secondary" style="' + btnStyle + '" onclick="toggleClientAccess(\'' + c.login.replace(/'/g, "\\'") + '\', \'' + nextSt + '\', this)">' + btnText + '</button>' +
@@ -440,7 +460,6 @@ function renderAdminSection(res, isBackgroundSync) {
     document.getElementById('navAdmin').style.display = 'flex';
     document.getElementById('admRoleLabel').innerText = isOwner ? 'Панель владельца' : 'Панель менеджера';
 
-    // Скрываем финансовые разделы и прибыль от Менеджера
     document.getElementById('admOwnerProfitWrap').style.display = isOwner ? 'block' : 'none';
     document.getElementById('tileAdmSettings').style.display = isOwner ? 'flex' : 'none';
     document.getElementById('tileAdmReports').style.display = isOwner ? 'flex' : 'none';
