@@ -64,7 +64,7 @@
     <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
     <div id="mainContent">
 
-      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР И ОФОРМЛЕНИЕ ЗАКАЗА (СТРУКТУРИРОВАННАЯ И АНИМИРОВАННАЯ) -->
+      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР И ОФОРМЛЕНИЕ ЗАКАЗА -->
       <section id="tab-calc" class="tab active">
         <div class="section-head">
           <div class="section-title">Новый заказ</div>
@@ -118,19 +118,19 @@
           <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Например: выкупать только с проверкой на брак">
         </div>
 
-        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ И ДОБАВЛЕНИЕ В КОРЗИНУ -->
+        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ И ДОБАВЛЕНИЕ В КОРЗИНУ (ВЫРОВНЕННЫЕ ПОЛЯ) -->
         <div class="card stagger-3">
-          <div class="card-step-head">
-            <div class="step-num-badge">2</div>
-            <div class="card-step-title">Расчёт стоимости в BYN</div>
+          <div class="card-step-head" style="justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="step-num-badge">2</div>
+              <div class="card-step-title">Расчёт стоимости в BYN</div>
+            </div>
+            <span class="help-link" onclick="openPoizonGuide()">Где цена в ¥?</span>
           </div>
 
           <div class="grid-2">
             <div>
-              <label class="field-label">
-                <span>Цена за 1 шт. (¥)</span>
-                <span class="help-link" onclick="openPoizonGuide()">Где цена?</span>
-              </label>
+              <label class="field-label">Цена за 1 шт. (¥)</label>
               <input type="number" id="cnyInput" placeholder="399" oninput="recalc()">
             </div>
             <div>
@@ -154,6 +154,7 @@
               <span class="sum-total-lbl">Итого (<span id="resQtyLabel">1</span> шт.):</span>
               <span class="sum-total-val" id="resTotal">0.00 BYN</span>
             </div>
+            <div id="resTotalNote" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:11.5px; line-height:1.4; color:var(--text-sec);"></div>
           </div>
 
           <button class="btn-brand" style="margin-top:12px;" onclick="addToCart()">
@@ -174,6 +175,7 @@
               <span class="sum-total-lbl">Ориентировочно итого:</span>
               <span class="sum-total-val" style="font-size:21px;" id="cartTotalByn">0.00 BYN</span>
             </div>
+            <div id="cartTotalNote" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:11.5px; line-height:1.4; color:var(--text-sec);"></div>
           </div>
           <button class="btn-primary" id="btnSendCart" style="margin-top:12px;" onclick="sendCartToBuyer()">
             <span>Отправить заказ байеру</span>
@@ -182,7 +184,7 @@
         </div>
       </section>
 
-      <!-- ВКЛАДКА 2: МОИ ПОСЫЛКИ (КНОПКИ-ПОСТАВКИ КАК В АДМИНКЕ) -->
+      <!-- ВКЛАДКА 2: МОИ ПОСЫЛКИ -->
       <section id="tab-orders" class="tab">
         <div class="section-head">
           <div class="section-title">Мои поставки</div>
@@ -301,7 +303,7 @@
         <div id="clientRequestsList"></div>
       </section>
 
-      <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ (ВЛАДЕЛЕЦ И МЕНЕДЖЕР) -->
+      <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ -->
       <section id="tab-admin" class="tab">
         <div class="section-head">
           <div class="section-title">Управление</div>
@@ -413,7 +415,7 @@
         <div id="admRequestsList"></div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ И ВЫДАЧА АДМИНКИ МЕНЕДЖЕРУ -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ -->
       <section id="tab-adm-clients" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
@@ -432,7 +434,7 @@
         </div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ТЕКУЩИЕ ДОЛЖНИКИ -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ДОЛЖНИКИ -->
       <section id="tab-adm-debtors" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
@@ -445,7 +447,7 @@
         </div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: НАСТРОЙКИ КУРСОВ И ДОСТУПА -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: НАСТРОЙКИ -->
       <section id="tab-adm-settings" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
@@ -503,7 +505,7 @@
         </div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: АНАЛИТИКА И 5 ОТЧЁТОВ -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ОТЧЁТЫ -->
       <section id="tab-reports" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
@@ -550,7 +552,7 @@
         </div>
       </section>
 
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: МАССОВАЯ РАССЫЛКА -->
+      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: РАССЫЛКА -->
       <section id="tab-broadcast" class="tab">
         <div class="section-head">
           <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
