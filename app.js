@@ -20,9 +20,14 @@ function resolveGasApiUrl() {
 }
 
 let GAS_API_URL = resolveGasApiUrl();
-let appData = { rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5, unreadCount: 0, brandTitle: 'Карманный байер', brandSub: 'Китай → Минск' };
-let chatId = localStorage.getItem('kb_chatId') || '';
-let username = localStorage.getItem('kb_username') || '';
+let appData = {
+  rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5,
+  unreadCount: 0, brandTitle: 'Карманный байер', brandSub: 'Китай → Минск',
+  profile: { footCm: '', heightCm: '', weightKg: '', defaultAddress: '', wishlist: [] },
+  archivedOrders: [], issuedTotalByn: 0
+};
+let chatId = '';
+let username = '';
 let firstName = 'Клиент';
 let rawInitData = '';
 let isSyncing = false;
@@ -58,6 +63,18 @@ function saveManualApiUrl() {
   GAS_API_URL = val;
   document.getElementById('setupScreen').style.display = 'none';
   syncData(false);
+}
+
+function openBotChat() {
+  haptic('light');
+  const botU = appData && appData.botUsername ? String(appData.botUsername).replace(/^@/, '') : '';
+  const url = botU ? ['https:', '', 't.me', botU].join('/') : ['https:', '', 't.me'].join('/');
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(url);
+  } else {
+    window.open(url, '_blank');
+  }
 }
 
 function getAnimatedSvgHtml(sceneIndex, isHeaderSmall) {
@@ -439,12 +456,16 @@ function sendCartToBuyer() {
   callGasJsonp({
     action: 'submitForm',
     formType: 'ORDER',
-    chatId: chatId,
-    clientLabel: username || firstName,
     details: detailsText,
     items: JSON.stringify(cartItems)
   })
-  .then(function() {
+  .then(function(res) {
+    if (res && res.ok === false) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Отправить заказ байеру</span><span>→</span>';
+      showNotice('❌ ' + (res.error || 'Ошибка отправки'));
+      return;
+    }
     haptic('success');
     showNotice('✅ Заказ (' + cartItems.length + ' поз.) отправлен байеру! Согласовать цену можно во вкладке «Оплата → Заказы на одобрение».');
     cartItems = [];
@@ -465,7 +486,6 @@ function respondRequest(rowIdx, decision, btn) {
   btn.disabled = true;
   callGasJsonp({
     action: 'respondRequest',
-    chatId: chatId,
     rowIdx: rowIdx,
     decision: decision
   })
@@ -508,8 +528,9 @@ function callGasJsonp(paramsObj) {
       resolve(data);
     };
 
-    const query = Object.keys(paramsObj).map(function(k) {
-      return encodeURIComponent(k) + '=' + encodeURIComponent(paramsObj[k] == null ? '' : String(paramsObj[k]));
+    const payload = Object.assign({}, paramsObj, { rawInitData: rawInitData });
+    const query = Object.keys(payload).map(function(k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(payload[k] == null ? '' : String(payload[k]));
     }).join('&');
 
     script.src = GAS_API_URL + (GAS_API_URL.indexOf('?') === -1 ? '?' : '&') + query + '&callback=' + cbName;
@@ -685,14 +706,8 @@ function renderAppState(res, isBackgroundSync) {
   appData = res;
   applyBranding(res.brandTitle, res.brandSub);
 
-  if (res.resolvedChatId) {
-    chatId = res.resolvedChatId;
-    localStorage.setItem('kb_chatId', chatId);
-  }
-  if (res.resolvedUsername) {
-    username = res.resolvedUsername;
-    localStorage.setItem('kb_username', username);
-  }
+  if (res.resolvedChatId) chatId = res.resolvedChatId;
+  if (res.resolvedUsername) username = res.resolvedUsername;
 
   document.getElementById('setupScreen').style.display = 'none';
 
@@ -701,19 +716,28 @@ function renderAppState(res, isBackgroundSync) {
     document.getElementById('bottomNav').style.display = 'none';
     document.getElementById('lockScreen').style.display = 'block';
     document.getElementById('rateBadge').innerText = 'Доступ закрыт';
+    const openBotBtn = document.getElementById('btnOpenBotFromLock');
 
-    if (res.denyReason === 'GLOBAL_BLOCK') {
+    if (res.denyReason === 'NOT_TELEGRAM') {
+      document.getElementById('lockEmoji').innerText = '🛡️';
+      document.getElementById('lockTitle').innerText = 'Защита Telegram';
+      document.getElementById('lockDesc').innerText = 'В целях безопасности ваших заказов приложение открывается только внутри Telegram с цифровой подписью аккаунта. Нажмите кнопку ниже, чтобы перейти в бота:';
+      if (openBotBtn) openBotBtn.style.display = 'flex';
+    } else if (res.denyReason === 'GLOBAL_BLOCK') {
+      document.getElementById('lockEmoji').innerText = '⛔';
       document.getElementById('lockTitle').innerText = 'Технический перерыв';
       document.getElementById('lockDesc').innerText = 'Сервис временно приостановлен администратором. Попробуйте зайти позже.';
-      document.getElementById('lockLoginBox').style.display = 'none';
+      if (openBotBtn) openBotBtn.style.display = 'none';
     } else if (res.denyReason === 'USER_BLOCKED') {
+      document.getElementById('lockEmoji').innerText = '🚫';
       document.getElementById('lockTitle').innerText = 'Доступ ограничен';
       document.getElementById('lockDesc').innerText = 'Ваш аккаунт заблокирован администратором.';
-      document.getElementById('lockLoginBox').style.display = 'none';
+      if (openBotBtn) openBotBtn.style.display = 'none';
     } else {
+      document.getElementById('lockEmoji').innerText = '🔐';
       document.getElementById('lockTitle').innerText = 'Закрытый клуб';
-      document.getElementById('lockDesc').innerText = 'Отправьте /start в диалоге с ботом, чтобы подать заявку на доступ. Если вас уже одобрили — введите ваш Chat ID ниже:';
-      document.getElementById('lockLoginBox').style.display = 'block';
+      document.getElementById('lockDesc').innerText = 'Отправьте /start в диалоге с ботом, чтобы подать заявку на доступ. После одобрения администратором приложение откроется автоматически.';
+      if (openBotBtn) openBotBtn.style.display = 'flex';
     }
     return;
   }
@@ -722,10 +746,6 @@ function renderAppState(res, isBackgroundSync) {
   document.getElementById('mainContent').style.display = 'block';
   document.getElementById('bottomNav').style.display = 'flex';
   document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3) + ' BYN';
-
-  const hasIdentity = Boolean(chatId || username);
-  document.getElementById('loginCard').style.display = hasIdentity ? 'none' : 'block';
-  document.getElementById('btnLogout').style.display = hasIdentity ? 'block' : 'none';
 
   const batchesBox = document.getElementById('batchesContainer');
   const hintEl = document.getElementById('ordersHint');
@@ -766,8 +786,7 @@ function renderAppState(res, isBackgroundSync) {
   } else {
     hintEl.style.display = 'none';
     batchesBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
-      '<div style="font-size:28px; margin-bottom:8px;">📦</div>' +
-      (hasIdentity ? 'Активных поставок в пути сейчас нет' : 'Введите ваш Chat ID выше, чтобы загрузить заказы') +
+      '<div style="font-size:28px; margin-bottom:8px;">📦</div>Активных поставок в пути сейчас нет' +
     '</div>';
   }
 
@@ -870,6 +889,10 @@ function renderAppState(res, isBackgroundSync) {
   }
   document.getElementById('finReq').innerText = res.requisites || 'Реквизиты не указаны';
 
+  if (typeof renderProfileSection === 'function') {
+    renderProfileSection(res, isBackgroundSync);
+  }
+
   if (typeof renderAdminSection === 'function') {
     renderAdminSection(res, isBackgroundSync);
   }
@@ -898,8 +921,7 @@ function syncData(isBackground) {
   return callGasJsonp({
     action: 'getData',
     chatId: chatId,
-    username: username,
-    rawInitData: rawInitData
+    username: username
   })
   .then(function(res) {
     isSyncing = false;
@@ -909,14 +931,14 @@ function syncData(isBackground) {
     isSyncing = false;
     if (!isBackground) {
       document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3) + ' BYN';
-      document.getElementById('loginCard').style.display = 'block';
-      document.getElementById('batchesContainer').innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Введите ваш Chat ID выше, чтобы загрузить заказы</div>';
+      document.getElementById('batchesContainer').innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Не удалось загрузить данные. Нажмите «↻ Обновить».</div>';
     }
   });
 }
 
 function initApp() {
   initTheme();
+  if (typeof renderLiveSizeTable === 'function') renderLiveSizeTable();
   const iconEl = document.getElementById('brandAnimIcon');
   if (iconEl) {
     iconEl.innerHTML = getAnimatedSvgHtml(0, true);
@@ -940,14 +962,8 @@ function initApp() {
     }
     if (tg.initData) rawInitData = tg.initData;
     const user = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
-    if (user.id) {
-      chatId = String(user.id);
-      localStorage.setItem('kb_chatId', chatId);
-    }
-    if (user.username) {
-      username = '@' + user.username;
-      localStorage.setItem('kb_username', username);
-    }
+    if (user.id) chatId = String(user.id);
+    if (user.username) username = '@' + user.username;
     if (user.first_name) firstName = user.first_name;
   }
 
@@ -981,54 +997,17 @@ function openNotificationsTab(el) {
   const badgeEl = document.getElementById('notifBadge');
   if (badgeEl.style.display !== 'none') {
     badgeEl.style.display = 'none';
-    callGasJsonp({ action: 'markRead', chatId: chatId, username: username }).catch(function() {});
+    callGasJsonp({ action: 'markRead' }).catch(function() {});
   }
-}
-
-function loginFromLock() {
-  haptic('medium');
-  const val = document.getElementById('lockIdInput').value.trim();
-  if (!val) { showNotice('Введите ваш числовой Chat ID!'); return; }
-  chatId = val;
-  localStorage.setItem('kb_chatId', val);
-  syncData(false);
-}
-
-function manualLogin() {
-  haptic('medium');
-  const val = document.getElementById('manualLoginInput').value.trim();
-  if (!val) { showNotice('Введите ваш логин (Chat ID)!'); return; }
-  if (/^\d+$/.test(val)) {
-    chatId = val;
-    username = '';
-    localStorage.setItem('kb_chatId', val);
-    localStorage.removeItem('kb_username');
-  } else {
-    username = val.startsWith('@') ? val : '@' + val;
-    chatId = '';
-    localStorage.setItem('kb_username', username);
-    localStorage.removeItem('kb_chatId');
-  }
-  syncData(false);
-}
-
-function logoutProfile() {
-  haptic('light');
-  localStorage.removeItem('kb_chatId');
-  localStorage.removeItem('kb_username');
-  chatId = '';
-  username = '';
-  expandedCards = {};
-  activeBatchFilter = null;
-  document.getElementById('manualLoginInput').value = '';
-  document.getElementById('navAdmin').style.display = 'none';
-  syncData(false);
 }
 
 function switchTab(name, el) {
   haptic('light');
   document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
   document.querySelectorAll('.dock-item').forEach(function(b) { b.classList.remove('active'); });
+  const profBtn = document.getElementById('profileToggleBtn');
+  if (profBtn) profBtn.classList.toggle('active-profile', name === 'profile');
+
   const targetTab = document.getElementById('tab-' + name);
   if (targetTab) targetTab.classList.add('active');
 
@@ -1046,7 +1025,7 @@ function switchTab(name, el) {
     if (finBtn) finBtn.classList.add('active');
   }
 
-  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports') {
+  if (name === 'orders' || name === 'batch-orders' || name === 'finance' || name === 'client-approvals' || name === 'reports' || name === 'profile') {
     syncData(true);
   }
 }
@@ -1069,11 +1048,14 @@ function sendDeliveryRequest() {
   callGasJsonp({
     action: 'submitForm',
     formType: 'DELIVERY',
-    chatId: chatId,
-    clientLabel: username || firstName,
     details: addr
   })
-  .then(function() {
+  .then(function(res) {
+    if (res && res.ok === false) {
+      btn.disabled = false; btn.innerHTML = '<span>Отправить адрес для посылки</span><span>→</span>';
+      showNotice('❌ ' + (res.error || 'Ошибка отправки'));
+      return;
+    }
     haptic('success');
     showNotice('✅ Данные для отправки переданы байеру!');
     document.getElementById('delivAddress').value = '';
