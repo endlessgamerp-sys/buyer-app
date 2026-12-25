@@ -1,6 +1,7 @@
 let previousTabBeforeProfile = 'calc';
 let currentReviewStars = 5;
 let savedAddressSnapshot = { fio: '', phone: '', city: '', branch: '' };
+let activeArchiveBatchFilter = null;
 
 const SHOE_SIZE_CHART = [
   { cm: 22.5, eu: '36', us: '4', uk: '3.5' },
@@ -36,14 +37,16 @@ function toggleProfileTab() {
   const profTab = document.getElementById('tab-profile');
   const wishTab = document.getElementById('tab-wishlist');
   const archTab = document.getElementById('tab-archive');
+  const archBatchTab = document.getElementById('tab-archive-batch');
   if ((profTab && profTab.classList.contains('active')) ||
       (wishTab && wishTab.classList.contains('active')) ||
-      (archTab && archTab.classList.contains('active'))) {
+      (archTab && archTab.classList.contains('active')) ||
+      (archBatchTab && archBatchTab.classList.contains('active'))) {
     closeProfileTab();
     return;
   }
   const activeTab = document.querySelector('.tab.active');
-  if (activeTab && ['tab-profile', 'tab-wishlist', 'tab-archive'].indexOf(activeTab.id) === -1) {
+  if (activeTab && ['tab-profile', 'tab-wishlist', 'tab-archive', 'tab-archive-batch'].indexOf(activeTab.id) === -1) {
     previousTabBeforeProfile = activeTab.id.replace('tab-', '');
   }
   switchTab('profile', null);
@@ -52,19 +55,29 @@ function toggleProfileTab() {
 
 function closeProfileTab() {
   haptic('light');
+  activeArchiveBatchFilter = null;
   switchTab(previousTabBeforeProfile || 'calc', null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function openProfileSubTab(subName) {
   haptic('light');
+  if (subName === 'archive') activeArchiveBatchFilter = null;
   switchTab(subName, null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function backToProfileTab() {
   haptic('light');
+  activeArchiveBatchFilter = null;
   switchTab('profile', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToArchiveBatchesList() {
+  haptic('light');
+  activeArchiveBatchFilter = null;
+  switchTab('archive', null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -117,12 +130,28 @@ function handleAvatarFileSelect(event) {
 
 function renderAvatarDisplay(avatarUrl, fullName) {
   const avEl = document.getElementById('profAvatar');
-  if (!avEl) return;
+  const headerBtn = document.getElementById('profileToggleBtn');
   const cleanUrl = String(avatarUrl || '').trim();
-  if (cleanUrl) {
-    avEl.innerHTML = '<img src="' + cleanUrl + '" alt="avatar" onerror="this.parentNode.innerText=\'' + String(fullName || 'К').charAt(0).toUpperCase() + '\'">';
-  } else {
-    avEl.innerText = String(fullName || 'К').charAt(0).toUpperCase();
+  const initial = String(fullName || 'К').charAt(0).toUpperCase();
+
+  if (avEl) {
+    if (cleanUrl) {
+      avEl.innerHTML = '<img src="' + cleanUrl + '" alt="avatar" onerror="this.parentNode.innerText=\'' + initial + '\'">';
+    } else {
+      avEl.innerText = initial;
+    }
+  }
+
+  if (headerBtn) {
+    const dotEl = document.getElementById('profileWishDot');
+    const dotHtml = dotEl ? dotEl.outerHTML : '<span class="profile-dot" id="profileWishDot" style="display:none;"></span>';
+    if (cleanUrl) {
+      headerBtn.style.padding = '0';
+      headerBtn.innerHTML = '<img src="' + cleanUrl + '" alt="me" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" onerror="this.parentNode.innerHTML=\'<span>👤</span>' + dotHtml.replace(/"/g, '&quot;') + '\'">' + dotHtml;
+    } else {
+      headerBtn.style.padding = '';
+      headerBtn.innerHTML = '<span>👤</span>' + dotHtml;
+    }
   }
 }
 
@@ -157,6 +186,10 @@ function addCurrentToWishlist() {
     appData.profile.wishlist = appData.profile.wishlist.slice(0, 30);
   }
 
+  if (typeof resetOrderFormFields === 'function') {
+    resetOrderFormFields();
+  }
+
   renderWishlist();
   callGasJsonp({
     action: 'saveProfile',
@@ -173,6 +206,10 @@ function moveWishlistItemToCart(idx) {
   const item = wl[idx];
   if (!item) return;
 
+  const autoMetrics = typeof getClientMetricsSummaryForOrder === 'function'
+    ? getClientMetricsSummaryForOrder()
+    : '';
+
   const calc = calculateItemCost(Number(item.cny) || 0, Number(item.weight) || 0, 1);
   cartItems.push({
     platform: item.platform || 'Другое',
@@ -181,7 +218,7 @@ function moveWishlistItemToCart(idx) {
     link: item.link || '',
     size: item.size || 'Не указан',
     qty: 1,
-    comment: '',
+    comment: autoMetrics,
     cny: Number(item.cny) || 0,
     weight: Number(item.weight) || 0,
     totalByn: Number(calc.totalAll.toFixed(2))
@@ -510,6 +547,70 @@ function getClientMetricsSummaryForOrder() {
   return parts.length > 0 ? ('📏 Параметры клиента: ' + parts.join(' | ')) : '';
 }
 
+function groupArchivedOrdersByBatch(archArr) {
+  const map = {};
+  const list = [];
+  (archArr || []).forEach(function(item) {
+    const bId = String(item.batchId || 'Без номера партии').trim() || 'Без номера партии';
+    if (!map[bId]) {
+      map[bId] = { batchId: bId, items: [], buyoutByn: 0, deliveryByn: 0, totalByn: 0 };
+      list.push(map[bId]);
+    }
+    map[bId].items.push(item);
+    map[bId].buyoutByn += Number(item.buyoutByn) || 0;
+    map[bId].deliveryByn += Number(item.deliveryByn) || 0;
+    map[bId].totalByn += Number(item.totalByn) || 0;
+  });
+  return list;
+}
+
+function openArchiveBatchDetail(batchId) {
+  haptic('light');
+  activeArchiveBatchFilter = batchId;
+  renderSelectedArchiveBatchDetail();
+  switchTab('archive-batch', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderSelectedArchiveBatchDetail() {
+  const box = document.getElementById('archBatchItemsContainer');
+  const titleEl = document.getElementById('archBatchDetailTitle');
+  if (!box || !appData) return;
+
+  const groups = groupArchivedOrdersByBatch(appData.archivedOrders || []);
+  const found = groups.find(function(g) { return g.batchId === activeArchiveBatchFilter; });
+  if (!found) {
+    if (titleEl) titleEl.innerText = activeArchiveBatchFilter || 'Поставка';
+    box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:28px 16px;">Позиции в этой поставке не найдены</div>';
+    return;
+  }
+
+  if (titleEl) titleEl.innerText = '✅ Поставка ' + found.batchId + ' (' + found.items.length + ' поз.)';
+
+  box.innerHTML = found.items.map(function(a) {
+    const platObj = a.platform ? detectPlatform(a.link || a.platform) : null;
+    const platHtml = a.platform
+      ? '<span class="plat-badge ' + (platObj ? platObj.cls : 'plat-other') + '">' + a.platform + '</span> '
+      : '';
+    const linkHtml = a.link
+      ? '<a class="cart-link" href="' + a.link + '" target="_blank">🔗 Открыть карточку товара</a>'
+      : '';
+
+    return '<div class="card" style="padding:14px;">' +
+      '<div class="order-head" style="margin-bottom:6px;">' +
+        '<div class="order-title">' + platHtml + a.name + '</div>' +
+        '<span class="pill pill-paid">Выдан</span>' +
+      '</div>' +
+      linkHtml +
+      '<div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); font-size:12.5px;">' +
+        '<div class="det-line"><span>Сумма за заказ (выкуп' + (a.cny > 0 ? (' ' + a.cny.toFixed(0) + ' ¥') : '') + '):</span><b>' + Number(a.buyoutByn || 0).toFixed(2) + ' BYN</b></div>' +
+        '<div class="det-line"><span>Сумма за доставку' + (a.weight > 0 ? (' (' + a.weight.toFixed(3) + ' кг)') : '') + ':</span><b>' + Number(a.deliveryByn || 0).toFixed(2) + ' BYN</b></div>' +
+        '<div class="det-line" style="margin-top:4px; padding-top:4px; border-top:1px solid var(--border);"><span>Итого оплачено за позицию:</span><b style="color:var(--brand);">' + Number(a.totalByn || 0).toFixed(2) + ' BYN</b></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
 function renderProfileSection(res, isBackgroundSync) {
   const fullName = res.clientFullName || firstName || 'Клиент';
   const loginStr = (res.resolvedUsername || 'без @ника') + ' • ID: ' + (res.resolvedChatId || '—');
@@ -577,6 +678,7 @@ function renderProfileSection(res, isBackgroundSync) {
   renderLiveSizeTables();
 
   const archList = Array.isArray(res.archivedOrders) ? res.archivedOrders : [];
+  const archGroups = groupArchivedOrdersByBatch(archList);
   const archBadge = document.getElementById('archOrdersCountBadge');
   const archPageCnt = document.getElementById('archPageCount');
   const archBox = document.getElementById('archOrdersContainer');
@@ -584,26 +686,41 @@ function renderProfileSection(res, isBackgroundSync) {
   if (archPageCnt) archPageCnt.innerText = archList.length;
 
   if (archBox) {
-    if (archList.length === 0) {
+    if (archGroups.length === 0) {
       archBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
-        '<div style="font-size:28px; margin-bottom:8px;">📦</div>Завершённых (выданных) заказов пока нет' +
+        '<div style="font-size:28px; margin-bottom:8px;">📦</div>Завершённых (выданных) поставок пока нет' +
       '</div>';
     } else {
-      archBox.innerHTML = archList.map(function(a) {
-        return '<div class="card" style="padding:14px;">' +
-          '<div class="order-head" style="margin-bottom:4px;">' +
-            '<div class="order-title">' + a.name + '</div>' +
-            '<div class="order-price-tag" style="color:var(--brand);">' + Number(a.totalByn).toFixed(2) + ' BYN</div>' +
+      archBox.innerHTML = archGroups.map(function(g) {
+        return '<button class="batch-tile" onclick="openArchiveBatchDetail(\'' + g.batchId.replace(/'/g, "\\'") + '\')">' +
+          '<div class="batch-tile-head">' +
+            '<div>' +
+              '<div class="batch-tile-title">✅ ' + g.batchId + ' →</div>' +
+              '<div style="font-size:11.5px; color:var(--text-sec); margin-top:2px;">Выдано позиций: <b>' + g.items.length + ' шт.</b></div>' +
+            '</div>' +
+            '<span class="pill pill-paid">Выдана</span>' +
           '</div>' +
-          '<div style="font-size:11.5px; color:var(--text-sec);">' +
-            (a.batchId ? ('Партия ' + a.batchId + ' • ') : '') +
-            (a.cny > 0 ? (a.cny + ' ¥ • ') : '') +
-            (a.weight > 0 ? (a.weight + ' кг • ') : '') +
-            'Выдан' +
+          '<div class="batch-tile-grid">' +
+            '<div>' +
+              '<div class="batch-stat-lbl">Выкуп заказа</div>' +
+              '<div class="batch-stat-val">' + g.buyoutByn.toFixed(2) + ' BYN</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="batch-stat-lbl">Доставка</div>' +
+              '<div class="batch-stat-val">' + g.deliveryByn.toFixed(2) + ' BYN</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="batch-stat-lbl">Итого</div>' +
+              '<div class="batch-stat-val" style="color:var(--brand);">' + g.totalByn.toFixed(2) + ' BYN</div>' +
+            '</div>' +
           '</div>' +
-        '</div>';
+        '</button>';
       }).join('');
     }
+  }
+
+  if (activeArchiveBatchFilter) {
+    renderSelectedArchiveBatchDetail();
   }
 }
 
