@@ -40,6 +40,19 @@ let lastAnimatedTotal = 0;
 let activeBatchFilter = null;
 let initDataRetryCount = 0;
 
+function hideInitialLoader() {
+  const overlay = document.getElementById('initialLoadingOverlay');
+  if (!overlay || overlay.dataset.hidden === '1') return;
+  overlay.dataset.hidden = '1';
+  overlay.style.opacity = '0';
+  overlay.style.pointerEvents = 'none';
+  setTimeout(function() {
+    if (overlay && overlay.parentNode) {
+      overlay.style.display = 'none';
+    }
+  }, 300);
+}
+
 function refreshTelegramIdentity() {
   try {
     const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -228,6 +241,11 @@ function applyTheme(mode) {
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   const btn = document.getElementById('themeToggleBtn');
   if (btn) btn.innerText = isDark ? '🌙' : '☀️';
+
+  const initOverlay = document.getElementById('initialLoadingOverlay');
+  if (initOverlay) {
+    initOverlay.style.background = isDark ? 'rgba(13,15,18,0.80)' : 'rgba(246,247,249,0.78)';
+  }
 
   try {
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -806,6 +824,7 @@ function renderAppState(res, isBackgroundSync) {
       document.getElementById('lockDesc').innerText = 'Отправьте /start в диалоге с ботом, чтобы подать заявку на доступ. После одобрения администратором приложение откроется автоматически.';
       if (openBotBtn) openBotBtn.style.display = 'flex';
     }
+    hideInitialLoader();
     return;
   }
 
@@ -963,6 +982,8 @@ function renderAppState(res, isBackgroundSync) {
   if (typeof renderAdminSection === 'function') {
     renderAdminSection(res, isBackgroundSync);
   }
+
+  hideInitialLoader();
 }
 
 function syncData(isBackground) {
@@ -972,6 +993,7 @@ function syncData(isBackground) {
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('setupScreen').style.display = 'block';
     document.getElementById('rateBadge').innerText = 'Не подключено';
+    hideInitialLoader();
     return Promise.resolve();
   }
 
@@ -1003,6 +1025,7 @@ function syncData(isBackground) {
   })
   .catch(function() {
     isSyncing = false;
+    hideInitialLoader();
     if (!isBackground) {
       document.getElementById('rateBadge').innerText = '1¥ = ' + appData.rateCny.toFixed(3);
       document.getElementById('batchesContainer').innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:24px 16px;">Не удалось загрузить данные. Нажмите «↻ Обновить».</div>';
@@ -1012,6 +1035,10 @@ function syncData(isBackground) {
 
 function initApp() {
   initTheme();
+  const initAnimSlot = document.getElementById('initialLoaderAnimSlot');
+  if (initAnimSlot) {
+    initAnimSlot.innerHTML = getAnimatedSvgHtml(0, false);
+  }
   if (typeof renderLiveSizeTables === 'function') renderLiveSizeTables();
   const iconEl = document.getElementById('brandAnimIcon');
   if (iconEl) {
