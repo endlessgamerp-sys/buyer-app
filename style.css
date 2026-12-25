@@ -59,7 +59,7 @@ body {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border);
-  padding: 12px 16px;
+  padding: 10px 16px;
 }
 
 .header-inner {
@@ -71,21 +71,23 @@ body {
   gap: 10px;
 }
 
-.brand { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--accent-text);
+/* ПРОЗРАЧНАЯ АНИМИРОВАННАЯ ИКОНКА В ШАПКЕ (БЕЗ ФОНА И РАМКИ) */
+.brand-anim-icon {
+  width: 44px;
+  height: 38px;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: -0.04em;
   flex-shrink: 0;
+  overflow: visible;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.brand-anim-icon.switching {
+  opacity: 0;
+  transform: scale(0.82);
 }
 
 .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
@@ -408,6 +410,42 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
   flex-shrink: 0;
 }
 
+/* КАРТОЧКИ ПОСТАВОК (ПАРТИЙ) ДЛЯ КЛИЕНТА */
+.batch-tile {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 10px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s ease, border-color 0.15s ease;
+  display: block;
+  color: var(--text);
+  font-family: inherit;
+}
+.batch-tile:active { transform: scale(0.985); border-color: var(--brand); }
+.batch-tile.has-debt { border-color: rgba(229, 72, 77, 0.35); }
+.batch-tile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.batch-tile-title { font-size: 16px; font-weight: 800; color: var(--text); }
+.batch-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.batch-stat-lbl { font-size: 10.5px; color: var(--text-sec); margin-bottom: 2px; }
+.batch-stat-val { font-size: 13px; font-weight: 800; color: var(--text); }
+
 .order-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -543,7 +581,7 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
 }
 .cli-row:last-child { border-bottom: none; }
 
-/* КНОПКИ ПЕРЕХОДА ИЗ АДМИНКИ В ОТЧЁТЫ И РАССЫЛКУ */
+/* ПЛИТКИ НАВИГАЦИИ АДМИНКИ И ОДОБРЕНИЙ */
 .admin-hub-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -562,6 +600,8 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  color: var(--text);
+  font-family: inherit;
 }
 .hub-tile:active { transform: scale(0.97); border-color: var(--brand); }
 .hub-icon {
@@ -575,6 +615,7 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
   justify-content: center;
   font-size: 18px;
   margin-bottom: 10px;
+  flex-shrink: 0;
 }
 .hub-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
 .hub-desc { font-size: 11px; color: var(--text-sec); line-height: 1.35; }
@@ -585,13 +626,54 @@ input::placeholder, textarea::placeholder { color: var(--text-sec); opacity: 0.7
 .stat-bar-bg { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .stat-bar-fill { height: 100%; border-radius: 99px; background: var(--brand); }
 
-.skeleton {
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-  border-radius: 8px;
+/* ПРОЗРАЧНЫЕ АНИМАЦИИ (ДЛЯ ШАПКИ И СПИСКОВ БЕЗ ФОНА) */
+.transparent-loader {
+  background: transparent;
+  padding: 26px 12px 20px;
+  text-align: center;
+  margin: 4px 0 12px;
 }
-@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.loader-svg {
+  width: 150px;
+  height: 92px;
+  margin: 0 auto 6px;
+  display: block;
+  overflow: visible;
+}
+
+.runner-body { animation: bodyBob 0.34s ease-in-out infinite alternate; transform-origin: 54px 55px; }
+.boxes-stack { animation: boxWobble 0.21s ease-in-out infinite alternate; transform-origin: 76px 46px; }
+.box-top-shake { animation: topBoxJitter 0.16s ease-in-out infinite alternate; transform-origin: 78px 25px; }
+.leg-front { animation: legRunA 0.34s ease-in-out infinite alternate; transform-origin: 52px 58px; }
+.leg-back { animation: legRunB 0.34s ease-in-out infinite alternate; transform-origin: 52px 58px; }
+.ground-dash { stroke-dasharray: 12 10; animation: roadScroll 0.45s linear infinite; }
+.speed-line-1 { animation: windDash 0.55s ease-in-out infinite; }
+.speed-line-2 { animation: windDash 0.55s ease-in-out 0.25s infinite; }
+
+.plane-float { animation: planeHover 1.2s ease-in-out infinite alternate; transform-origin: 82px 48px; }
+.cloud-drift-1 { animation: cloudMove 2.0s linear infinite; }
+.cloud-drift-2 { animation: cloudMove 1.6s linear infinite; }
+
+.coin-bounce { animation: coinHop 0.85s ease-in-out infinite alternate; transform-origin: 82px 46px; }
+.radar-ring { animation: radarPulse 1.5s ease-out infinite; transform-origin: 82px 48px; }
+
+.bag-sway { animation: bagSwing 0.9s ease-in-out infinite alternate; transform-origin: 82px 24px; }
+
+@keyframes bodyBob { 0% { transform: translateY(0px) rotate(4deg); } 100% { transform: translateY(-4px) rotate(8deg); } }
+@keyframes boxWobble { 0% { transform: translateY(0px) rotate(-3deg); } 100% { transform: translateY(-3px) rotate(5deg); } }
+@keyframes topBoxJitter { 0% { transform: translateX(-1.8px) rotate(-6deg); } 100% { transform: translateX(2.2px) rotate(7deg); } }
+@keyframes legRunA { 0% { transform: rotate(-28deg); } 100% { transform: rotate(32deg); } }
+@keyframes legRunB { 0% { transform: rotate(32deg); } 100% { transform: rotate(-28deg); } }
+@keyframes roadScroll { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 44; } }
+@keyframes windDash { 0% { opacity: 0.15; transform: translateX(4px); } 50% { opacity: 0.9; transform: translateX(-3px); } 100% { opacity: 0.15; transform: translateX(-8px); } }
+@keyframes planeHover { 0% { transform: translateY(-3px) rotate(-2deg); } 100% { transform: translateY(4px) rotate(2deg); } }
+@keyframes cloudMove { from { transform: translateX(22px); opacity: 0; } 30% { opacity: 0.7; } 80% { opacity: 0.7; } to { transform: translateX(-30px); opacity: 0; } }
+@keyframes coinHop { 0% { transform: translateY(2px) scale(0.97); } 100% { transform: translateY(-6px) scale(1.03); } }
+@keyframes radarPulse { 0% { opacity: 0.65; transform: scale(0.75); } 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes bagSwing { 0% { transform: rotate(-7deg); } 100% { transform: rotate(7deg); } }
+
+.loader-title { font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.loader-sub { font-size: 11.5px; color: var(--text-sec); }
 
 .dock-wrap {
   position: fixed;
