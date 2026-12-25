@@ -29,8 +29,8 @@
       <div class="brand" onclick="cycleHeaderIcon(true)" title="Нажмите, чтобы сменить анимацию">
         <div class="brand-anim-icon" id="brandAnimIcon"></div>
         <div>
-          <div class="brand-title">Карманный байер</div>
-          <div class="brand-sub">Китай → Минск</div>
+          <div class="brand-title" id="headerBrandTitle">Карманный байер</div>
+          <div class="brand-sub" id="headerBrandSub">Китай → Минск</div>
         </div>
       </div>
       <div class="header-controls">
@@ -44,6 +44,22 @@
   </header>
 
   <main class="container">
+
+    <!-- ЭКРАН ПОДКЛЮЧЕНИЯ БЭКЕНДА (ЕСЛИ ОТКРЫТО БЕЗ ?api=...) -->
+    <div id="setupScreen" style="display:none; padding: 28px 6px;">
+      <div class="card" style="text-align:center; padding: 28px 20px;">
+        <div style="font-size:40px; margin-bottom:10px;">🔗</div>
+        <div style="font-size:19px; font-weight:800; margin-bottom:8px;">Подключение таблицы байера</div>
+        <div style="font-size:13.5px; color:var(--text-sec); line-height:1.5; margin-bottom:20px;">
+          Откройте приложение через кнопку в вашем Telegram-боте или вставьте URL развертывания Google Apps Script (заканчивается на <b>/exec</b>):
+        </div>
+        <div style="text-align:left; border-top:1px solid var(--border); padding-top:16px;">
+          <label class="field-label">URL веб-приложения (/exec):</label>
+          <input type="url" id="setupApiUrlInput" placeholder="https://google.com">
+          <button class="btn-primary" onclick="saveManualApiUrl()">Подключить таблицу</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ЭКРАН БЛОКИРОВКИ / ЗАКРЫТОГО ДОСТУПА -->
     <div id="lockScreen" style="display:none; padding: 28px 6px;">
@@ -78,7 +94,7 @@
             <div class="hero-line"></div>
             <div class="hero-node">📦 Склад КНР</div>
             <div class="hero-line"></div>
-            <div class="hero-node">✈️ Минск</div>
+            <div class="hero-node">✈️ Доставка</div>
           </div>
           <div class="steps-strip">
             <div class="step-chip"><b>1. Ссылка</b>Poizon, 1688, Taobao</div>
@@ -118,7 +134,7 @@
           <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Например: выкупать только с проверкой на брак">
         </div>
 
-        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ И ДОБАВЛЕНИЕ В КОРЗИНУ (ВЫРОВНЕННЫЕ ПОЛЯ) -->
+        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ И ДОБАВЛЕНИЕ В КОРЗИНУ -->
         <div class="card stagger-3">
           <div class="card-step-head" style="justify-content:space-between;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -149,7 +165,7 @@
 
           <div class="calc-summary" id="calcSummaryBox">
             <div class="sum-line"><span>Выкуп за 1 шт. (с комиссией):</span><b id="resBuyout">0.00 BYN</b></div>
-            <div class="sum-line"><span>Доставка за 1 шт. в Минск:</span><b id="resDelivery">по взвешиванию</b></div>
+            <div class="sum-line"><span>Доставка за 1 шт.:</span><b id="resDelivery">по взвешиванию</b></div>
             <div class="sum-total">
               <span class="sum-total-lbl">Итого (<span id="resQtyLabel">1</span> шт.):</span>
               <span class="sum-total-val" id="resTotal">0.00 BYN</span>
@@ -238,7 +254,7 @@
 
         <div class="wallet-card">
           <div class="wallet-top">
-            <span>КАРМАННЫЙ БАЙЕР • PAY</span>
+            <span id="walletBrandLabel">КАРМАННЫЙ БАЙЕР • PAY</span>
             <span>BYN</span>
           </div>
           <div class="wallet-debt-lbl">Остаток к доплате</div>
@@ -281,8 +297,8 @@
         </div>
 
         <div class="card">
-          <label class="field-label">Доставка по Беларуси (Европочта / Белпочта)</label>
-          <textarea id="delivAddress" rows="3" placeholder="ФИО получателя, телефон (+375...), город и № отделения Европочты"></textarea>
+          <label class="field-label">Доставка по стране (почта / СДЭК / курьер)</label>
+          <textarea id="delivAddress" rows="3" placeholder="ФИО получателя, телефон, город и № отделения / адрес доставки"></textarea>
           <button class="btn-primary" id="btnDeliv" onclick="sendDeliveryRequest()">
             <span>Отправить адрес для посылки</span>
             <span>→</span>
@@ -579,7 +595,7 @@
 
           <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); margin-bottom:14px; cursor:pointer;">
             <input type="checkbox" id="bcIncludeBtn" checked style="width:auto; margin:0;">
-            <span>Прикрепить кнопку «📱 Открыть Карманный байер»</span>
+            <span>Прикрепить кнопку «📱 Открыть приложение»</span>
           </label>
 
           <button class="btn-primary" id="btnRunBroadcast" onclick="runBroadcastFromApp()">
