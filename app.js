@@ -1,5 +1,5 @@
 // ВСТАВЬТЕ СЮДА ВАШУ ССЫЛКУ ВЕБ-ПРИЛОЖЕНИЯ GOOGLE APPS SCRIPT (которая заканчивается на /exec):
-const GAS_API_URL = 'ВСТАВЬТЕ_СЮДА_URL_С_КОНЦОМ_EXEC';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzGBBPWZ1JsWlCFHo2EJE9ojANoxGzwDJeYodAVfJt3aHdCOyE7qB5-JAuyjO40WlI_/exec';
 
 let appData = { rateCny: 0.48, rateUsd: 3.25, feePct: 0.1, minFee: 5, tariff: 5.5, unreadCount: 0 };
 let chatId = localStorage.getItem('kb_chatId') || '';
