@@ -985,16 +985,16 @@ function showAccessScreen(reason, res) {
     titleEl.innerText = 'Закрытый клуб «' + brand + '»';
     descEl.innerText = 'Для получения доступа перейдите в Telegram-бот и нажмите /start — ваша заявка будет передана байеру на одобрение.';
     if (botUser) {
-      btnTg.href = ['https:', '', 't.me', botUser.replace(/^@/, '')].join('/');
+      btnTg.href = 'https://t.me' + botUser.replace(/^@/, '');
       btnTg.style.display = 'flex';
     }
-   } else {
+  } else {
     iconEl.innerText = '📱';
     titleEl.innerText = 'Откройте в Telegram';
-    const detailStr = (res && res.denyDetail) ? ('\n\n[Код диагностики: ' + res.denyDetail + ']') : '';
+    const detailStr = (res && res.denyDetail) ? ('\n\n[' + res.denyDetail + ']') : '';
     descEl.innerText = 'Это приложение защищено криптографической проверкой Telegram и работает только внутри официального мессенджера Telegram.' + detailStr;
     if (botUser) {
-      btnTg.href = ['https:', '', 't.me', botUser.replace(/^@/, '')].join('/');
+      btnTg.href = 'https://t.me' + botUser.replace(/^@/, '');
       btnTg.style.display = 'flex';
     }
   }
