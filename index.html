@@ -1,887 +1,217 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Карманный байер</title>
-  <link rel="stylesheet" href="style.css?v=20261228">
-  <script>document.write('<script src="https://telegram.org' + '/js/telegram-web-app.js"><\/script>');</script>
-</head>
-<body>
-
-  <!-- ПОЛУПРОЗРАЧНЫЙ ЭКРАН ПЕРВИЧНОЙ ЗАГРУЗКИ (БЕГУЩИЙ ЧЕЛОВЕЧЕК С КОРОБКАМИ) -->
-  <div id="initialLoadingOverlay" style="position:fixed; inset:0; z-index:9999; background:rgba(246,247,249,0.78); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:24px; transition:opacity 0.28s ease;">
-    <div style="text-align:center; max-width:280px;">
-      <div id="initialLoaderAnimSlot" style="min-height:105px; display:flex; align-items:center; justify-content:center;"></div>
-      <div style="font-size:16px; font-weight:800; color:var(--text); margin-top:6px;">Загружаем курс и данные...</div>
-      <div style="font-size:12.5px; color:var(--text-sec); margin-top:4px; line-height:1.4;">Синхронизация с таблицей байера</div>
-    </div>
-  </div>
-
-  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand" onclick="cycleHeaderIcon(true)" title="Нажмите, чтобы сменить анимацию">
-        <div class="brand-anim-icon" id="brandAnimIcon"></div>
-        <div class="brand-text">
-          <div class="brand-title" id="headerBrandTitle">Карманный байер</div>
-          <div class="brand-sub" id="headerBrandSub">Китай → Минск</div>
-          <div class="brand-sub" id="headerClientBadge" style="display:none; color:var(--brand); font-weight:700; margin-top:1px;"></div>
-        </div>
-      </div>
-      <div class="header-controls">
-        <div class="rate-chip">
-          <span class="rate-dot"></span>
-          <span id="rateBadge">1¥ = ...</span>
-        </div>
-        <button type="button" class="theme-btn" id="profileToggleBtn" onclick="toggleProfileTab()" title="Мой профиль">
-          <span>👤</span>
-          <span class="profile-dot" id="profileWishDot" style="display:none;"></span>
-        </button>
-        <button type="button" class="theme-btn" id="themeToggleBtn" onclick="toggleThemeManual()" title="Сменить тему">☀️</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-
-    <!-- ЭКРАН ПОДКЛЮЧЕНИЯ БЭКЕНДА -->
-    <div id="setupScreen" style="display:none; padding: 28px 6px;">
-      <div class="card" style="text-align:center; padding: 28px 20px;">
-        <div style="font-size:40px; margin-bottom:10px;">🔗</div>
-        <div style="font-size:19px; font-weight:800; margin-bottom:8px;">Подключение таблицы байера</div>
-        <div style="font-size:13.5px; color:var(--text-sec); line-height:1.5; margin-bottom:20px;">
-          Откройте приложение через кнопку в вашем Telegram-боте или вставьте URL развертывания Google Apps Script (заканчивается на <b>/exec</b>):
-        </div>
-        <div style="text-align:left; border-top:1px solid var(--border); padding-top:16px;">
-          <label class="field-label">URL веб-приложения (/exec):</label>
-          <input type="url" id="setupApiUrlInput" placeholder="https://google.com">
-          <button type="button" class="btn-primary" onclick="saveManualApiUrl()">Подключить таблицу</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ЭКРАН ЗАКРЫТОГО ДОСТУПА -->
-    <div id="lockScreen" style="display:none; padding: 28px 6px;">
-      <div class="card" style="text-align:center; padding: 28px 20px;">
-        <div style="font-size:42px; margin-bottom:10px;" id="lockEmoji">🔐</div>
-        <div style="font-size:19px; font-weight:800; margin-bottom:8px;" id="lockTitle">Закрытый доступ</div>
-        <div style="font-size:13.5px; color:var(--text-sec); line-height:1.55;" id="lockDesc">
-          Доступ к приложению открыт только одобренным клиентам. Перейдите в чат с ботом и нажмите /start.
-        </div>
-        <button type="button" class="btn-brand" id="btnOpenBotFromLock" style="display:none; margin-top:18px;" onclick="openBotChat()">
-          <span>🤖 Открыть в Telegram-боте</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
-    <div id="mainContent">
-
-      <!-- ВКЛАДКА 1: КАЛЬКУЛЯТОР И ОФОРМЛЕНИЕ ЗАКАЗА -->
-      <section id="tab-calc" class="tab active">
-        <div class="section-head">
-          <div class="section-title">Новый заказ</div>
-          <button type="button" class="btn-secondary" onclick="copyCalcResult()">📋 Скопировать расчёт</button>
-        </div>
-
-        <div class="order-hero-card stagger-1">
-          <div class="hero-route-bar">
-            <div class="hero-node">🇨🇳 Китай</div>
-            <div class="hero-line"></div>
-            <div class="hero-node">📦 Склад КНР</div>
-            <div class="hero-line"></div>
-            <div class="hero-node">✈️ Доставка</div>
-          </div>
-          <div class="steps-strip">
-            <div class="step-chip"><b>1. Ссылка</b>Poizon, 1688, Taobao</div>
-            <div class="step-chip"><b>2. Корзина</b>Добавьте все позиции</div>
-            <div class="step-chip"><b>3. Проверка</b>Подтверждение цены</div>
-          </div>
-        </div>
-
-        <!-- БЛОК 1: КАРТОЧКА ТОВАРА -->
-        <div class="card stagger-2">
-          <div class="card-step-head">
-            <div class="step-num-badge">1</div>
-            <div class="card-step-title">Карточка товара</div>
-          </div>
-
-          <label class="field-label">Название товара</label>
-          <input type="text" id="itemTitleInput" placeholder="Например: Кроссовки Nike Dunk Low Retro">
-
-          <div class="field-label">
-            <span>Ссылка на товар (Poizon / 1688 / Taobao)</span>
-            <span id="detectedPlatformBadge"></span>
-          </div>
-          <input type="url" id="itemLinkInput" placeholder="Вставьте ссылку из приложения..." oninput="onLinkInput()">
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Размер / модификация</label>
-              <input type="text" id="itemSizeInput" placeholder="42 EU / Черный">
-            </div>
-            <div>
-              <label class="field-label">Количество (шт.)</label>
-              <input type="number" id="itemQtyInput" min="1" value="1" oninput="recalc()">
-            </div>
-          </div>
-
-          <label class="field-label">Комментарий к позиции (необязательно)</label>
-          <input type="text" id="itemCommentInput" style="margin-bottom:0;" placeholder="Если пусто — подставятся ваши параметры из профиля">
-        </div>
-
-        <!-- БЛОК 2: РАСЧЁТ СТОИМОСТИ -->
-        <div class="card stagger-3">
-          <div class="card-step-head" style="justify-content:space-between;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <div class="step-num-badge">2</div>
-              <div class="card-step-title">Расчёт стоимости в BYN</div>
-            </div>
-            <span class="help-link" onclick="openPoizonGuide()">Где цена в ¥?</span>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Цена за 1 шт. (¥)</label>
-              <input type="number" id="cnyInput" placeholder="399" oninput="recalc()">
-            </div>
-            <div>
-              <label class="field-label">Вес 1 шт. (кг)</label>
-              <input type="number" step="0.1" id="weightInput" placeholder="1.1" oninput="recalc()">
-            </div>
-          </div>
-
-          <div class="presets">
-            <button type="button" class="preset-pill" onclick="setQuickWeight(0.3)">👕 Футболка ~0.3 кг</button>
-            <button type="button" class="preset-pill" onclick="setQuickWeight(0.7)">🧥 Худи ~0.7 кг</button>
-            <button type="button" class="preset-pill" onclick="setQuickWeight(1.1)">👟 Кроссовки ~1.1 кг</button>
-            <button type="button" class="preset-pill" onclick="setQuickWeight(1.6)">🧥 Пуховик ~1.6 кг</button>
-            <button type="button" class="preset-pill" onclick="setQuickWeight(2.5)">🎒 Рюкзак / сет ~2.5 кг</button>
-          </div>
-
-          <div class="calc-summary" id="calcSummaryBox">
-            <div class="sum-line"><span>Выкуп за 1 шт. (с комиссией):</span><b id="resBuyout">0.00 BYN</b></div>
-            <div class="sum-line"><span>Доставка за 1 шт.:</span><b id="resDelivery">по взвешиванию</b></div>
-            <div class="sum-total">
-              <span class="sum-total-lbl">Итого (<span id="resQtyLabel">1</span> шт.):</span>
-              <span class="sum-total-val" id="resTotal">0.00 BYN</span>
-            </div>
-            <div id="resTotalNote" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:11.5px; line-height:1.4; color:var(--text-sec);"></div>
-          </div>
-
-          <div style="display:flex; gap:8px; margin-top:12px;">
-            <button type="button" class="btn-secondary" style="padding:14px 12px; border-radius:var(--radius-md); flex-shrink:0;" onclick="addCurrentToWishlist()" title="Сохранить в вишлист">
-              <span>🤍 В вишлист</span>
-            </button>
-            <button type="button" class="btn-brand" style="flex:1;" onclick="addToCart()">
-              <span>＋ В корзину</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- КОРЗИНА -->
-        <div class="card" id="cartCard" style="display:none; border-color: var(--brand);">
-          <div class="field-label" style="margin-bottom:10px;">
-            <span style="color:var(--text); font-size:14px; font-weight:800;">🛒 Корзина заказа (<span id="cartCount">0</span>)</span>
-            <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px; color:var(--danger);" onclick="clearCart()">Очистить</button>
-          </div>
-          <div id="cartItemsContainer"></div>
-          <div class="calc-summary has-value" style="margin-top:10px;">
-            <div class="sum-line"><span>Общая сумма в юанях:</span><b id="cartTotalCny">0 ¥</b></div>
-            <div class="sum-total">
-              <span class="sum-total-lbl">Ориентировочно итого:</span>
-              <span class="sum-total-val" style="font-size:21px;" id="cartTotalByn">0.00 BYN</span>
-            </div>
-            <div id="cartTotalNote" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:11.5px; line-height:1.4; color:var(--text-sec);"></div>
-          </div>
-          <button type="button" class="btn-primary" id="btnSendCart" style="margin-top:12px;" onclick="sendCartToBuyer()">
-            <span>Отправить заказ байеру</span>
-            <span>→</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- ВКЛАДКА 2: МОИ ПОСЫЛКИ -->
-      <section id="tab-orders" class="tab">
-        <div class="section-head">
-          <div class="section-title">Мои поставки</div>
-          <button type="button" class="btn-secondary" id="btnRefreshOrders" onclick="manualRefresh(this)">↻ Обновить</button>
-        </div>
-
-        <div style="font-size:12px; color:var(--text-sec); margin: -4px 2px 12px;" id="ordersHint">
-          Выберите поставку (партию), чтобы посмотреть список товаров и статусы
-        </div>
-
-        <div id="batchesContainer"></div>
-      </section>
-
-      <!-- ВЛОЖЕННАЯ ВКЛАДКА КЛИЕНТА: ПОСЫЛКИ ВЫБРАННОЙ ПОСТАВКИ -->
-      <section id="tab-batch-orders" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="backToBatchesList()">← Все поставки</button>
-          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
-        </div>
-        <div class="section-title" style="margin: 0 2px 4px;" id="batchDetailTitle">Партия</div>
-        <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;" id="batchDetailSub">
-          Нажмите на кнопку посылки, чтобы открыть детализацию чека
-        </div>
-
-        <div id="batchOrdersContainer"></div>
-      </section>
-
-      <!-- ВКЛАДКА 3: СОБЫТИЯ -->
-      <section id="tab-notifs" class="tab">
-        <div class="section-head">
-          <div class="section-title">События</div>
-          <button type="button" class="btn-secondary" id="btnClearAllNotifs" style="display:none; color:var(--danger);" onclick="clearAllNotifications()">🗑 Очистить все</button>
-        </div>
-        <div id="notifsContainer"></div>
-      </section>
-
-      <!-- ВКЛАДКА 4: ОПЛАТА И ДОСТАВКА -->
-      <section id="tab-finance" class="tab">
-        <div class="section-head">
-          <div class="section-title">Счёт и доставка</div>
-          <div class="section-sub">Активные заказы</div>
-        </div>
-
-        <div class="wallet-card">
-          <div class="wallet-top">
-            <span id="walletBrandLabel">КАРМАННЫЙ БАЙЕР • PAY</span>
-            <span>BYN</span>
-          </div>
-          <div class="wallet-debt-lbl">Остаток к доплате</div>
-          <div class="wallet-debt-val" id="finDebt">0.00 BYN</div>
-          <div class="wallet-grid">
-            <div>
-              <div class="wallet-stat-lbl">Сумма заказов</div>
-              <div class="wallet-stat-val" id="finTotal">0.00 BYN</div>
-            </div>
-            <div>
-              <div class="wallet-stat-lbl">Внесено предоплаты</div>
-              <div class="wallet-stat-val" id="finPaid" style="color:#00d2a8;">0.00 BYN</div>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" class="hub-tile" id="clientApprovalsTile" style="width:100%; margin-bottom:12px;" onclick="openClientApprovalsTab()">
-          <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              <div class="hub-icon" style="margin-bottom:0;">📝</div>
-              <div>
-                <div class="hub-title">Заказы на одобрение →</div>
-                <div class="hub-desc" id="clientApprovalsDesc">Согласование фактической цены выкупа</div>
-              </div>
-            </div>
-            <span class="pill pill-wait" id="clientApprovalsBadge">0</span>
-          </div>
-        </button>
-
-        <div class="card" id="reqCardBox">
-          <div class="field-label">
-            <span>Реквизиты и самовывоз</span>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyCardOrPhone()">💳 Карта / Тел.</button>
-              <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyRequisites()">📋 Всё</button>
-            </div>
-          </div>
-          <div style="font-size:13px; color:var(--text); line-height:1.55; white-space:pre-line;" id="finReq">Загрузка реквизитов...</div>
-        </div>
-
-        <div class="card">
-          <div class="field-label">
-            <span>Быстрая заявка на отправку (почта / СДЭК)</span>
-            <span class="help-link" id="btnUseSavedAddr" style="display:none;" onclick="fillSavedDeliveryAddress()">Подставить из профиля</span>
-          </div>
-          <textarea id="delivAddress" rows="3" placeholder="ФИО получателя, телефон, город и № отделения / адрес доставки"></textarea>
-          <button type="button" class="btn-primary" id="btnDeliv" onclick="sendDeliveryRequest()">
-            <span>Отправить адрес для посылки</span>
-            <span>→</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- ВЛОЖЕННАЯ ВКЛАДКА КЛИЕНТА: ЗАКАЗЫ НА ОДОБРЕНИЕ -->
-      <section id="tab-client-approvals" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="backToFinanceTab()">← К оплате</button>
-          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
-        </div>
-        <div class="section-title" style="margin: 0 2px 4px;">Заказы на одобрение</div>
-        <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;">
-          Подтвердите фактическую цену в юанях после проверки байером
-        </div>
-        <div id="clientRequestsList"></div>
-      </section>
-
-      <!-- ВКЛАДКА ПРОФИЛЯ -->
-      <section id="tab-profile" class="tab">
-        <div class="section-head">
-          <div class="section-title">Мой профиль</div>
-          <button type="button" class="btn-secondary" onclick="closeProfileTab()">← Назад</button>
-        </div>
-
-        <div class="profile-hero-card" id="profileHeroCard">
-          <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:14px;">
-            <div class="profile-avatar-wrap" onclick="triggerAvatarUpload()" title="Нажмите, чтобы изменить фото">
-              <div class="profile-avatar" id="profAvatar">👤</div>
-              <div class="avatar-cam-badge">📷</div>
-            </div>
-            <input type="file" id="profAvatarFileInput" accept="image/*" style="display:none;" onchange="handleAvatarFileSelect(event)">
-            <div style="min-width:0; flex:1;">
-              <div style="font-size:16px; font-weight:800; line-height:1.25; word-break:break-word;" id="profFullName">Клиент</div>
-              <div style="font-size:12px; color:var(--text-sec); margin-top:2px; word-break:break-all;" id="profLoginId">@username • ID: —</div>
-              <div style="margin-top:6px;">
-                <span class="pill pill-minsk" id="profTierBadge">🥉 Старт</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; font-size:12px;">
-            <span style="color:var(--text-sec);">Выкуплено за всё время:</span>
-            <b id="profIssuedTotal">0.00 BYN</b>
-          </div>
-          <div class="loyalty-track">
-            <div class="loyalty-fill" id="profLoyaltyFill" style="width:10%;"></div>
-          </div>
-          <div style="font-size:11px; color:var(--text-sec);" id="profLoyaltyHint">До уровня «🥈 Постоянный» (500 BYN) осталось 500 BYN</div>
-        </div>
-
-        <div class="admin-hub-grid" style="margin-bottom:12px;">
-          <button type="button" class="hub-tile" onclick="openProfileSubTab('wishlist')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
-              <div class="hub-icon">🤍</div>
-              <span class="pill pill-status" id="wishlistCountBadge">0</span>
-            </div>
-            <div>
-              <div class="hub-title">Мой вишлист →</div>
-              <div class="hub-desc">Сохранённые товары и пересчёт курса</div>
-            </div>
-          </button>
-
-          <button type="button" class="hub-tile" onclick="openProfileSubTab('archive')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
-              <div class="hub-icon">✅</div>
-              <span class="pill pill-paid" id="archOrdersCountBadge">0</span>
-            </div>
-            <div>
-              <div class="hub-title">Выданные заказы →</div>
-              <div class="hub-desc">Поставки и история посылок</div>
-            </div>
-          </button>
-        </div>
-
-        <div class="card addr-card" id="profileAddressCard">
-          <div class="field-label" style="margin-bottom:10px;">
-            <span style="color:var(--text); font-size:14px; font-weight:800;">🚚 Адрес доставки по умолчанию</span>
-            <span class="addr-status-pill empty" id="addrSaveStatusPill">Не заполнен</span>
-          </div>
-
-          <label class="field-label">ФИО получателя</label>
-          <input type="text" id="profAddrFio" placeholder="Иванов Иван Иванович" oninput="onAddressFieldInput()">
-
-          <label class="field-label">Номер телефона</label>
-          <input type="tel" id="profAddrPhone" placeholder="+375 (29) 123-45-67" oninput="onAddressFieldInput()">
-
-          <label class="field-label">Город / населённый пункт</label>
-          <input type="text" id="profAddrCity" placeholder="г. Минск" oninput="onAddressFieldInput()">
-
-          <label class="field-label">Служба доставки и № отделения / адрес</label>
-          <input type="text" id="profAddrBranch" style="margin-bottom:12px;" placeholder="Европочта №124 или СДЭК ул. Немига 5" oninput="onAddressFieldInput()">
-
-          <button type="button" class="btn-primary" id="btnSaveAddressOnly" onclick="saveDeliveryAddressOnly()">Сохранить адрес доставки</button>
-        </div>
-
-        <div class="card">
-          <div class="field-label" style="margin-bottom:10px;">
-            <span style="color:var(--text); font-size:14px; font-weight:800;">📏 Мои параметры и сетки размеров</span>
-          </div>
-
-          <div class="grid-3">
-            <div>
-              <label class="field-label">Стопа (см)</label>
-              <input type="text" inputmode="decimal" id="profFootInput" placeholder="26,5" oninput="renderLiveSizeTables()">
-            </div>
-            <div>
-              <label class="field-label">Рост (см)</label>
-              <input type="number" id="profHeightInput" placeholder="178" oninput="renderLiveSizeTables()">
-            </div>
-            <div>
-              <label class="field-label">Вес (кг)</label>
-              <input type="number" id="profWeightInput" placeholder="74" oninput="renderLiveSizeTables()">
-            </div>
-          </div>
-
-          <div style="font-size:12px; font-weight:700; color:var(--text); margin: 4px 0 4px;">👟 Размерная сетка обуви (Poizon / Nike / Adidas)</div>
-          <div style="font-size:11.5px; color:var(--text-sec); margin-bottom:6px;" id="shoeMatchHint">
-            Укажите длину стопы в см — таблица подсветит ваш размер обуви:
-          </div>
-          <div class="size-table-wrap" style="margin-bottom:14px;">
-            <table class="size-table">
-              <thead>
-                <tr>
-                  <th>Стопа (см)</th>
-                  <th>EU (Poizon)</th>
-                  <th>US (Men)</th>
-                  <th>UK</th>
-                </tr>
-              </thead>
-              <tbody id="shoeSizeTableBody"></tbody>
-            </table>
-          </div>
-
-          <div style="font-size:12px; font-weight:700; color:var(--text); margin: 4px 0 4px;">👕 Размерная сетка одежды (по росту и весу)</div>
-          <div style="font-size:11.5px; color:var(--text-sec); margin-bottom:6px;" id="clothMatchHint">
-            Укажите рост и вес — система рассчитает и подсветит размер одежды:
-          </div>
-          <div class="size-table-wrap" style="margin-bottom:12px;">
-            <table class="size-table">
-              <thead>
-                <tr>
-                  <th>Размер</th>
-                  <th>Рост (см)</th>
-                  <th>Вес (кг)</th>
-                  <th>RU</th>
-                </tr>
-              </thead>
-              <tbody id="clothSizeTableBody"></tbody>
-            </table>
-          </div>
-
-          <button type="button" class="btn-primary" id="btnSaveSizesOnly" onclick="saveSizesOnly()">Сохранить мои параметры</button>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:12px;">
-          <button type="button" class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="openReviewModal()">
-            <span>⭐ Оставить отзыв</span>
-          </button>
-          <button type="button" class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="shareBotWithFriend()">
-            <span>📤 Поделиться</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ СТРАНИЦА: МОЙ ВИШЛИСТ -->
-      <section id="tab-wishlist" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
-          <div class="section-sub">Пересчёт по курсу дня</div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">🤍 Мой вишлист (<span id="wishlistPageCount">0</span>)</div>
-        <div id="wishlistContainer"></div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ СТРАНИЦА: СПИСОК ВЫДАННЫХ ПОСТАВОК (ПАРТИЙ) -->
-      <section id="tab-archive" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
-          <div class="section-sub">Позиций: <b id="archPageCount">0</b></div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 4px;">✅ Выданные поставки</div>
-        <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;">
-          Нажмите на поставку, чтобы открыть список выданных товаров
-        </div>
-        <div id="archOrdersContainer"></div>
-      </section>
-
-      <!-- ОТДЕЛЬНОЕ ОКНО: СПИСОК ВЫДАННЫХ ЗАКАЗОВ ВНУТРИ ВЫБРАННОЙ ПОСТАВКИ -->
-      <section id="tab-archive-batch" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="backToArchiveBatchesList()">← К выданным поставкам</button>
-          <div class="section-sub">Архив</div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 4px;" id="archBatchDetailTitle">Поставка</div>
-        <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;" id="archBatchDetailSub">
-          Детализация выкупа, доставки и ссылки на товары
-        </div>
-        <div id="archBatchItemsContainer"></div>
-      </section>
-
-      <!-- ВКЛАДКА 5: ГЛАВНЫЙ ЭКРАН АДМИНКИ -->
-      <section id="tab-admin" class="tab">
-        <div class="section-head">
-          <div class="section-title">Управление</div>
-          <div class="section-sub" id="admRoleLabel">Панель владельца</div>
-        </div>
-
-        <div class="card">
-          <div class="field-label">Сводка показателей</div>
-          <div class="det-line"><span>Позиций в работе:</span><b id="admActive">0</b></div>
-          <div class="det-line"><span>Общий долг клиентов:</span><b id="admDebt" style="color:var(--danger);">0.00 BYN</b></div>
-          <div id="admOwnerProfitWrap">
-            <div class="det-line"><span>Прибыль за текущий месяц:</span><b id="admMonthProfit">0.00 BYN</b></div>
-            <div class="sum-total">
-              <span class="sum-total-lbl">Прибыль по всем партиям:</span>
-              <span class="sum-total-val" style="font-size:20px; color:var(--brand);" id="admTotalProfit">0.00 BYN</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="admin-hub-grid">
-          <button type="button" class="hub-tile" onclick="openAdminSubTab('adm-requests')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
-              <div class="hub-icon">📥</div>
-              <span class="pill pill-wait" id="hubReqBadge">0</span>
-            </div>
-            <div>
-              <div class="hub-title">Заявки →</div>
-              <div class="hub-desc">Обработка корзины и факт. цена</div>
-            </div>
-          </button>
-
-          <button type="button" class="hub-tile" onclick="openAdminSubTab('adm-clients')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
-              <div class="hub-icon">👥</div>
-              <div style="display:flex; gap:4px; align-items:center;">
-                <span class="pill pill-debt" id="hubPendingCliBadge" style="display:none;">0</span>
-                <span class="pill pill-status" id="hubCliBadge">0</span>
-              </div>
-            </div>
-            <div>
-              <div class="hub-title">Клиенты →</div>
-              <div class="hub-desc">Одобрение заявок, доступ и чат</div>
-            </div>
-          </button>
-
-          <button type="button" class="hub-tile" onclick="openAdminSubTab('adm-debtors')">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
-              <div class="hub-icon" style="background:var(--danger-soft); color:var(--danger);">💳</div>
-              <span class="pill pill-debt" id="hubDebtBadge">0</span>
-            </div>
-            <div>
-              <div class="hub-title">Должники →</div>
-              <div class="hub-desc">Остатки к доплате по клиентам</div>
-            </div>
-          </button>
-
-          <button type="button" class="hub-tile" id="tileAdmSettings" onclick="openAdminSubTab('adm-settings')">
-            <div class="hub-icon">⚙️</div>
-            <div>
-              <div class="hub-title">Курсы и доступ →</div>
-              <div class="hub-desc">Курсы ¥/\$, комиссия и реквизиты</div>
-            </div>
-          </button>
-
-          <button type="button" class="hub-tile" id="tileAdmReports" onclick="openAdminSubTab('reports')">
-            <div class="hub-icon">📊</div>
-            <div>
-              <div class="hub-title">Отчёты →</div>
-              <div class="hub-desc">Касса, площадки, воронка и P&L</div>
-            </div>
-          </button>
-
-          <button type="button" class="hub-tile" onclick="openAdminSubTab('broadcast')">
-            <div class="hub-icon">📢</div>
-            <div>
-              <div class="hub-title">Рассылка →</div>
-              <div class="hub-desc">Уведомления и акции клиентам</div>
-            </div>
-          </button>
-        </div>
-
-        <div class="card" id="admMarginCard">
-          <div class="field-label">📈 Симулятор чистой прибыли (маржи)</div>
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Цена в КНР (¥)</label>
-              <input type="number" id="simCny" placeholder="399" oninput="recalcMargin()">
-            </div>
-            <div>
-              <label class="field-label">Вес (кг)</label>
-              <input type="number" step="0.1" id="simWeight" placeholder="1.1" oninput="recalcMargin()">
-            </div>
-          </div>
-          <div class="calc-summary">
-            <div class="sum-line"><span>Выручка от клиента:</span><b id="simRev">0.00 BYN</b></div>
-            <div class="sum-line"><span>Ваша себестоимость (с карго и страх.):</span><b id="simCost">0.00 BYN</b></div>
-            <div class="sum-total">
-              <span class="sum-total-lbl">Чистая прибыль байера:</span>
-              <span class="sum-total-val" style="font-size:19px; color:var(--brand);" id="simProfit">0.00 BYN</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ПОСТУПИВШИЕ ЗАЯВКИ -->
-      <section id="tab-adm-requests" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Поступившие заявки (<span id="admRequestsCount">0</span>)</div>
-        <div id="admRequestsList"></div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ -->
-      <section id="tab-adm-clients" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <div class="section-sub">Показано: <b id="admClientsCount">0</b></div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Клиенты и менеджеры</div>
-
-        <div class="card">
-          <div class="filter-pills" id="cliFilterBar" style="flex-wrap:wrap;">
-            <button type="button" class="filter-pill active" onclick="setClientRoleFilter('ALL', this)">Все</button>
-            <button type="button" class="filter-pill" id="btnFilterPending" onclick="setClientRoleFilter('PENDING', this)">⏳ На одобрении <span id="pendingClientsPillBadge" style="display:none; background:var(--danger); color:#fff; padding:1px 5px; border-radius:99px; font-size:10px; margin-left:3px;">0</span></button>
-            <button type="button" class="filter-pill" id="btnFilterManagers" onclick="setClientRoleFilter('MANAGERS', this)">👑 Менеджеры</button>
-            <button type="button" class="filter-pill" id="btnFilterBlocked" onclick="setClientRoleFilter('BLOCKED', this)">⛔ Блок</button>
-          </div>
-          <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
-          <div id="admClientsList"></div>
-        </div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КАРТОЧКА-ДОСЬЕ КЛИЕНТА -->
-      <section id="tab-adm-client-detail" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="backToAdminClientsList()">← К списку клиентов</button>
-          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
-        </div>
-        <div id="admClientDetailBody"></div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ДОЛЖНИКИ -->
-      <section id="tab-adm-debtors" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <div class="section-sub">Всего долг: <b style="color:var(--danger);" id="admDebtSubTotal">0.00 BYN</b></div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Текущие должники</div>
-
-        <div class="card">
-          <div id="admDebtorsList" style="font-size:13.5px; line-height:1.7; color:var(--text);">Должников нет</div>
-        </div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: НАСТРОЙКИ -->
-      <section id="tab-adm-settings" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <div class="section-sub">Синхронизация с таблицей</div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Курсы и доступ</div>
-
-        <div class="card">
-          <label class="field-label">Режим работы бота</label>
-          <select id="setBotMode">
-            <option value="Работает">🟢 Работает (для одобренных клиентов)</option>
-            <option value="Заблокирован для всех">⛔ Заблокирован для всех (тех. перерыв)</option>
-          </select>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Себест. CNY</label>
-              <input type="number" step="0.001" id="setCnyCost">
-            </div>
-            <div>
-              <label class="field-label">Клиент CNY</label>
-              <input type="number" step="0.001" id="setCnyClient">
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Курс USD → BYN</label>
-              <input type="number" step="0.001" id="setUsd">
-            </div>
-            <div>
-              <label class="field-label">Доставка (\$/кг)</label>
-              <input type="number" step="0.1" id="setTariff">
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label">Комиссия (%)</label>
-              <input type="number" step="1" id="setFeePct">
-            </div>
-            <div>
-              <label class="field-label">Мин. комиссия (BYN)</label>
-              <input type="number" step="0.5" id="setMinFee">
-            </div>
-          </div>
-
-          <label class="field-label">Страховка карго (%)</label>
-          <input type="number" step="0.5" id="setInsPct">
-
-          <label class="field-label">Реквизиты и условия получения</label>
-          <textarea id="setRequisites" rows="4"></textarea>
-
-          <button type="button" class="btn-primary" id="btnSaveSet" onclick="saveSettings()">Сохранить изменения в таблицу</button>
-        </div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ОТЧЁТЫ -->
-      <section id="tab-reports" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <div class="section-sub" id="repUpdatedAt">Аналитика</div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Аналитика и отчёты</div>
-
-        <button type="button" class="btn-brand" style="margin-bottom:12px;" onclick="sendAnalyticsToTgFromApp(this)">
-          <span>✈️ Прислать сводку отчётов в Telegram</span>
-        </button>
-
-        <div class="card">
-          <div class="field-label">💰 1. Оборотный капитал и риски</div>
-          <div class="det-line"><span>Заморожено в товаре (кассовый разрыв):</span><b id="repFrozenCash">0.00 BYN</b></div>
-          <div class="det-line"><span>Общий долг клиентов по активным:</span><b id="repDebtCash" style="color:var(--danger);">0.00 BYN</b></div>
-          <div class="det-line"><span>Зависших посылок (>20 дн. в пути):</span><b id="repStuckCount">0 шт.</b></div>
-          <div id="repStuckList"></div>
-        </div>
-
-        <div class="card">
-          <div class="field-label">
-            <span>🎯 2. Воронка заявок Mini App</span>
-            <b style="color:var(--brand);" id="repFunnelConv">0%</b>
-          </div>
-          <div id="repFunnelBox"></div>
-        </div>
-
-        <div class="card">
-          <div class="field-label">🛍 3. Прибыль по площадкам</div>
-          <div id="repPlatformsBox"></div>
-        </div>
-
-        <div class="card">
-          <div class="field-label">
-            <span>📅 4. P&L по месяцам (<span id="repYearTitle">2026</span>)</span>
-            <b style="color:var(--brand);" id="repYearNet">0.00 BYN</b>
-          </div>
-          <div id="repPnlBox"></div>
-        </div>
-
-        <div class="card">
-          <div class="field-label">👑 5. Рейтинг ТОП VIP-клиентов</div>
-          <div id="repVipBox"></div>
-        </div>
-      </section>
-
-      <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: РАССЫЛКА -->
-      <section id="tab-broadcast" class="tab">
-        <div class="section-head">
-          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <div class="section-sub">Получателей: <b id="bcRecipientsCount">0 чел.</b></div>
-        </div>
-        <div class="section-title" style="margin: 0 2px 12px;">Массовая рассылка</div>
-
-        <div class="card">
-          <label class="field-label">1. Выберите аудиторию</label>
-          <select id="bcAudienceSelect" onchange="updateBroadcastAudienceCount()">
-            <option value="ALL">👥 Все активные клиенты</option>
-            <option value="DEBTORS">💳 Только клиенты с остатком к доплате</option>
-          </select>
-
-          <label class="field-label">Быстрые шаблоны (нажмите, чтобы подставить):</label>
-          <div class="presets">
-            <button type="button" class="preset-pill" onclick="applyBroadcastTemplate('RATE')">📉 Снижение курса ¥</button>
-            <button type="button" class="preset-pill" onclick="applyBroadcastTemplate('BATCH')">📦 Сбор новой партии</button>
-            <button type="button" class="preset-pill" onclick="applyBroadcastTemplate('DEBT')">💳 Напоминание об оплате</button>
-          </div>
-
-          <label class="field-label">2. Текст сообщения (теги: {имя}, {долг})</label>
-          <textarea id="bcMessageInput" rows="6" placeholder="Привет, {имя}! Снизили курс юаня и открыли сбор новой партии из Китая 🇨🇳✨"></textarea>
-
-          <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); margin-bottom:14px; cursor:pointer;">
-            <input type="checkbox" id="bcIncludeBtn" checked style="width:auto; margin:0;">
-            <span>Прикрепить кнопку «📱 Открыть приложение»</span>
-          </label>
-
-          <button type="button" class="btn-primary" id="btnRunBroadcast" onclick="runBroadcastFromApp()">
-            <span>📢 Запустить рассылку</span>
-            <span>→</span>
-          </button>
-        </div>
-      </section>
-
-    </div>
-  </main>
-
-  <!-- ГАЙД: КАК НАЙТИ ЦЕНУ НА POIZON / 1688 -->
-  <div class="modal-backdrop" id="guideModal" onclick="if(event.target===this)closePoizonGuide()">
-    <div class="modal-sheet">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="font-size:17px; font-weight:800;">Как узнать точную цену в ¥</div>
-        <button type="button" class="theme-btn" onclick="closePoizonGuide()">✕</button>
-      </div>
-      <div style="font-size:13px; line-height:1.55; color:var(--text-sec);">
-        <p style="margin-top:0;"><b style="color:var(--text);">1. Poizon (Dewu):</b><br>
-        Откройте карточку товара → нажмите большую бирюзовую кнопку внизу → выберите свой размер. Вводите цену над <b>обычной бирюзовой кнопкой</b> (без значка молнии ≈ — кнопка с молнией означает ускоренную доставку из-за рубежа с пошлиной).</p>
-        <p><b style="color:var(--text);">2. 1688 / Taobao / Pinduoduo:</b><br>
-        Нажмите кнопку выбора цвета/модификации, чтобы увидеть финальную цену именно за нужный вариант (часто на обложке указана минимальная цена за аксессуар или мелкий опт).</p>
-      </div>
-      <button type="button" class="btn-primary" style="margin-top:8px;" onclick="closePoizonGuide()">Понятно</button>
-    </div>
-  </div>
-
-  <!-- МОДАЛЬНОЕ ОКНО: ОСТАВИТЬ ОТЗЫВ -->
-  <div class="modal-backdrop" id="reviewModal" onclick="if(event.target===this)closeReviewModal()">
-    <div class="modal-sheet">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="font-size:17px; font-weight:800;">⭐ Оставить отзыв</div>
-        <button type="button" class="theme-btn" onclick="closeReviewModal()">✕</button>
-      </div>
-      <div style="text-align:center; margin-bottom:10px;" id="reviewStarsBar">
-        <button type="button" class="star-btn" onclick="setReviewStars(1)">⭐</button>
-        <button type="button" class="star-btn" onclick="setReviewStars(2)">⭐</button>
-        <button type="button" class="star-btn" onclick="setReviewStars(3)">⭐</button>
-        <button type="button" class="star-btn" onclick="setReviewStars(4)">⭐</button>
-        <button type="button" class="star-btn" onclick="setReviewStars(5)">⭐</button>
-      </div>
-      <textarea id="reviewTextInput" rows="3" placeholder="Напишите пару слов о скорости доставки, упаковке и работе байера..."></textarea>
-      <button type="button" class="btn-brand" id="btnSendReview" onclick="submitReviewFromModal()">
-        <span>Отправить отзыв</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ПЛАВАЮЮЩАЯ НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
-  <nav class="dock-wrap" id="bottomNav">
-    <div class="dock">
-      <div class="dock-item active" onclick="switchTab('calc', this)">
-        <div class="dock-icon">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        </div>
-        <span>Заказать</span>
-      </div>
-
-      <div class="dock-item" id="navOrders" onclick="switchTab('orders', this)">
-        <div class="dock-icon">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-        </div>
-        <span>Посылки</span>
-      </div>
-
-      <div class="dock-item" onclick="openNotificationsTab(this)">
-        <div class="dock-icon">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        </div>
-        <span>События</span>
-        <span class="dock-badge" id="notifBadge" style="display:none;">0</span>
-      </div>
-
-      <div class="dock-item" id="navFinance" onclick="switchTab('finance', this)">
-        <div class="dock-icon">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-        </div>
-        <span>Оплата</span>
-        <span class="dock-badge" id="finApprovalsBadge" style="display:none; background:var(--warn);">0</span>
-      </div>
-
-      <div class="dock-item" id="navAdmin" style="display:none;" onclick="switchTab('admin', this)">
-        <div class="dock-icon">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </div>
-        <span>Админ</span>
-      </div>
-    </div>
-  </nav>
-
-  <script src="app.js?v=20261228"></script>
-  <script src="profile.js?v=20261228"></script>
-  <script src="admin.js?v=20261228"></script>
-</body>
-</html>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-alt: #f0f2f5;
+  --text: #11141a;
+  --text-sec: #68707e;
+  --border: #e4e7ec;
+
+  --brand: #00a878;
+  --brand-hover: #008f65;
+  --brand-soft: rgba(0, 168, 120, 0.11);
+
+  --danger: #e53935;
+  --danger-soft: rgba(229, 57, 53, 0.10);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.10);
+
+  --shadow-card: 0 2px 10px rgba(17, 20, 26, 0.04);
+  --shadow-dock: 0 10px 28px rgba(17, 20, 26, 0.12);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+}
+
+body.dark {
+  --bg: #0f1115;
+  --surface: #181b21;
+  --surface-alt: #22262f;
+  --text: #f3f5f8;
+  --text-sec: #949ba8;
+  --border: #2a2f3a;
+
+  --brand: #00c48c;
+  --brand-hover: #00a878;
+  --brand-soft: rgba(0, 196, 140, 0.14);
+
+  --danger: #ff5c5c;
+  --danger-soft: rgba(255, 92, 92, 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.14);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.14);
+
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.25);
+  --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 0 0 96px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.22s ease, color 0.22s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ВЕРХНЯЯ ПАНЕЛЬ (ДВУХУРОВНЕВАЯ: НАЗВАНИЕ + КУРС/КНОПКИ СВЕРХУ, ПРИВЕТСТВИЕ ОТДЕЛЬНОЙ СТРОКОЙ СНИЗУ) */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 12px;
+}
+
+.header-inner {
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.brand-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.brand-anim-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.brand-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  line-height: 1.15;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-sub {
+  font-size: 11px;
+  color: var(--text-sec);
+  margin-top: 2px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.rate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  box-shadow: var(--shadow-card);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rate-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  flex-shrink: 0;
+  animation: pulseDot 2s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.theme-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13.5px;
+  box-shadow: var(--shadow-card);
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.theme-btn.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.profile-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 2px solid var(--surface);
+}
+
+/* ОТДЕЛЬНАЯ СТРОКА ПРИВЕТСТВИЯ ПОД НАПРАВЛЕНИЕМ, КУРСОМ И КНОПКАМИ */
+.header-greeting-bar {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  border: 1px solid rgba(0, 168, 120, 0.22);
+  color:
