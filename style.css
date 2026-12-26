@@ -62,7 +62,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ВЕРХНЯЯ ПАНЕЛЬ (ДВУХУРОВНЕВАЯ: НАЗВАНИЕ + КУРС/КНОПКИ СВЕРХУ, ПРИВЕТСТВИЕ ОТДЕЛЬНОЙ СТРОКОЙ СНИЗУ) */
+/* ВЕРХНЯЯ ПАНЕЛЬ */
 .app-header {
   position: sticky;
   top: 0;
@@ -207,19 +207,32 @@ body {
   border: 2px solid var(--surface);
 }
 
-/* ОТДЕЛЬНАЯ СТРОКА ПРИВЕТСТВИЯ ПОД НАПРАВЛЕНИЕМ, КУРСОМ И КНОПКАМИ */
+/* СТРОГИЙ ТЕКСТ ПРИВЕТСТВИЯ И СТАТУС КЛИЕНТА БЕЗ РАМКИ */
 .header-greeting-bar {
-  margin-top: 8px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--brand-soft);
-  border: 1px solid rgba(0, 168, 120, 0.22);
-  color: var(--brand);
-  font-size: 12px;
-  font-weight: 700;
+  margin-top: 7px;
+  padding: 2px 2px 0 2px;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.35;
   width: 100%;
-  word-break: break-word;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.header-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 /* АДАПТАЦИЯ ДЛЯ СВЕРХУЗКИХ ЭКРАНОВ (320-365px) */
