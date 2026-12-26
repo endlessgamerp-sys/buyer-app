@@ -591,10 +591,6 @@ function renderWishlistPage(list) {
   }).join('');
 }
 
-/* =====================================================================
-   ВЫДАННЫЕ ПОСТАВКИ И ДЕТАЛИЗАЦИЯ ЗАКАЗОВ ВНУТРИ ПАРТИИ (ЕДИНЫЙ СТИЛЬ)
-   ===================================================================== */
-
 function escapeHtmlSafe(str) {
   return String(str == null ? '' : str)
     .replace(/&/g, '&amp;')
@@ -758,10 +754,6 @@ function backToArchiveBatchesList() {
   switchTab('archive', null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
-/* =====================================================================
-   АВАТАР ПРОФИЛЯ, ОТЗЫВ И ПОДЕЛИТЬСЯ С ДРУГОМ
-   ===================================================================== */
 
 function triggerAvatarUpload() {
   haptic('light');
