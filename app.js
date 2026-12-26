@@ -363,6 +363,13 @@ function applyBrandIdentity(res) {
   if (wLabel) wLabel.innerText = bTitle.toUpperCase() + ' • PAY';
 }
 
+function getClientTierBadgeText(issuedTotal) {
+  const sum = Number(issuedTotal) || 0;
+  if (sum >= 1500) return '👑 VIP-клиент';
+  if (sum >= 500) return '🥈 Постоянный';
+  return '🥉 Старт';
+}
+
 function syncData(isBackgroundSync) {
   return callGasJsonp({ action: 'getData' })
     .then(function(res) {
@@ -392,8 +399,11 @@ function syncData(isBackgroundSync) {
       const cliBadge = document.getElementById('headerClientBadge');
       const greetingName = String(res.clientFullName || res.resolvedUsername || '').trim();
       if (cliBadge && greetingName) {
-        cliBadge.style.display = 'block';
-        cliBadge.innerText = 'Привет, ' + greetingName + '!';
+        const tierLabel = getClientTierBadgeText(res.issuedTotalByn);
+        cliBadge.style.display = 'flex';
+        cliBadge.innerHTML =
+          '<span>Привет, ' + greetingName + '!</span>' +
+          '<span class="header-status-pill">' + tierLabel + '</span>';
       }
 
       document.getElementById('finDebt').innerText = res.fin.debt.toFixed(2) + ' BYN';
@@ -439,6 +449,7 @@ function syncData(isBackgroundSync) {
       hideInitialLoader();
     });
 }
+
 function getStatusPillClass(st) {
   if (st === 'Ожидает выкупа') return 'pill-wait';
   if (st === 'Выкуплен') return 'pill-bought';
