@@ -12,8 +12,8 @@ function ensureAdminClientDetailSection() {
   sec.className = 'tab';
   sec.innerHTML =
     '<div class="section-head">' +
-      '<button class="btn-secondary" onclick="backToAdminClientsList()">← К списку клиентов</button>' +
-      '<button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>' +
+      '<button type="button" class="btn-secondary" onclick="backToAdminClientsList()">← К списку клиентов</button>' +
+      '<button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>' +
     '</div>' +
     '<div id="admClientDetailBody"></div>';
 
@@ -25,6 +25,9 @@ function openAdminSubTab(tabName) {
   haptic('light');
   if (tabName !== 'adm-client-detail') {
     selectedAdminClientLogin = null;
+  }
+  if (tabName === 'broadcast') {
+    updateBroadcastPreview();
   }
   switchTab(tabName, null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -54,6 +57,17 @@ function setClientRoleFilter(mode, btnEl) {
   });
   if (btnEl) btnEl.classList.add('active');
   renderAdminClients();
+}
+
+function copyAdminText(text, label) {
+  haptic('light');
+  const val = String(text || '').trim();
+  if (!val) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(val).then(function() {
+      showNotice('📋 ' + (label || 'Скопировано') + ': ' + val);
+    });
+  }
 }
 
 function openClientChat(chatId, login) {
@@ -88,6 +102,25 @@ function copyClientFullAddressAdmin(addrStr) {
   }
 }
 
+function updateAdminReqPricePreview(rowIdx) {
+  const inp = document.getElementById('admPrice_' + rowIdx);
+  const previewEl = document.getElementById('admPriceBynHint_' + rowIdx);
+  if (!inp || !previewEl) return;
+
+  const cnyVal = parseFloat(inp.value) || 0;
+  if (cnyVal <= 0) {
+    previewEl.style.display = 'none';
+    return;
+  }
+
+  const baseByn = Math.ceil((cnyVal * (appData.rateCny || 0.48)) * 10) / 10;
+  const feeByn = Math.max(baseByn * (appData.feePct || 0.10), (appData.minFee || 5.0));
+  const totalBuyoutByn = baseByn + feeByn;
+
+  previewEl.style.display = 'block';
+  previewEl.innerHTML = '💰 Выкуп для клиента (с комиссией, без доставки): <b style="color:var(--brand);">' + totalBuyoutByn.toFixed(2) + ' BYN</b>';
+}
+
 function adminSaveRequest(rowIdx, btn) {
   haptic('medium');
   const inpPrice = document.getElementById('admPrice_' + rowIdx);
@@ -99,6 +132,12 @@ function adminSaveRequest(rowIdx, btn) {
   const actSize = inpSize ? inpSize.value.trim() : '';
   const bComment = inpComment ? inpComment.value.trim() : '';
   const st = sel ? sel.value : '';
+
+  if (st === 'Обработан' && (!actPrice || parseFloat(actPrice) <= 0)) {
+    showNotice('⚠️ Укажите фактическую цену в ¥ перед отправкой клиенту на одобрение');
+    if (inpPrice) inpPrice.focus();
+    return;
+  }
 
   btn.disabled = true;
   btn.innerText = 'Сохранение...';
@@ -114,6 +153,9 @@ function adminSaveRequest(rowIdx, btn) {
   .then(function(res) {
     if (res && res.ok) {
       haptic('success');
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
       showNotice(st === 'Обработан'
         ? '✅ Условия сохранены и отправлены клиенту на одобрение!'
         : (st === 'Перенесена в Заказы'
@@ -129,6 +171,7 @@ function adminSaveRequest(rowIdx, btn) {
   .catch(function() {
     btn.disabled = false;
     btn.innerText = 'Сохранить и уведомить';
+    showNotice('❌ Ошибка сети при сохранении заявки');
   });
 }
 
@@ -150,10 +193,10 @@ function renderAdminClientDetail() {
   const isBlocked = (c.status === 'Заблокирован');
   const hasDebt = Number(c.debt) > 0.01;
   const nextStatus = isBlocked ? 'Активен' : 'Заблокирован';
-  const safeLogin = c.login.replace(/'/g, "\\'");
+  const safeLogin = String(c.login || '').replace(/'/g, "\\'");
   const safeChatId = String(c.chatId || '').replace(/'/g, "\\'");
 
-  const initial = String(c.fullName || c.login || 'К').charAt(0).toUpperCase();
+  const initial = String(c.fullName || c.login || 'К').charAt(0).toUpperCase().replace(/'/g, '');
   const avHtml = c.avatarUrl
     ? '<img src="' + c.avatarUrl + '" alt="avatar" onerror="this.parentNode.innerText=\'' + initial + '\'">'
     : initial;
@@ -169,7 +212,11 @@ function renderAdminClientDetail() {
 
   const fullAddr = [c.addrFio, c.addrPhone, c.addrCity, c.addrBranch].filter(Boolean).join(', ');
   const copyAddrBtn = fullAddr
-    ? '<button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="copyClientFullAddressAdmin(\'' + fullAddr.replace(/'/g, "\\'").replace(/"/g, '&quot;') + '\')">📋 Копировать</button>'
+    ? '<button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="copyClientFullAddressAdmin(\'' + fullAddr.replace(/'/g, "\\'").replace(/"/g, '&quot;') + '\')">📋 Копировать</button>'
+    : '';
+
+  const copyIdChip = c.chatId
+    ? '<span style="cursor:pointer; text-decoration:underline dotted; color:var(--brand); font-weight:700;" onclick="copyAdminText(\'' + safeChatId + '\', \'Chat ID клиента\')">ID: ' + c.chatId + ' ↗</span>'
     : '';
 
   const ownerFinHtml = isOwner
@@ -179,7 +226,7 @@ function renderAdminClientDetail() {
     : '';
 
   const mgrBtnHtml = (isOwner && c.chatId && !isPending)
-    ? '<button class="btn-secondary" style="width:100%; padding:12px; border-radius:var(--radius-md); font-weight:700; margin-bottom:8px; ' +
+    ? '<button type="button" class="btn-secondary" style="width:100%; padding:12px; border-radius:var(--radius-md); font-weight:700; margin-bottom:8px; ' +
         (c.isManager ? 'border-color:var(--warn); color:var(--warn);' : 'border-color:var(--brand); color:var(--brand);') +
       '" onclick="toggleManagerRole(\'' + safeChatId + '\', ' + (!c.isManager) + ', this)">' +
         (c.isManager ? '👑 Снять права менеджера' : '👑 Выдать права менеджера (+ Админ)') +
@@ -188,10 +235,10 @@ function renderAdminClientDetail() {
 
   const accessButtonsHtml = isPending
     ? '<div style="display:flex; gap:8px;">' +
-        '<button class="btn-approve" style="padding:12px; font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'Активен\', this)">✅ Одобрить доступ</button>' +
-        '<button class="btn-reject" style="padding:12px; font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'REJECT\', this)">❌ Отклонить</button>' +
+        '<button type="button" class="btn-approve" style="padding:12px; font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'Активен\', this)">✅ Одобрить доступ</button>' +
+        '<button type="button" class="btn-reject" style="padding:12px; font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'REJECT\', this)">❌ Отклонить</button>' +
       '</div>'
-    : '<button class="' + (isBlocked ? 'btn-primary' : 'btn-reject') + '" style="width:100%; padding:12px; border-radius:var(--radius-md); font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'' + nextStatus + '\', this)">' +
+    : '<button type="button" class="' + (isBlocked ? 'btn-primary' : 'btn-reject') + '" style="width:100%; padding:12px; border-radius:var(--radius-md); font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'' + nextStatus + '\', this)">' +
         (isBlocked ? '🔓 Разблокировать доступ' : '⛔ Заблокировать клиента') +
       '</button>';
 
@@ -201,7 +248,7 @@ function renderAdminClientDetail() {
         '<div class="profile-avatar" style="width:52px; height:52px; font-size:20px;">' + avHtml + '</div>' +
         '<div style="min-width:0; flex:1;">' +
           '<div style="font-size:17px; font-weight:800; line-height:1.25;">' + c.fullName + '</div>' +
-          '<div style="font-size:12px; color:var(--text-sec); margin-top:2px;">' + c.login + (c.chatId ? (' • ID: ' + c.chatId) : '') + '</div>' +
+          '<div style="font-size:12px; color:var(--text-sec); margin-top:2px;">' + c.login + (copyIdChip ? (' • ' + copyIdChip) : '') + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="badges-row" style="margin-bottom:0;">' +
@@ -241,7 +288,7 @@ function renderAdminClientDetail() {
 
     '<div class="card">' +
       '<div class="field-label">⚙️ Управление клиентом</div>' +
-      '<button class="btn-brand" style="margin-bottom:8px;" onclick="openClientChat(\'' + safeChatId + '\', \'' + safeLogin + '\')">' +
+      '<button type="button" class="btn-brand" style="margin-bottom:8px;" onclick="openClientChat(\'' + safeChatId + '\', \'' + safeLogin + '\')">' +
         '<span>💬 Написать клиенту в Telegram</span>' +
       '</button>' +
       mgrBtnHtml +
@@ -262,9 +309,9 @@ function renderAdminClients() {
     if (clientRoleFilter === 'MANAGERS' && !c.isManager) return false;
     if (clientRoleFilter === 'BLOCKED' && c.status !== 'Заблокирован') return false;
     if (!query) return true;
-    return c.login.toLowerCase().includes(query) ||
-           c.fullName.toLowerCase().includes(query) ||
-           String(c.chatId).toLowerCase().includes(query);
+    return String(c.login || '').toLowerCase().includes(query) ||
+           String(c.fullName || '').toLowerCase().includes(query) ||
+           String(c.chatId || '').toLowerCase().includes(query);
   });
 
   if (countEl) countEl.innerText = filtered.length;
@@ -277,8 +324,8 @@ function renderAdminClients() {
   listEl.innerHTML = filtered.map(function(c) {
     const isPending = (c.status === 'На одобрении');
     const isBlocked = (c.status === 'Заблокирован');
-    const safeLogin = c.login.replace(/'/g, "\\'");
-    const initial = String(c.fullName || c.login || 'К').charAt(0).toUpperCase();
+    const safeLogin = String(c.login || '').replace(/'/g, "\\'");
+    const initial = String(c.fullName || c.login || 'К').charAt(0).toUpperCase().replace(/'/g, '');
     const avHtml = c.avatarUrl
       ? '<img src="' + c.avatarUrl + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
       : initial;
@@ -290,8 +337,8 @@ function renderAdminClients() {
 
     const rightSideHtml = isPending
       ? '<div style="display:flex; gap:5px; flex-shrink:0;" onclick="event.stopPropagation()">' +
-          '<button class="btn-approve" style="padding:6px 10px; font-size:11.5px; border-radius:9px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'Активен\', this)">✅</button>' +
-          '<button class="btn-reject" style="padding:6px 10px; font-size:11.5px; border-radius:9px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'REJECT\', this)">❌</button>' +
+          '<button type="button" class="btn-approve" style="padding:6px 10px; font-size:11.5px; border-radius:9px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'Активен\', this)">✅</button>' +
+          '<button type="button" class="btn-reject" style="padding:6px 10px; font-size:11.5px; border-radius:9px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'REJECT\', this)">❌</button>' +
         '</div>'
       : '<div style="font-size:15px; font-weight:700; color:var(--text-sec); padding-left:6px;">→</div>';
 
@@ -364,7 +411,6 @@ function toggleManagerRole(targetChatId, makeManager, btn) {
   })
   .catch(function() { btn.disabled = false; });
 }
-
 function recalcMargin() {
   const cny = parseFloat(document.getElementById('simCny').value) || 0;
   const w = parseFloat(document.getElementById('simWeight').value) || 0;
@@ -491,6 +537,39 @@ function sendAnalyticsToTgFromApp(btn) {
   });
 }
 
+function updateBroadcastPreview() {
+  const inp = document.getElementById('bcMessageInput');
+  if (!inp) return;
+
+  if (!inp.dataset.previewBound) {
+    inp.dataset.previewBound = '1';
+    inp.addEventListener('input', updateBroadcastPreview);
+  }
+
+  let previewBox = document.getElementById('bcLivePreviewBox');
+  if (!previewBox) {
+    previewBox = document.createElement('div');
+    previewBox.id = 'bcLivePreviewBox';
+    previewBox.style.cssText = 'background:var(--surface-alt); border:1px dashed var(--border); border-radius:14px; padding:11px 13px; margin-bottom:12px; font-size:12.5px; line-height:1.45; color:var(--text); display:none;';
+    inp.parentNode.insertBefore(previewBox, inp.nextSibling);
+  }
+
+  const raw = inp.value.trim();
+  if (!raw) {
+    previewBox.style.display = 'none';
+    return;
+  }
+
+  const sampleRendered = raw
+    .replace(/\{имя\}/gi, 'Александр')
+    .replace(/\{долг\}/gi, '145.50 BYN');
+
+  previewBox.style.display = 'block';
+  previewBox.innerHTML =
+    '<div style="font-size:10.5px; font-weight:700; color:var(--brand); margin-bottom:4px;">👁 Предпросмотр сообщения (пример):</div>' +
+    '<div style="white-space:pre-line;">' + sampleRendered.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>';
+}
+
 function updateBroadcastAudienceCount() {
   const countEl = document.getElementById('bcRecipientsCount');
   if (!countEl || !appData || !appData.admin) return;
@@ -500,6 +579,7 @@ function updateBroadcastAudienceCount() {
   } else {
     countEl.innerText = (appData.admin.activeClientsCount || 0) + ' чел.';
   }
+  updateBroadcastPreview();
 }
 
 function applyBroadcastTemplate(type) {
@@ -516,6 +596,7 @@ function applyBroadcastTemplate(type) {
     updateBroadcastAudienceCount();
     box.value = 'Здравствуйте, {имя}! 💳\nНапоминаем, что по вашим заказам в «' + brand + '» есть остаток к доплате: {долг}.\n\nАктуальные реквизиты для оплаты доступны в приложении во вкладке «Оплата» 👇';
   }
+  updateBroadcastPreview();
 }
 
 function runBroadcastFromApp() {
@@ -545,6 +626,7 @@ function runBroadcastFromApp() {
       haptic('success');
       showNotice('✅ Рассылка завершена! Доставлено сообщений: ' + (res.sentCount || 0) + ' шт.');
       document.getElementById('bcMessageInput').value = '';
+      updateBroadcastPreview();
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
     }
@@ -554,6 +636,13 @@ function runBroadcastFromApp() {
     btn.innerHTML = '<span>📢 Запустить рассылку</span><span>→</span>';
     showNotice('❌ Ошибка сети при запуске рассылки.');
   });
+}
+
+function isEditingAdminRequests() {
+  const reqList = document.getElementById('admRequestsList');
+  const active = document.activeElement;
+  if (!reqList || !active) return false;
+  return reqList.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA');
 }
 
 function renderAdminSection(res, isBackgroundSync) {
@@ -602,64 +691,74 @@ function renderAdminSection(res, isBackgroundSync) {
   }
 
   const admReqList = document.getElementById('admRequestsList');
-  if (reqs.length > 0) {
-    admReqList.innerHTML = reqs.map(function(r) {
-      const isApprovedByClient = (r.status === 'Одобрена');
-      // Статус «Одобрена» нельзя выбрать вручную — он отображается только если уже поставлен самим клиентом
-      const manualStatuses = ['Новая', 'Обработан', 'Перенесена в Заказы', 'Отменена'];
-      let stOpts = '';
-      if (isApprovedByClient) {
-        stOpts += '<option value="Одобрена" selected disabled>✅ Одобрена клиентом</option>';
-      }
-      stOpts += manualStatuses.map(function(s) {
-        return '<option value="' + s + '"' + (r.status === s ? ' selected' : '') + '>' + s + '</option>';
+  if (!isBackgroundSync || !isEditingAdminRequests()) {
+    if (reqs.length > 0) {
+      admReqList.innerHTML = reqs.map(function(r) {
+        const isApprovedByClient = (r.status === 'Одобрена');
+        const manualStatuses = ['Новая', 'Обработан', 'Перенесена в Заказы', 'Отменена'];
+        let stOpts = '';
+        if (isApprovedByClient) {
+          stOpts += '<option value="Одобрена" selected disabled>✅ Одобрена клиентом</option>';
+        }
+        stOpts += manualStatuses.map(function(s) {
+          return '<option value="' + s + '"' + (r.status === s ? ' selected' : '') + '>' + s + '</option>';
+        }).join('');
+
+        const badgeCls = isApprovedByClient ? 'pill-paid' : (r.status === 'Обработан' ? 'pill-wait' : 'pill-status');
+        const cardHighlightStyle = isApprovedByClient
+          ? ' style="border: 1.5px solid var(--brand); background: linear-gradient(160deg, var(--surface) 0%, var(--brand-soft) 100%);"'
+          : '';
+
+        return '<div class="req-card"' + cardHighlightStyle + '>' +
+          '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+            '<div style="font-size:14px; font-weight:700;">' + r.fullName + ' <span style="color:var(--text-sec); font-weight:500;">(' + r.nick + ')</span></div>' +
+            '<span class="pill ' + badgeCls + '">' + (isApprovedByClient ? '✅ Одобрена' : r.status) + '</span>' +
+          '</div>' +
+          '<div style="font-size:13.5px; font-weight:700; margin-top:6px;">' + r.title + '</div>' +
+          (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Ссылка на товар (' + r.platform + ')</a>') : '') +
+          '<div class="det-line" style="margin-top:6px;"><span>Размер клиента:</span><b>' + r.size + ' (' + r.qty + ' шт.)</b></div>' +
+          '<div class="det-line"><span>Цена клиента:</span><b>' + (r.estCny > 0 ? ((r.estCny * r.qty) + ' ¥' + (r.qty > 1 ? (' (' + r.estCny + ' ¥/шт.)') : '')) : 'не указано') + '</b></div>' +
+          (r.comment ? ('<div class="det-line"><span>Комментарий клиента:</span><b>' + r.comment + '</b></div>') : '') +
+          '<div class="grid-2" style="margin-top:10px;">' +
+            '<div>' +
+              '<label class="field-label">Факт. цена (¥)</label>' +
+              '<input type="number" step="0.01" id="admPrice_' + r.rowIdx + '" value="' + (r.actualCny > 0 ? r.actualCny : '') + '" placeholder="' + (r.estCny > 0 ? (r.estCny * r.qty) : '0.00') + '" oninput="updateAdminReqPricePreview(' + r.rowIdx + ')" style="margin-bottom:0;">' +
+            '</div>' +
+            '<div>' +
+              '<label class="field-label">Факт. размер / мод.</label>' +
+              '<input type="text" id="admSize_' + r.rowIdx + '" value="' + (r.actualSize || '').replace(/"/g, '&quot;') + '" placeholder="' + (r.size || 'Без изменений').replace(/"/g, '&quot;') + '" style="margin-bottom:0;">' +
+            '</div>' +
+          '</div>' +
+          '<div id="admPriceBynHint_' + r.rowIdx + '" style="display:none; margin-top:6px; font-size:11.5px; color:var(--text-sec);"></div>' +
+          '<div style="margin-top:8px;">' +
+            '<label class="field-label">Комментарий для клиента (необязательно)</label>' +
+            '<input type="text" id="admBComment_' + r.rowIdx + '" value="' + (r.buyerComment || '').replace(/"/g, '&quot;') + '" placeholder="Например: 42.5 EU нет в наличии, есть 43 EU" style="margin-bottom:0;">' +
+          '</div>' +
+          '<div style="margin-top:8px;">' +
+            '<label class="field-label">Статус заявки</label>' +
+            '<select id="admStat_' + r.rowIdx + '" style="margin-bottom:0;">' + stOpts + '</select>' +
+          '</div>' +
+          '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="adminSaveRequest(' + r.rowIdx + ', this)">Сохранить и уведомить</button>' +
+        '</div>';
       }).join('');
 
-      const badgeCls = isApprovedByClient ? 'pill-paid' : (r.status === 'Обработан' ? 'pill-wait' : 'pill-status');
-      const cardHighlightStyle = isApprovedByClient
-        ? ' style="border: 1.5px solid var(--brand); background: var(--brand-soft);"'
-        : '';
-
-      return '<div class="req-card"' + cardHighlightStyle + '>' +
-        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
-          '<div style="font-size:14px; font-weight:700;">' + r.fullName + ' <span style="color:var(--text-sec); font-weight:500;">(' + r.nick + ')</span></div>' +
-          '<span class="pill ' + badgeCls + '">' + (isApprovedByClient ? '✅ Одобрена' : r.status) + '</span>' +
-        '</div>' +
-        '<div style="font-size:13.5px; font-weight:700; margin-top:6px;">' + r.title + '</div>' +
-        (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Ссылка на товар (' + r.platform + ')</a>') : '') +
-        '<div class="det-line" style="margin-top:6px;"><span>Размер клиента:</span><b>' + r.size + ' (' + r.qty + ' шт.)</b></div>' +
-        '<div class="det-line"><span>Цена клиента:</span><b>' + (r.estCny > 0 ? ((r.estCny * r.qty) + ' ¥' + (r.qty > 1 ? (' (' + r.estCny + ' ¥/шт.)') : '')) : 'не указано') + '</b></div>' +
-        (r.comment ? ('<div class="det-line"><span>Комментарий клиента:</span><b>' + r.comment + '</b></div>') : '') +
-        '<div class="grid-2" style="margin-top:10px;">' +
-          '<div>' +
-            '<label class="field-label">Факт. цена (¥)</label>' +
-            '<input type="number" step="0.01" id="admPrice_' + r.rowIdx + '" value="' + (r.actualCny > 0 ? r.actualCny : '') + '" placeholder="' + (r.estCny > 0 ? (r.estCny * r.qty) : '0.00') + '" style="margin-bottom:0;">' +
-          '</div>' +
-          '<div>' +
-            '<label class="field-label">Факт. размер / мод.</label>' +
-            '<input type="text" id="admSize_' + r.rowIdx + '" value="' + (r.actualSize || '').replace(/"/g, '&quot;') + '" placeholder="' + (r.size || 'Без изменений').replace(/"/g, '&quot;') + '" style="margin-bottom:0;">' +
-          '</div>' +
-        '</div>' +
-        '<div style="margin-top:8px;">' +
-          '<label class="field-label">Комментарий для клиента (необязательно)</label>' +
-          '<input type="text" id="admBComment_' + r.rowIdx + '" value="' + (r.buyerComment || '').replace(/"/g, '&quot;') + '" placeholder="Например: 42.5 EU нет в наличии, есть 43 EU" style="margin-bottom:0;">' +
-        '</div>' +
-        '<div style="margin-top:8px;">' +
-          '<label class="field-label">Статус заявки</label>' +
-          '<select id="admStat_' + r.rowIdx + '" style="margin-bottom:0;">' + stOpts + '</select>' +
-        '</div>' +
-        '<button class="btn-primary" style="margin-top:10px; padding:10px;" onclick="adminSaveRequest(' + r.rowIdx + ', this)">Сохранить и уведомить</button>' +
+      reqs.forEach(function(r) {
+        if (r.actualCny > 0) updateAdminReqPricePreview(r.rowIdx);
+      });
+    } else {
+      admReqList.innerHTML = '<div style="text-align:center; color:var(--text-sec); padding:28px 16px;">' +
+        '<div style="font-size:28px; margin-bottom:8px;">📥</div>Новых заявок из корзины пока нет' +
       '</div>';
-    }).join('');
-  } else {
-    admReqList.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
-      '<div style="font-size:28px; margin-bottom:8px;">📥</div>Новых заявок из корзины пока нет' +
-    '</div>';
+    }
   }
 
   const debtBox = document.getElementById('admDebtorsList');
   if (res.admin.debtors && res.admin.debtors.length > 0) {
-    debtBox.innerHTML = res.admin.debtors.map(function(d) { return '• ' + d; }).join('<br>');
+    debtBox.innerHTML = res.admin.debtors.map(function(d) {
+      return '<div class="cli-row" style="padding:9px 0;">' +
+        '<span style="font-size:13px; font-weight:600; color:var(--text);">💳 ' + d + '</span>' +
+      '</div>';
+    }).join('');
   } else {
     debtBox.innerHTML = '<div style="text-align:center; color:var(--text-sec); padding:16px 0;">Должников нет 🎉</div>';
   }
