@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карманный байер</title>
-  <link rel="stylesheet" href="style.css?v=20261227">
+  <link rel="stylesheet" href="style.css?v=20261228">
   <script>document.write('<script src="https://telegram.org' + '/js/telegram-web-app.js"><\/script>');</script>
 </head>
 <body>
@@ -34,11 +34,11 @@
           <span class="rate-dot"></span>
           <span id="rateBadge">1¥ = ...</span>
         </div>
-        <button class="theme-btn" id="profileToggleBtn" onclick="toggleProfileTab()" title="Мой профиль">
+        <button type="button" class="theme-btn" id="profileToggleBtn" onclick="toggleProfileTab()" title="Мой профиль">
           <span>👤</span>
           <span class="profile-dot" id="profileWishDot" style="display:none;"></span>
         </button>
-        <button class="theme-btn" id="themeToggleBtn" onclick="toggleThemeManual()" title="Сменить тему">☀️</button>
+        <button type="button" class="theme-btn" id="themeToggleBtn" onclick="toggleThemeManual()" title="Сменить тему">☀️</button>
       </div>
     </div>
   </header>
@@ -56,7 +56,7 @@
         <div style="text-align:left; border-top:1px solid var(--border); padding-top:16px;">
           <label class="field-label">URL веб-приложения (/exec):</label>
           <input type="url" id="setupApiUrlInput" placeholder="https://google.com">
-          <button class="btn-primary" onclick="saveManualApiUrl()">Подключить таблицу</button>
+          <button type="button" class="btn-primary" onclick="saveManualApiUrl()">Подключить таблицу</button>
         </div>
       </div>
     </div>
@@ -69,7 +69,7 @@
         <div style="font-size:13.5px; color:var(--text-sec); line-height:1.55;" id="lockDesc">
           Доступ к приложению открыт только одобренным клиентам. Перейдите в чат с ботом и нажмите /start.
         </div>
-        <button class="btn-brand" id="btnOpenBotFromLock" style="display:none; margin-top:18px;" onclick="openBotChat()">
+        <button type="button" class="btn-brand" id="btnOpenBotFromLock" style="display:none; margin-top:18px;" onclick="openBotChat()">
           <span>🤖 Открыть в Telegram-боте</span>
         </button>
       </div>
@@ -82,7 +82,7 @@
       <section id="tab-calc" class="tab active">
         <div class="section-head">
           <div class="section-title">Новый заказ</div>
-          <button class="btn-secondary" onclick="copyCalcResult()">📋 Скопировать расчёт</button>
+          <button type="button" class="btn-secondary" onclick="copyCalcResult()">📋 Скопировать расчёт</button>
         </div>
 
         <div class="order-hero-card stagger-1">
@@ -153,11 +153,11 @@
           </div>
 
           <div class="presets">
-            <button class="preset-pill" onclick="setQuickWeight(0.3)">👕 Футболка ~0.3 кг</button>
-            <button class="preset-pill" onclick="setQuickWeight(0.7)">🧥 Худи ~0.7 кг</button>
-            <button class="preset-pill" onclick="setQuickWeight(1.1)">👟 Кроссовки ~1.1 кг</button>
-            <button class="preset-pill" onclick="setQuickWeight(1.6)">🧥 Пуховик ~1.6 кг</button>
-            <button class="preset-pill" onclick="setQuickWeight(2.5)">🎒 Рюкзак / сет ~2.5 кг</button>
+            <button type="button" class="preset-pill" onclick="setQuickWeight(0.3)">👕 Футболка ~0.3 кг</button>
+            <button type="button" class="preset-pill" onclick="setQuickWeight(0.7)">🧥 Худи ~0.7 кг</button>
+            <button type="button" class="preset-pill" onclick="setQuickWeight(1.1)">👟 Кроссовки ~1.1 кг</button>
+            <button type="button" class="preset-pill" onclick="setQuickWeight(1.6)">🧥 Пуховик ~1.6 кг</button>
+            <button type="button" class="preset-pill" onclick="setQuickWeight(2.5)">🎒 Рюкзак / сет ~2.5 кг</button>
           </div>
 
           <div class="calc-summary" id="calcSummaryBox">
@@ -171,10 +171,10 @@
           </div>
 
           <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn-secondary" style="padding:14px 12px; border-radius:var(--radius-md); flex-shrink:0;" onclick="addCurrentToWishlist()" title="Сохранить в вишлист">
+            <button type="button" class="btn-secondary" style="padding:14px 12px; border-radius:var(--radius-md); flex-shrink:0;" onclick="addCurrentToWishlist()" title="Сохранить в вишлист">
               <span>🤍 В вишлист</span>
             </button>
-            <button class="btn-brand" style="flex:1;" onclick="addToCart()">
+            <button type="button" class="btn-brand" style="flex:1;" onclick="addToCart()">
               <span>＋ В корзину</span>
             </button>
           </div>
@@ -184,7 +184,7 @@
         <div class="card" id="cartCard" style="display:none; border-color: var(--brand);">
           <div class="field-label" style="margin-bottom:10px;">
             <span style="color:var(--text); font-size:14px; font-weight:800;">🛒 Корзина заказа (<span id="cartCount">0</span>)</span>
-            <button class="btn-secondary" style="padding:4px 8px; font-size:11px; color:var(--danger);" onclick="clearCart()">Очистить</button>
+            <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px; color:var(--danger);" onclick="clearCart()">Очистить</button>
           </div>
           <div id="cartItemsContainer"></div>
           <div class="calc-summary has-value" style="margin-top:10px;">
@@ -195,7 +195,7 @@
             </div>
             <div id="cartTotalNote" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); font-size:11.5px; line-height:1.4; color:var(--text-sec);"></div>
           </div>
-          <button class="btn-primary" id="btnSendCart" style="margin-top:12px;" onclick="sendCartToBuyer()">
+          <button type="button" class="btn-primary" id="btnSendCart" style="margin-top:12px;" onclick="sendCartToBuyer()">
             <span>Отправить заказ байеру</span>
             <span>→</span>
           </button>
@@ -206,7 +206,7 @@
       <section id="tab-orders" class="tab">
         <div class="section-head">
           <div class="section-title">Мои поставки</div>
-          <button class="btn-secondary" id="btnRefreshOrders" onclick="manualRefresh(this)">↻ Обновить</button>
+          <button type="button" class="btn-secondary" id="btnRefreshOrders" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
 
         <div style="font-size:12px; color:var(--text-sec); margin: -4px 2px 12px;" id="ordersHint">
@@ -219,12 +219,12 @@
       <!-- ВЛОЖЕННАЯ ВКЛАДКА КЛИЕНТА: ПОСЫЛКИ ВЫБРАННОЙ ПОСТАВКИ -->
       <section id="tab-batch-orders" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="backToBatchesList()">← Все поставки</button>
-          <button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
+          <button type="button" class="btn-secondary" onclick="backToBatchesList()">← Все поставки</button>
+          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
         <div class="section-title" style="margin: 0 2px 4px;" id="batchDetailTitle">Партия</div>
         <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;" id="batchDetailSub">
-          Нажмите на карточку товара, чтобы открыть детализацию чека
+          Нажмите на кнопку посылки, чтобы открыть детализацию чека
         </div>
 
         <div id="batchOrdersContainer"></div>
@@ -234,7 +234,7 @@
       <section id="tab-notifs" class="tab">
         <div class="section-head">
           <div class="section-title">События</div>
-          <div class="section-sub">История статусов</div>
+          <button type="button" class="btn-secondary" id="btnClearAllNotifs" style="display:none; color:var(--danger);" onclick="clearAllNotifications()">🗑 Очистить все</button>
         </div>
         <div id="notifsContainer"></div>
       </section>
@@ -265,7 +265,7 @@
           </div>
         </div>
 
-        <button class="hub-tile" id="clientApprovalsTile" style="width:100%; margin-bottom:12px;" onclick="openClientApprovalsTab()">
+        <button type="button" class="hub-tile" id="clientApprovalsTile" style="width:100%; margin-bottom:12px;" onclick="openClientApprovalsTab()">
           <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
             <div style="display:flex; align-items:center; gap:12px;">
               <div class="hub-icon" style="margin-bottom:0;">📝</div>
@@ -282,8 +282,8 @@
           <div class="field-label">
             <span>Реквизиты и самовывоз</span>
             <div style="display:flex; gap:6px;">
-              <button class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyCardOrPhone()">💳 Карта / Тел.</button>
-              <button class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyRequisites()">📋 Всё</button>
+              <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyCardOrPhone()">💳 Карта / Тел.</button>
+              <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="copyRequisites()">📋 Всё</button>
             </div>
           </div>
           <div style="font-size:13px; color:var(--text); line-height:1.55; white-space:pre-line;" id="finReq">Загрузка реквизитов...</div>
@@ -295,7 +295,7 @@
             <span class="help-link" id="btnUseSavedAddr" style="display:none;" onclick="fillSavedDeliveryAddress()">Подставить из профиля</span>
           </div>
           <textarea id="delivAddress" rows="3" placeholder="ФИО получателя, телефон, город и № отделения / адрес доставки"></textarea>
-          <button class="btn-primary" id="btnDeliv" onclick="sendDeliveryRequest()">
+          <button type="button" class="btn-primary" id="btnDeliv" onclick="sendDeliveryRequest()">
             <span>Отправить адрес для посылки</span>
             <span>→</span>
           </button>
@@ -305,8 +305,8 @@
       <!-- ВЛОЖЕННАЯ ВКЛАДКА КЛИЕНТА: ЗАКАЗЫ НА ОДОБРЕНИЕ -->
       <section id="tab-client-approvals" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="backToFinanceTab()">← К оплате</button>
-          <button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
+          <button type="button" class="btn-secondary" onclick="backToFinanceTab()">← К оплате</button>
+          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
         <div class="section-title" style="margin: 0 2px 4px;">Заказы на одобрение</div>
         <div style="font-size:12px; color:var(--text-sec); margin: 0 2px 12px;">
@@ -319,7 +319,7 @@
       <section id="tab-profile" class="tab">
         <div class="section-head">
           <div class="section-title">Мой профиль</div>
-          <button class="btn-secondary" onclick="closeProfileTab()">← Назад</button>
+          <button type="button" class="btn-secondary" onclick="closeProfileTab()">← Назад</button>
         </div>
 
         <div class="profile-hero-card" id="profileHeroCard">
@@ -349,7 +349,7 @@
         </div>
 
         <div class="admin-hub-grid" style="margin-bottom:12px;">
-          <button class="hub-tile" onclick="openProfileSubTab('wishlist')">
+          <button type="button" class="hub-tile" onclick="openProfileSubTab('wishlist')">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon">🤍</div>
               <span class="pill pill-status" id="wishlistCountBadge">0</span>
@@ -360,7 +360,7 @@
             </div>
           </button>
 
-          <button class="hub-tile" onclick="openProfileSubTab('archive')">
+          <button type="button" class="hub-tile" onclick="openProfileSubTab('archive')">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon">✅</div>
               <span class="pill pill-paid" id="archOrdersCountBadge">0</span>
@@ -390,7 +390,7 @@
           <label class="field-label">Служба доставки и № отделения / адрес</label>
           <input type="text" id="profAddrBranch" style="margin-bottom:12px;" placeholder="Европочта №124 или СДЭК ул. Немига 5" oninput="onAddressFieldInput()">
 
-          <button class="btn-primary" id="btnSaveAddressOnly" onclick="saveDeliveryAddressOnly()">Сохранить адрес доставки</button>
+          <button type="button" class="btn-primary" id="btnSaveAddressOnly" onclick="saveDeliveryAddressOnly()">Сохранить адрес доставки</button>
         </div>
 
         <div class="card">
@@ -449,14 +449,14 @@
             </table>
           </div>
 
-          <button class="btn-primary" id="btnSaveSizesOnly" onclick="saveSizesOnly()">Сохранить мои параметры</button>
+          <button type="button" class="btn-primary" id="btnSaveSizesOnly" onclick="saveSizesOnly()">Сохранить мои параметры</button>
         </div>
 
         <div class="grid-2" style="margin-bottom:12px;">
-          <button class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="openReviewModal()">
+          <button type="button" class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="openReviewModal()">
             <span>⭐ Оставить отзыв</span>
           </button>
-          <button class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="shareBotWithFriend()">
+          <button type="button" class="btn-secondary" style="padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="shareBotWithFriend()">
             <span>📤 Поделиться</span>
           </button>
         </div>
@@ -465,7 +465,7 @@
       <!-- ОТДЕЛЬНАЯ СТРАНИЦА: МОЙ ВИШЛИСТ -->
       <section id="tab-wishlist" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
+          <button type="button" class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
           <div class="section-sub">Пересчёт по курсу дня</div>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">🤍 Мой вишлист (<span id="wishlistPageCount">0</span>)</div>
@@ -475,7 +475,7 @@
       <!-- ОТДЕЛЬНАЯ СТРАНИЦА: СПИСОК ВЫДАННЫХ ПОСТАВОК (ПАРТИЙ) -->
       <section id="tab-archive" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
+          <button type="button" class="btn-secondary" onclick="backToProfileTab()">← В Профиль</button>
           <div class="section-sub">Позиций: <b id="archPageCount">0</b></div>
         </div>
         <div class="section-title" style="margin: 0 2px 4px;">✅ Выданные поставки</div>
@@ -488,7 +488,7 @@
       <!-- ОТДЕЛЬНОЕ ОКНО: СПИСОК ВЫДАННЫХ ЗАКАЗОВ ВНУТРИ ВЫБРАННОЙ ПОСТАВКИ -->
       <section id="tab-archive-batch" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="backToArchiveBatchesList()">← К выданным поставкам</button>
+          <button type="button" class="btn-secondary" onclick="backToArchiveBatchesList()">← К выданным поставкам</button>
           <div class="section-sub">Архив</div>
         </div>
         <div class="section-title" style="margin: 0 2px 4px;" id="archBatchDetailTitle">Поставка</div>
@@ -519,7 +519,7 @@
         </div>
 
         <div class="admin-hub-grid">
-          <button class="hub-tile" onclick="openAdminSubTab('adm-requests')">
+          <button type="button" class="hub-tile" onclick="openAdminSubTab('adm-requests')">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon">📥</div>
               <span class="pill pill-wait" id="hubReqBadge">0</span>
@@ -530,7 +530,7 @@
             </div>
           </button>
 
-          <button class="hub-tile" onclick="openAdminSubTab('adm-clients')">
+          <button type="button" class="hub-tile" onclick="openAdminSubTab('adm-clients')">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon">👥</div>
               <div style="display:flex; gap:4px; align-items:center;">
@@ -544,7 +544,7 @@
             </div>
           </button>
 
-          <button class="hub-tile" onclick="openAdminSubTab('adm-debtors')">
+          <button type="button" class="hub-tile" onclick="openAdminSubTab('adm-debtors')">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
               <div class="hub-icon" style="background:var(--danger-soft); color:var(--danger);">💳</div>
               <span class="pill pill-debt" id="hubDebtBadge">0</span>
@@ -555,7 +555,7 @@
             </div>
           </button>
 
-          <button class="hub-tile" id="tileAdmSettings" onclick="openAdminSubTab('adm-settings')">
+          <button type="button" class="hub-tile" id="tileAdmSettings" onclick="openAdminSubTab('adm-settings')">
             <div class="hub-icon">⚙️</div>
             <div>
               <div class="hub-title">Курсы и доступ →</div>
@@ -563,7 +563,7 @@
             </div>
           </button>
 
-          <button class="hub-tile" id="tileAdmReports" onclick="openAdminSubTab('reports')">
+          <button type="button" class="hub-tile" id="tileAdmReports" onclick="openAdminSubTab('reports')">
             <div class="hub-icon">📊</div>
             <div>
               <div class="hub-title">Отчёты →</div>
@@ -571,7 +571,7 @@
             </div>
           </button>
 
-          <button class="hub-tile" onclick="openAdminSubTab('broadcast')">
+          <button type="button" class="hub-tile" onclick="openAdminSubTab('broadcast')">
             <div class="hub-icon">📢</div>
             <div>
               <div class="hub-title">Рассылка →</div>
@@ -606,8 +606,8 @@
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ПОСТУПИВШИЕ ЗАЯВКИ -->
       <section id="tab-adm-requests" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
-          <button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
+          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">Поступившие заявки (<span id="admRequestsCount">0</span>)</div>
         <div id="admRequestsList"></div>
@@ -616,17 +616,17 @@
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КЛИЕНТЫ -->
       <section id="tab-adm-clients" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
           <div class="section-sub">Показано: <b id="admClientsCount">0</b></div>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">Клиенты и менеджеры</div>
 
         <div class="card">
           <div class="filter-pills" id="cliFilterBar" style="flex-wrap:wrap;">
-            <button class="filter-pill active" onclick="setClientRoleFilter('ALL', this)">Все</button>
-            <button class="filter-pill" id="btnFilterPending" onclick="setClientRoleFilter('PENDING', this)">⏳ На одобрении <span id="pendingClientsPillBadge" style="display:none; background:var(--danger); color:#fff; padding:1px 5px; border-radius:99px; font-size:10px; margin-left:3px;">0</span></button>
-            <button class="filter-pill" id="btnFilterManagers" onclick="setClientRoleFilter('MANAGERS', this)">👑 Менеджеры</button>
-            <button class="filter-pill" onclick="setClientRoleFilter('BLOCKED', this)">⛔ Блок</button>
+            <button type="button" class="filter-pill active" onclick="setClientRoleFilter('ALL', this)">Все</button>
+            <button type="button" class="filter-pill" id="btnFilterPending" onclick="setClientRoleFilter('PENDING', this)">⏳ На одобрении <span id="pendingClientsPillBadge" style="display:none; background:var(--danger); color:#fff; padding:1px 5px; border-radius:99px; font-size:10px; margin-left:3px;">0</span></button>
+            <button type="button" class="filter-pill" id="btnFilterManagers" onclick="setClientRoleFilter('MANAGERS', this)">👑 Менеджеры</button>
+            <button type="button" class="filter-pill" id="btnFilterBlocked" onclick="setClientRoleFilter('BLOCKED', this)">⛔ Блок</button>
           </div>
           <input type="text" id="admClientSearch" placeholder="🔍 Поиск по имени, @нику или Chat ID..." oninput="renderAdminClients()">
           <div id="admClientsList"></div>
@@ -636,8 +636,8 @@
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: КАРТОЧКА-ДОСЬЕ КЛИЕНТА -->
       <section id="tab-adm-client-detail" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="backToAdminClientsList()">← К списку клиентов</button>
-          <button class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
+          <button type="button" class="btn-secondary" onclick="backToAdminClientsList()">← К списку клиентов</button>
+          <button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>
         </div>
         <div id="admClientDetailBody"></div>
       </section>
@@ -645,7 +645,7 @@
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ДОЛЖНИКИ -->
       <section id="tab-adm-debtors" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
           <div class="section-sub">Всего долг: <b style="color:var(--danger);" id="admDebtSubTotal">0.00 BYN</b></div>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">Текущие должники</div>
@@ -658,7 +658,7 @@
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: НАСТРОЙКИ -->
       <section id="tab-adm-settings" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
           <div class="section-sub">Синхронизация с таблицей</div>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">Курсы и доступ</div>
@@ -709,19 +709,19 @@
           <label class="field-label">Реквизиты и условия получения</label>
           <textarea id="setRequisites" rows="4"></textarea>
 
-          <button class="btn-primary" id="btnSaveSet" onclick="saveSettings()">Сохранить изменения в таблицу</button>
+          <button type="button" class="btn-primary" id="btnSaveSet" onclick="saveSettings()">Сохранить изменения в таблицу</button>
         </div>
       </section>
 
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: ОТЧЁТЫ -->
       <section id="tab-reports" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
           <div class="section-sub" id="repUpdatedAt">Аналитика</div>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">Аналитика и отчёты</div>
 
-        <button class="btn-brand" style="margin-bottom:12px;" onclick="sendAnalyticsToTgFromApp(this)">
+        <button type="button" class="btn-brand" style="margin-bottom:12px;" onclick="sendAnalyticsToTgFromApp(this)">
           <span>✈️ Прислать сводку отчётов в Telegram</span>
         </button>
 
@@ -763,7 +763,7 @@
       <!-- ОТДЕЛЬНАЯ ВКЛАДКА АДМИНКИ: РАССЫЛКА -->
       <section id="tab-broadcast" class="tab">
         <div class="section-head">
-          <button class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
+          <button type="button" class="btn-secondary" onclick="openAdminSubTab('admin')">← В Админку</button>
           <div class="section-sub">Получателей: <b id="bcRecipientsCount">0 чел.</b></div>
         </div>
         <div class="section-title" style="margin: 0 2px 12px;">Массовая рассылка</div>
@@ -777,9 +777,9 @@
 
           <label class="field-label">Быстрые шаблоны (нажмите, чтобы подставить):</label>
           <div class="presets">
-            <button class="preset-pill" onclick="applyBroadcastTemplate('RATE')">📉 Снижение курса ¥</button>
-            <button class="preset-pill" onclick="applyBroadcastTemplate('BATCH')">📦 Сбор новой партии</button>
-            <button class="preset-pill" onclick="applyBroadcastTemplate('DEBT')">💳 Напоминание об оплате</button>
+            <button type="button" class="preset-pill" onclick="applyBroadcastTemplate('RATE')">📉 Снижение курса ¥</button>
+            <button type="button" class="preset-pill" onclick="applyBroadcastTemplate('BATCH')">📦 Сбор новой партии</button>
+            <button type="button" class="preset-pill" onclick="applyBroadcastTemplate('DEBT')">💳 Напоминание об оплате</button>
           </div>
 
           <label class="field-label">2. Текст сообщения (теги: {имя}, {долг})</label>
@@ -790,7 +790,7 @@
             <span>Прикрепить кнопку «📱 Открыть приложение»</span>
           </label>
 
-          <button class="btn-primary" id="btnRunBroadcast" onclick="runBroadcastFromApp()">
+          <button type="button" class="btn-primary" id="btnRunBroadcast" onclick="runBroadcastFromApp()">
             <span>📢 Запустить рассылку</span>
             <span>→</span>
           </button>
@@ -805,7 +805,7 @@
     <div class="modal-sheet">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <div style="font-size:17px; font-weight:800;">Как узнать точную цену в ¥</div>
-        <button class="theme-btn" onclick="closePoizonGuide()">✕</button>
+        <button type="button" class="theme-btn" onclick="closePoizonGuide()">✕</button>
       </div>
       <div style="font-size:13px; line-height:1.55; color:var(--text-sec);">
         <p style="margin-top:0;"><b style="color:var(--text);">1. Poizon (Dewu):</b><br>
@@ -813,7 +813,7 @@
         <p><b style="color:var(--text);">2. 1688 / Taobao / Pinduoduo:</b><br>
         Нажмите кнопку выбора цвета/модификации, чтобы увидеть финальную цену именно за нужный вариант (часто на обложке указана минимальная цена за аксессуар или мелкий опт).</p>
       </div>
-      <button class="btn-primary" style="margin-top:8px;" onclick="closePoizonGuide()">Понятно</button>
+      <button type="button" class="btn-primary" style="margin-top:8px;" onclick="closePoizonGuide()">Понятно</button>
     </div>
   </div>
 
@@ -822,23 +822,23 @@
     <div class="modal-sheet">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <div style="font-size:17px; font-weight:800;">⭐ Оставить отзыв</div>
-        <button class="theme-btn" onclick="closeReviewModal()">✕</button>
+        <button type="button" class="theme-btn" onclick="closeReviewModal()">✕</button>
       </div>
       <div style="text-align:center; margin-bottom:10px;" id="reviewStarsBar">
-        <button class="star-btn" onclick="setReviewStars(1)">⭐</button>
-        <button class="star-btn" onclick="setReviewStars(2)">⭐</button>
-        <button class="star-btn" onclick="setReviewStars(3)">⭐</button>
-        <button class="star-btn" onclick="setReviewStars(4)">⭐</button>
-        <button class="star-btn" onclick="setReviewStars(5)">⭐</button>
+        <button type="button" class="star-btn" onclick="setReviewStars(1)">⭐</button>
+        <button type="button" class="star-btn" onclick="setReviewStars(2)">⭐</button>
+        <button type="button" class="star-btn" onclick="setReviewStars(3)">⭐</button>
+        <button type="button" class="star-btn" onclick="setReviewStars(4)">⭐</button>
+        <button type="button" class="star-btn" onclick="setReviewStars(5)">⭐</button>
       </div>
       <textarea id="reviewTextInput" rows="3" placeholder="Напишите пару слов о скорости доставки, упаковке и работе байера..."></textarea>
-      <button class="btn-brand" id="btnSendReview" onclick="submitReviewFromModal()">
+      <button type="button" class="btn-brand" id="btnSendReview" onclick="submitReviewFromModal()">
         <span>Отправить отзыв</span>
       </button>
     </div>
   </div>
 
-  <!-- ПЛАВАЮЩАЯ НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+  <!-- ПЛАВАЮЮЩАЯ НИЖНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
   <nav class="dock-wrap" id="bottomNav">
     <div class="dock">
       <div class="dock-item active" onclick="switchTab('calc', this)">
@@ -880,8 +880,8 @@
     </div>
   </nav>
 
-  <script src="app.js?v=20261227"></script>
-  <script src="profile.js?v=20261227"></script>
-  <script src="admin.js?v=20261227"></script>
+  <script src="app.js?v=20261228"></script>
+  <script src="profile.js?v=20261228"></script>
+  <script src="admin.js?v=20261228"></script>
 </body>
 </html>
