@@ -218,10 +218,64 @@ function haptic(type) {
   else tg.HapticFeedback.impactOccurred(type || 'light');
 }
 
+let noticeToastTimer = null;
+
+function hideNoticeToast() {
+  const toast = document.getElementById('appNoticeToast');
+  if (toast) toast.classList.remove('show');
+  if (noticeToastTimer) {
+    clearTimeout(noticeToastTimer);
+    noticeToastTimer = null;
+  }
+}
+
 function showNotice(msg) {
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg && tg.showAlert) tg.showAlert(msg);
-  else alert(msg);
+  const text = String(msg || '').trim();
+  if (!text) return;
+
+  let wrap = document.getElementById('appNoticeToastWrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'appNoticeToastWrap';
+    wrap.className = 'notice-toast-wrap';
+    wrap.innerHTML =
+      '<div id="appNoticeToast" class="notice-toast" onclick="hideNoticeToast()">' +
+        '<div id="appNoticeToastText" class="notice-toast-text"></div>' +
+        '<div id="appNoticeToastBar" class="notice-toast-bar"></div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+  }
+
+  const toast = document.getElementById('appNoticeToast');
+  const textEl = document.getElementById('appNoticeToastText');
+  const barEl = document.getElementById('appNoticeToastBar');
+
+  toast.classList.remove('toast-success', 'toast-error', 'toast-warn', 'show');
+
+  if (text.indexOf('❌') !== -1 || text.indexOf('⛔') !== -1 || text.indexOf('Ошибка') !== -1) {
+    toast.classList.add('toast-error');
+  } else if (text.indexOf('⚠️') !== -1 || text.indexOf('Укажите') !== -1 || text.indexOf('Сначала') !== -1) {
+    toast.classList.add('toast-warn');
+  } else {
+    toast.classList.add('toast-success');
+  }
+
+  textEl.innerText = text;
+
+  const durationMs = text.length > 75 ? 4200 : 3000;
+  if (barEl) {
+    barEl.style.animation = 'none';
+    void barEl.offsetWidth;
+    barEl.style.animation = 'toastProgress ' + (durationMs / 1000) + 's linear forwards';
+  }
+
+  if (noticeToastTimer) clearTimeout(noticeToastTimer);
+  void toast.offsetWidth;
+  toast.classList.add('show');
+
+  noticeToastTimer = setTimeout(function() {
+    hideNoticeToast();
+  }, durationMs);
 }
 
 function openBotChat() {
