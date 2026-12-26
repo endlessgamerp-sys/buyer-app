@@ -90,9 +90,14 @@ function copyClientFullAddressAdmin(addrStr) {
 
 function adminSaveRequest(rowIdx, btn) {
   haptic('medium');
-  const inp = document.getElementById('admPrice_' + rowIdx);
+  const inpPrice = document.getElementById('admPrice_' + rowIdx);
+  const inpSize = document.getElementById('admSize_' + rowIdx);
+  const inpComment = document.getElementById('admBComment_' + rowIdx);
   const sel = document.getElementById('admStat_' + rowIdx);
-  const actPrice = inp ? inp.value.trim() : '';
+
+  const actPrice = inpPrice ? inpPrice.value.trim() : '';
+  const actSize = inpSize ? inpSize.value.trim() : '';
+  const bComment = inpComment ? inpComment.value.trim() : '';
   const st = sel ? sel.value : '';
 
   btn.disabled = true;
@@ -102,26 +107,28 @@ function adminSaveRequest(rowIdx, btn) {
     action: 'adminUpdateRequest',
     rowIdx: rowIdx,
     actualPrice: actPrice,
+    actualSize: actSize,
+    buyerComment: bComment,
     status: st
   })
   .then(function(res) {
     if (res && res.ok) {
       haptic('success');
       showNotice(st === 'Обработан'
-        ? '✅ Фактическая цена сохранена и отправлена клиенту на одобрение!'
+        ? '✅ Условия сохранены и отправлены клиенту на одобрение!'
         : (st === 'Перенесена в Заказы'
-          ? '✅ Заявка перенесена в лист «Заказы» (Название | Размер в E, ссылка в F)!'
+          ? '✅ Заказ перенесён в работу и удалён из списка заявок!'
           : '✅ Заявка обновлена!'));
       syncData(true);
     } else {
       btn.disabled = false;
-      btn.innerText = 'Сохранить';
+      btn.innerText = 'Сохранить и уведомить';
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
     }
   })
   .catch(function() {
     btn.disabled = false;
-    btn.innerText = 'Сохранить';
+    btn.innerText = 'Сохранить и уведомить';
   });
 }
 
@@ -597,30 +604,49 @@ function renderAdminSection(res, isBackgroundSync) {
   const admReqList = document.getElementById('admRequestsList');
   if (reqs.length > 0) {
     admReqList.innerHTML = reqs.map(function(r) {
-      const stOpts = ['Новая', 'Обработан', 'Одобрена', 'Перенесена в Заказы', 'Отменена'].map(function(s) {
+      const isApprovedByClient = (r.status === 'Одобрена');
+      // Статус «Одобрена» нельзя выбрать вручную — он отображается только если уже поставлен самим клиентом
+      const manualStatuses = ['Новая', 'Обработан', 'Перенесена в Заказы', 'Отменена'];
+      let stOpts = '';
+      if (isApprovedByClient) {
+        stOpts += '<option value="Одобрена" selected disabled>✅ Одобрена клиентом</option>';
+      }
+      stOpts += manualStatuses.map(function(s) {
         return '<option value="' + s + '"' + (r.status === s ? ' selected' : '') + '>' + s + '</option>';
       }).join('');
-      const badgeCls = r.status === 'Одобрена' ? 'pill-paid' : (r.status === 'Обработан' ? 'pill-wait' : 'pill-status');
 
-      return '<div class="req-card">' +
+      const badgeCls = isApprovedByClient ? 'pill-paid' : (r.status === 'Обработан' ? 'pill-wait' : 'pill-status');
+      const cardHighlightStyle = isApprovedByClient
+        ? ' style="border: 1.5px solid var(--brand); background: var(--brand-soft);"'
+        : '';
+
+      return '<div class="req-card"' + cardHighlightStyle + '>' +
         '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
           '<div style="font-size:14px; font-weight:700;">' + r.fullName + ' <span style="color:var(--text-sec); font-weight:500;">(' + r.nick + ')</span></div>' +
-          '<span class="pill ' + badgeCls + '">' + r.status + '</span>' +
+          '<span class="pill ' + badgeCls + '">' + (isApprovedByClient ? '✅ Одобрена' : r.status) + '</span>' +
         '</div>' +
         '<div style="font-size:13.5px; font-weight:700; margin-top:6px;">' + r.title + '</div>' +
         (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Ссылка на товар (' + r.platform + ')</a>') : '') +
-        '<div class="det-line" style="margin-top:6px;"><span>Размер / мод.:</span><b>' + r.size + ' (' + r.qty + ' шт.)</b></div>' +
-        '<div class="det-line"><span>Расчёт клиента:</span><b>' + (r.estCny > 0 ? (r.estCny + ' ¥/шт.') : 'не указано') + '</b></div>' +
-        (r.comment ? ('<div class="det-line"><span>Комментарий / параметры:</span><b>' + r.comment + '</b></div>') : '') +
+        '<div class="det-line" style="margin-top:6px;"><span>Размер клиента:</span><b>' + r.size + ' (' + r.qty + ' шт.)</b></div>' +
+        '<div class="det-line"><span>Цена клиента:</span><b>' + (r.estCny > 0 ? ((r.estCny * r.qty) + ' ¥' + (r.qty > 1 ? (' (' + r.estCny + ' ¥/шт.)') : '')) : 'не указано') + '</b></div>' +
+        (r.comment ? ('<div class="det-line"><span>Комментарий клиента:</span><b>' + r.comment + '</b></div>') : '') +
         '<div class="grid-2" style="margin-top:10px;">' +
           '<div>' +
             '<label class="field-label">Факт. цена (¥)</label>' +
             '<input type="number" step="0.01" id="admPrice_' + r.rowIdx + '" value="' + (r.actualCny > 0 ? r.actualCny : '') + '" placeholder="' + (r.estCny > 0 ? (r.estCny * r.qty) : '0.00') + '" style="margin-bottom:0;">' +
           '</div>' +
           '<div>' +
-            '<label class="field-label">Статус заявки</label>' +
-            '<select id="admStat_' + r.rowIdx + '" style="margin-bottom:0;">' + stOpts + '</select>' +
+            '<label class="field-label">Факт. размер / мод.</label>' +
+            '<input type="text" id="admSize_' + r.rowIdx + '" value="' + (r.actualSize || '').replace(/"/g, '&quot;') + '" placeholder="' + (r.size || 'Без изменений').replace(/"/g, '&quot;') + '" style="margin-bottom:0;">' +
           '</div>' +
+        '</div>' +
+        '<div style="margin-top:8px;">' +
+          '<label class="field-label">Комментарий для клиента (необязательно)</label>' +
+          '<input type="text" id="admBComment_' + r.rowIdx + '" value="' + (r.buyerComment || '').replace(/"/g, '&quot;') + '" placeholder="Например: 42.5 EU нет в наличии, есть 43 EU" style="margin-bottom:0;">' +
+        '</div>' +
+        '<div style="margin-top:8px;">' +
+          '<label class="field-label">Статус заявки</label>' +
+          '<select id="admStat_' + r.rowIdx + '" style="margin-bottom:0;">' + stOpts + '</select>' +
         '</div>' +
         '<button class="btn-primary" style="margin-top:10px; padding:10px;" onclick="adminSaveRequest(' + r.rowIdx + ', this)">Сохранить и уведомить</button>' +
       '</div>';
