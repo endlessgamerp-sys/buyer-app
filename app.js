@@ -508,7 +508,7 @@ function submitCartOrder() {
       saveCart();
       renderCart();
       showNotice('✅ Заказ отправлен! Ожидайте проверки фактической цены байером во вкладке «Оплата → Заказы на одобрение».');
-      syncData(true);
+      Data(true);
     } else {
       showNotice('❌ Ошибка отправки: ' + (res ? res.error : 'попробуйте позже'));
     }
@@ -751,7 +751,7 @@ function respondClientRequest(rowIdx, decision, btn) {
       showNotice(decision === 'APPROVE'
         ? '✅ Заказ одобрен! Байер получил уведомление и скоро переведёт его в работу.'
         : '❌ Позиция отменена и удалена.');
-      syncData(true);
+      Data(true);
     } else {
       if (parent) parent.querySelectorAll('button').forEach(function(b) { b.disabled = false; });
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
@@ -879,7 +879,7 @@ function submitDeliveryRequest() {
       haptic('success');
       document.getElementById('delivAddress').value = '';
       showNotice('✅ Адрес доставки передан байеру!');
-      syncData(true);
+      Data(true);
     } else {
       showNotice('❌ Ошибка отправки: ' + (res ? res.error : 'попробуйте позже'));
     }
@@ -1002,7 +1002,7 @@ function showAccessScreen(reason, res) {
   screen.classList.add('show');
 }
 
-function applyDataToUI(res, isBackgroundSync) {
+function applyDataToUI(res, isBackground) {
   if (!res || res.accessDenied) {
     showAccessScreen((res && res.denyReason) || 'NOT_TELEGRAM', res);
     return;
@@ -1067,14 +1067,14 @@ function applyDataToUI(res, isBackgroundSync) {
   renderNotifsTab(appData.notifications);
 
   if (typeof renderProfileSection === 'function') {
-    renderProfileSection(res, isBackgroundSync);
+    renderProfileSection(res, isBackground);
   }
 
   const adminHash = res.admin ? JSON.stringify(res.admin) : '';
-  if (!isBackgroundSync || adminHash !== lastAdminHash) {
+  if (!isBackground || adminHash !== lastAdminHash) {
     lastAdminHash = adminHash;
     if (typeof renderAdminSection === 'function') {
-      renderAdminSection(res, isBackgroundSync);
+      renderAdminSection(res, isBackground);
     }
   }
 }
@@ -1086,10 +1086,14 @@ function syncData(isBackgroundSync) {
     })
     .catch(function(err) {
       if (!isBackgroundSync) {
-        showAccessScreen(err && err.message === 'NO_GAS_URL' ? 'NO_URL' : 'NOT_TELEGRAM', null);
+        const msg = (err && err.message) ? err.message : 'UNKNOWN';
+        showAccessScreen(msg === 'NO_GAS_URL' ? 'NO_URL' : 'NOT_TELEGRAM', {
+          denyDetail: 'FETCH_FAIL: ' + msg + ' | URL=' + String(getGasUrl()).slice(0, 48)
+        });
       }
     });
 }
+
 
 function manualRefresh(btn) {
   haptic('light');
