@@ -1538,3 +1538,91 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   40% { opacity: 0.75; }
   100% { transform: translateX(-34px); opacity: 0; }
 }
+/* ВСПЛЫВАЮЩАЯ ВЕРХНЯЯ ШТОРКА УВЕДОМЛЕНИЙ (TOAST BANNER) */
+.notice-toast-wrap {
+  position: fixed;
+  top: 12px;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  padding: 0 14px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.notice-toast {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 15px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.38;
+  pointer-events: auto;
+  cursor: pointer;
+  transform: translateY(-130%) scale(0.95);
+  opacity: 0;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+
+.notice-toast.show {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.notice-toast.toast-success {
+  border-color: rgba(0, 168, 120, 0.38);
+  box-shadow: 0 14px 34px var(--brand-soft), 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.notice-toast.toast-error {
+  border-color: rgba(229, 57, 53, 0.42);
+  box-shadow: 0 14px 34px var(--danger-soft), 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.notice-toast.toast-warn {
+  border-color: rgba(217, 119, 6, 0.42);
+  box-shadow: 0 14px 34px var(--warn-soft), 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.notice-toast-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.notice-toast-bar {
+  position: absolute;
+  bottom: 0;
+  left: 14px;
+  right: 14px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--brand);
+  transform-origin: left center;
+  opacity: 0.75;
+}
+
+.notice-toast.toast-error .notice-toast-bar {
+  background: var(--danger);
+}
+
+.notice-toast.toast-warn .notice-toast-bar {
+  background: var(--warn);
+}
+
+@keyframes toastProgress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
