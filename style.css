@@ -158,13 +158,18 @@ input:focus, select:focus, textarea:focus {
   inset: 0;
   z-index: 900;
   background: var(--bg-page);
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 24px;
   text-align: center;
 }
+
+.access-screen.show {
+  display: flex;
+}
+
 
 .access-screen .access-box {
   width: 100%;
@@ -587,11 +592,15 @@ input:focus, select:focus, textarea:focus {
   background: rgba(9, 13, 22, 0.62);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
-  display: flex;
+  display: none;
   align-items: flex-end;
   justify-content: center;
   padding: 12px;
   animation: fadeIn 0.18s ease;
+}
+
+.modal-backdrop.show {
+  display: flex;
 }
 
 .modal-backdrop .modal-sheet {
