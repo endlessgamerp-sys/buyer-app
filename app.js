@@ -985,10 +985,11 @@ function showAccessScreen(reason, res) {
       btnTg.href = ['https:', '', 't.me', botUser.replace(/^@/, '')].join('/');
       btnTg.style.display = 'flex';
     }
-  } else {
+   } else {
     iconEl.innerText = '📱';
     titleEl.innerText = 'Откройте в Telegram';
-    descEl.innerText = 'Это приложение защищено криптографической проверкой Telegram и работает только внутри официального мессенджера Telegram.';
+    const detailStr = (res && res.denyDetail) ? ('\n\n[Код диагностики: ' + res.denyDetail + ']') : '';
+    descEl.innerText = 'Это приложение защищено криптографической проверкой Telegram и работает только внутри официального мессенджера Telegram.' + detailStr;
     if (botUser) {
       btnTg.href = ['https:', '', 't.me', botUser.replace(/^@/, '')].join('/');
       btnTg.style.display = 'flex';
