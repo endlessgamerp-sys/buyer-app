@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карманный байер</title>
-  <link rel="stylesheet" href="style.css?v=20261231">
+  <link rel="stylesheet" href="style.css?v=20270101">
   <script>document.write('<script src="https://telegram.org' + '/js/telegram-web-app.js"><\/script>');</script>
 </head>
 <body>
 
   <!-- ПОЛУПРОЗРАЧНЫЙ ЭКРАН ПЕРВИЧНОЙ ЗАГРУЗКИ (БЕГУЩИЙ ЧЕЛОВЕЧЕК С КОРОБКАМИ) -->
-  <div id="initialLoadingOverlay" style="position:fixed; inset:0; z-index:9999; background:rgba(246,247,249,0.78); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:24px; transition:opacity 0.28s ease;">
+  <div id="initialLoadingOverlay" style="position:fixed; inset:0; z-index:9999; background:rgba(244,246,249,0.78); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:24px; transition:opacity 0.28s ease;">
     <div style="text-align:center; max-width:280px;">
       <div id="initialLoaderAnimSlot" style="min-height:105px; display:flex; align-items:center; justify-content:center;"></div>
       <div style="font-size:16px; font-weight:800; color:var(--text); margin-top:6px;">Загружаем курс и данные...</div>
@@ -91,11 +91,11 @@
 
         <div class="order-hero-card stagger-1">
           <div class="hero-route-bar">
-            <div class="hero-node">🇨🇳 Китай</div>
+            <div class="hero-node"><span class="hero-node-icon">🇨🇳</span> Китай</div>
             <div class="hero-line"></div>
-            <div class="hero-node">📦 Склад КНР</div>
-            <div class="hero-line"></div>
-            <div class="hero-node">✈️ Доставка</div>
+            <div class="hero-node"><span class="hero-node-icon">📦</span> Склад КНР</div>
+            <div class="hero-line second"></div>
+            <div class="hero-node"><span class="hero-node-icon">✈️</span> Доставка</div>
           </div>
           <div class="steps-strip">
             <div class="step-chip"><b>1. Ссылка</b>Poizon, 1688, Taobao</div>
@@ -250,10 +250,15 @@
           <div class="section-sub">Активные заказы</div>
         </div>
 
-        <div class="wallet-card">
+        <!-- ИНТЕРАКТИВНАЯ ПЛАСТИКОВАЯ КАРТА -->
+        <div class="wallet-card" onclick="this.classList.remove('card-shimmer'); void this.offsetWidth; this.classList.add('card-shimmer'); haptic('light');">
           <div class="wallet-top">
             <span id="walletBrandLabel">КАРМАННЫЙ БАЙЕР • PAY</span>
-            <span>BYN</span>
+            <span>BYN • CARD</span>
+          </div>
+          <div class="wallet-card-mid">
+            <div class="emv-chip"></div>
+            <div class="wallet-nfc" id="walletCardNumber">•••• •••• •••• 2026</div>
           </div>
           <div class="wallet-debt-lbl">Остаток к доплате</div>
           <div class="wallet-debt-val" id="finDebt">0.00 BYN</div>
@@ -264,7 +269,7 @@
             </div>
             <div>
               <div class="wallet-stat-lbl">Внесено предоплаты</div>
-              <div class="wallet-stat-val" id="finPaid" style="color:#00d2a8;">0.00 BYN</div>
+              <div class="wallet-stat-val" id="finPaid" style="color:#00e5a8;">0.00 BYN</div>
             </div>
           </div>
         </div>
@@ -884,8 +889,8 @@
     </div>
   </nav>
 
-  <script src="app.js?v=20261231"></script>
-  <script src="profile.js?v=20261231"></script>
-  <script src="admin.js?v=20261231"></script>
+  <script src="app.js?v=20270101"></script>
+  <script src="profile.js?v=20270101"></script>
+  <script src="admin.js?v=20270101"></script>
 </body>
 </html>
