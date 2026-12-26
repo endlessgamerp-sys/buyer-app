@@ -20,6 +20,7 @@ const SHOE_SIZE_CHART = [
   { cm: 31.0, eu: '47.5', us: '13', uk: '12' }
 ];
 
+
 const CLOTH_SIZE_CHART = [
   { size: 'XS', hMin: 155, hMax: 165, wMin: 42, wMax: 54, ru: '42–44' },
   { size: 'S',  hMin: 163, hMax: 172, wMin: 52, wMax: 64, ru: '44–46' },
