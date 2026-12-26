@@ -62,45 +62,49 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ВЕРХНЯЯ ПАНЕЛЬ (ЗАЩИТА ОТ НАЛОЖЕНИЯ КУРСА НА ИМЯ КЛИЕНТА) */
+/* ВЕРХНЯЯ ПАНЕЛЬ (ДВУХУРОВНЕВАЯ: НАЗВАНИЕ + КУРС/КНОПКИ СВЕРХУ, ПРИВЕТСТВИЕ ОТДЕЛЬНОЙ СТРОКОЙ СНИЗУ) */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 50;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
-  padding: 10px 14px;
+  padding: 9px 12px;
 }
 
 .header-inner {
   max-width: 520px;
   margin: 0 auto;
   display: flex;
+  flex-direction: column;
+}
+
+.header-top-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   cursor: pointer;
   user-select: none;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
 }
 
 .brand-text {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
 }
 
 .brand-anim-icon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 10px;
   background: var(--brand-soft);
   color: var(--brand);
@@ -112,10 +116,11 @@ body {
 }
 
 .brand-title {
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: -0.25px;
+  letter-spacing: -0.3px;
   line-height: 1.15;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -124,7 +129,8 @@ body {
 .brand-sub {
   font-size: 11px;
   color: var(--text-sec);
-  margin-top: 1px;
+  margin-top: 2px;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,19 +139,19 @@ body {
 .header-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .rate-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 99px;
-  padding: 5px 9px;
-  font-size: 11px;
+  padding: 4px 8px;
+  font-size: 10.5px;
   font-weight: 700;
   box-shadow: var(--shadow-card);
   white-space: nowrap;
@@ -157,6 +163,7 @@ body {
   height: 6px;
   border-radius: 50%;
   background: var(--brand);
+  flex-shrink: 0;
   animation: pulseDot 2s infinite;
 }
 
@@ -166,8 +173,8 @@ body {
 }
 
 .theme-btn {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -176,7 +183,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13.5px;
   box-shadow: var(--shadow-card);
   position: relative;
   flex-shrink: 0;
@@ -198,6 +205,48 @@ body {
   border-radius: 50%;
   background: var(--brand);
   border: 2px solid var(--surface);
+}
+
+/* ОТДЕЛЬНАЯ СТРОКА ПРИВЕТСТВИЯ ПОД НАПРАВЛЕНИЕМ, КУРСОМ И КНОПКАМИ */
+.header-greeting-bar {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  border: 1px solid rgba(0, 168, 120, 0.22);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  width: 100%;
+  word-break: break-word;
+}
+
+/* АДАПТАЦИЯ ДЛЯ СВЕРХУЗКИХ ЭКРАНОВ (320-365px) */
+@media (max-width: 365px) {
+  .app-header {
+    padding: 8px 10px;
+  }
+  .brand-anim-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .brand-title {
+    font-size: 13px;
+  }
+  .brand-sub {
+    font-size: 10.5px;
+  }
+  .rate-chip {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+  .theme-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 12.5px;
+  }
 }
 
 /* КОНТЕЙНЕР И ВКЛАДКИ */
