@@ -1122,3 +1122,39 @@ window.addEventListener('DOMContentLoaded', function() {
     }
   }, 25000);
 });
+window.addEventListener('DOMContentLoaded', function() {
+  initTheme();
+  loadCart();
+  renderCart();
+
+  if (!getGasUrl()) {
+    showAccessScreen('NO_URL', null);
+    return;
+  }
+
+  let attempts = 0;
+  function bootWithTelegram() {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initData || attempts >= 15) {
+        syncData(false);
+        setInterval(function() {
+          if (document.visibilityState === 'visible') {
+            syncData(true);
+          }
+        }, 25000);
+        return;
+      }
+    }
+    attempts++;
+    if (attempts <= 15) {
+      setTimeout(bootWithTelegram, 100);
+    } else {
+      syncData(false);
+    }
+  }
+
+  bootWithTelegram();
+});
