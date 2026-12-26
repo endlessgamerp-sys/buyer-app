@@ -1,3 +1,6 @@
+window.onerror = function(msg, url, line) {
+  alert('JS ERROR: ' + msg + ' (line ' + line + ')');
+};
 let appData = {
   rateCny: 0.48,
   rateUsd: 3.25,
