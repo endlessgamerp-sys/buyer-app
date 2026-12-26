@@ -139,6 +139,7 @@ function renderAdminClientDetail() {
   }
 
   const isOwner = Boolean(appData.isOwner);
+  const isPending = (c.status === 'На одобрении');
   const isBlocked = (c.status === 'Заблокирован');
   const hasDebt = Number(c.debt) > 0.01;
   const nextStatus = isBlocked ? 'Активен' : 'Заблокирован';
@@ -153,9 +154,11 @@ function renderAdminClientDetail() {
   const roleBadge = c.isManager
     ? '<span class="pill pill-minsk">👑 Менеджер</span>'
     : '<span class="pill pill-status">Клиент</span>';
-  const accessBadge = isBlocked
-    ? '<span class="pill pill-debt">⛔ Заблокирован</span>'
-    : '<span class="pill pill-paid">🟢 Активен</span>';
+  const accessBadge = isPending
+    ? '<span class="pill pill-debt">⏳ На одобрении</span>'
+    : (isBlocked
+      ? '<span class="pill pill-debt">⛔ Заблокирован</span>'
+      : '<span class="pill pill-paid">🟢 Активен</span>');
 
   const fullAddr = [c.addrFio, c.addrPhone, c.addrCity, c.addrBranch].filter(Boolean).join(', ');
   const copyAddrBtn = fullAddr
@@ -168,13 +171,22 @@ function renderAdminClientDetail() {
       '<div class="det-line"><span>Выкуплено за всё время:</span><b>' + Number(c.issuedTotal || 0).toFixed(2) + ' BYN</b></div>'
     : '';
 
-  const mgrBtnHtml = (isOwner && c.chatId)
+  const mgrBtnHtml = (isOwner && c.chatId && !isPending)
     ? '<button class="btn-secondary" style="width:100%; padding:12px; border-radius:var(--radius-md); font-weight:700; margin-bottom:8px; ' +
         (c.isManager ? 'border-color:var(--warn); color:var(--warn);' : 'border-color:var(--brand); color:var(--brand);') +
       '" onclick="toggleManagerRole(\'' + safeChatId + '\', ' + (!c.isManager) + ', this)">' +
         (c.isManager ? '👑 Снять права менеджера' : '👑 Выдать права менеджера (+ Админ)') +
       '</button>'
     : '';
+
+  const accessButtonsHtml = isPending
+    ? '<div style="display:flex; gap:8px;">' +
+        '<button class="btn-approve" style="padding:12px; font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'Активен\', this)">✅ Одобрить доступ</button>' +
+        '<button class="btn-reject" style="padding:12px; font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'REJECT\', this)">❌ Отклонить</button>' +
+      '</div>'
+    : '<button class="' + (isBlocked ? 'btn-primary' : 'btn-reject') + '" style="width:100%; padding:12px; border-radius:var(--radius-md); font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'' + nextStatus + '\', this)">' +
+        (isBlocked ? '🔓 Разблокировать доступ' : '⛔ Заблокировать клиента') +
+      '</button>';
 
   box.innerHTML =
     '<div class="card">' +
@@ -226,9 +238,7 @@ function renderAdminClientDetail() {
         '<span>💬 Написать клиенту в Telegram</span>' +
       '</button>' +
       mgrBtnHtml +
-      '<button class="' + (isBlocked ? 'btn-primary' : 'btn-reject') + '" style="width:100%; padding:12px; border-radius:var(--radius-md); font-size:13.5px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'' + nextStatus + '\', this)">' +
-        (isBlocked ? '🔓 Разблокировать доступ' : '⛔ Заблокировать клиента') +
-      '</button>' +
+      accessButtonsHtml +
     '</div>';
 }
 
@@ -241,6 +251,7 @@ function renderAdminClients() {
   const query = (document.getElementById('admClientSearch').value || '').trim().toLowerCase();
 
   const filtered = appData.admin.clients.filter(function(c) {
+    if (clientRoleFilter === 'PENDING' && c.status !== 'На одобрении') return false;
     if (clientRoleFilter === 'MANAGERS' && !c.isManager) return false;
     if (clientRoleFilter === 'BLOCKED' && c.status !== 'Заблокирован') return false;
     if (!query) return true;
@@ -257,6 +268,7 @@ function renderAdminClients() {
   }
 
   listEl.innerHTML = filtered.map(function(c) {
+    const isPending = (c.status === 'На одобрении');
     const isBlocked = (c.status === 'Заблокирован');
     const safeLogin = c.login.replace(/'/g, "\\'");
     const initial = String(c.fullName || c.login || 'К').charAt(0).toUpperCase();
@@ -265,20 +277,28 @@ function renderAdminClients() {
       : initial;
 
     const mgrBadge = c.isManager ? ' <span class="pill pill-minsk" style="padding:2px 6px; font-size:10px;">👑 Менеджер</span>' : '';
+    const pendBadge = isPending ? ' <span class="pill pill-debt" style="padding:2px 6px; font-size:10px;">⏳ На одобрении</span>' : '';
     const blkBadge = isBlocked ? ' <span class="pill pill-debt" style="padding:2px 6px; font-size:10px;">⛔ Блок</span>' : '';
     const debtBadge = Number(c.debt) > 0.01 ? (' • <span style="color:var(--danger); font-weight:700;">долг ' + Number(c.debt).toFixed(2) + ' BYN</span>') : '';
 
-    return '<div class="cli-row" style="cursor:pointer;" onclick="openAdminClientDetail(\'' + safeLogin + '\')">' +
+    const rightSideHtml = isPending
+      ? '<div style="display:flex; gap:5px; flex-shrink:0;" onclick="event.stopPropagation()">' +
+          '<button class="btn-approve" style="padding:6px 10px; font-size:11.5px; border-radius:9px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'Активен\', this)">✅</button>' +
+          '<button class="btn-reject" style="padding:6px 10px; font-size:11.5px; border-radius:9px;" onclick="toggleClientBlock(\'' + safeLogin + '\', \'REJECT\', this)">❌</button>' +
+        '</div>'
+      : '<div style="font-size:15px; font-weight:700; color:var(--text-sec); padding-left:6px;">→</div>';
+
+    return '<div class="cli-row" style="cursor:pointer;' + (isPending ? ' background:var(--danger-soft); margin:0 -8px 6px; padding:10px 8px; border-radius:12px; border-bottom:none;' : '') + '" onclick="openAdminClientDetail(\'' + safeLogin + '\')">' +
       '<div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">' +
         '<div class="profile-avatar" style="width:38px; height:38px; border-radius:12px; font-size:15px;">' + avHtml + '</div>' +
         '<div style="min-width:0; flex:1;">' +
-          '<div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.fullName + mgrBadge + blkBadge + '</div>' +
+          '<div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.fullName + mgrBadge + pendBadge + blkBadge + '</div>' +
           '<div style="font-size:11px; color:var(--text-sec); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' +
             c.login + (isOwner && c.issuedTotal > 0 ? (' • ' + Number(c.issuedTotal).toFixed(0) + ' BYN') : '') + debtBadge +
           '</div>' +
         '</div>' +
       '</div>' +
-      '<div style="font-size:15px; font-weight:700; color:var(--text-sec); padding-left:6px;">→</div>' +
+      rightSideHtml +
     '</div>';
   }).join('');
 
@@ -289,23 +309,30 @@ function renderAdminClients() {
 
 function toggleClientBlock(login, newStatus, btn) {
   haptic('medium');
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   callGasJsonp({
     action: 'toggleClientStatus',
     login: login,
     status: newStatus
   })
   .then(function(res) {
-    btn.disabled = false;
+    if (btn) btn.disabled = false;
     if (res && res.ok) {
       haptic('success');
-      showNotice(newStatus === 'Заблокирован' ? '⛔ Доступ клиента заблокирован' : '✅ Доступ клиента восстановлен');
+      if (newStatus === 'REJECT') {
+        selectedAdminClientLogin = null;
+        showNotice('❌ Заявка клиента отклонена и удалена.');
+      } else if (newStatus === 'Заблокирован') {
+        showNotice('⛔ Доступ клиента заблокирован');
+      } else {
+        showNotice('✅ Клиент одобрен! Приветственное письмо отправлено в Telegram.');
+      }
       syncData(true);
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
     }
   })
-  .catch(function() { btn.disabled = false; });
+  .catch(function() { if (btn) btn.disabled = false; });
 }
 
 function toggleManagerRole(targetChatId, makeManager, btn) {
@@ -554,6 +581,18 @@ function renderAdminSection(res, isBackgroundSync) {
   document.getElementById('admRequestsCount').innerText = reqs.length;
   document.getElementById('hubCliBadge').innerText = Array.isArray(res.admin.clients) ? res.admin.clients.length : 0;
   document.getElementById('hubDebtBadge').innerText = Array.isArray(res.admin.debtors) ? res.admin.debtors.length : 0;
+
+  const pendingCnt = Number(res.admin.pendingClientsCount) || 0;
+  const hubPendEl = document.getElementById('hubPendingCliBadge');
+  const pillPendEl = document.getElementById('pendingClientsPillBadge');
+  if (hubPendEl) {
+    hubPendEl.innerText = '⏳ ' + pendingCnt;
+    hubPendEl.style.display = pendingCnt > 0 ? 'inline-block' : 'none';
+  }
+  if (pillPendEl) {
+    pillPendEl.innerText = pendingCnt;
+    pillPendEl.style.display = pendingCnt > 0 ? 'inline-block' : 'none';
+  }
 
   const admReqList = document.getElementById('admRequestsList');
   if (reqs.length > 0) {
