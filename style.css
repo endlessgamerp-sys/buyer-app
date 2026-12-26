@@ -1027,9 +1027,14 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   border-color: rgba(0, 168, 120, 0.35);
 }
 
-.addr-card.saved {
+.addr-card.saved,
+.addr-card.addr-saved {
   border-color: var(--brand);
   background: linear-gradient(180deg, var(--surface) 0%, var(--brand-soft) 100%);
+}
+
+.addr-card.addr-dirty {
+  border-color: var(--warn);
 }
 
 .addr-status-pill {
@@ -1042,6 +1047,11 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .addr-status-pill.saved {
   background: var(--brand);
   color: #ffffff;
+}
+
+.addr-status-pill.dirty {
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 
 .addr-status-pill.empty {
@@ -1097,13 +1107,16 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   border-bottom: none;
 }
 
-.size-table tr.matched-row {
+.size-table tr.matched-row,
+.size-table tr.size-match {
   background: var(--brand-soft);
   font-weight: 800;
 }
 
-.size-table tr.matched-row td {
+.size-table tr.matched-row td,
+.size-table tr.size-match td {
   color: var(--brand);
+  font-weight: 800;
 }
 
 .star-btn {
@@ -1195,7 +1208,8 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
   justify-content: center;
   padding: 12px;
 }
-.modal-backdrop.show { display: flex; }
+.modal-backdrop.show,
+.modal-backdrop.open { display: flex; }
 
 .modal-sheet {
   width: 100%;
