@@ -36,23 +36,23 @@ let selectedReviewRating = 5;
 let activeGasApiUrl = '';
 
 const HEADER_ANIM_ICONS = [
-  '<svg class="anim-box" viewBox="0 0 36 36" width="24" height="24" fill="none">' +
+  '<svg class="anim-box" viewBox="0 0 36 36" width="26" height="26" fill="none">' +
     '<rect x="7" y="13" width="22" height="16" rx="3.5" fill="#d97706" stroke="#92400e" stroke-width="1.5"/>' +
     '<path d="M7 16L18 21L29 16" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/>' +
     '<path d="M18 21V29" stroke="#92400e" stroke-width="1.5"/>' +
     '<rect x="14" y="12" width="8" height="4" rx="1" fill="#fde68a"/>' +
   '</svg>',
-  '<svg class="anim-runner" viewBox="0 0 42 36" width="26" height="24" fill="none">' +
+  '<svg class="anim-runner" viewBox="0 0 42 36" width="28" height="26" fill="none">' +
     '<circle cx="14" cy="7.5" r="3" fill="#00a878"/>' +
     '<path d="M13 11.5L11 19.5L6.5 26M11 19.5L16.5 23.5L15 30M13 13.5L20.5 15.5" stroke="#00a878" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<rect x="20" y="10.5" width="13" height="10" rx="2.5" fill="#f59e0b" stroke="#b45309" stroke-width="1.4"/>' +
     '<path d="M20 14.5H33" stroke="#fef3c7" stroke-width="1.3"/>' +
   '</svg>',
-  '<svg class="anim-plane" viewBox="0 0 36 36" width="24" height="24" fill="none">' +
+  '<svg class="anim-plane" viewBox="0 0 36 36" width="26" height="26" fill="none">' +
     '<path d="M6 26C12 27 21 24 28 16" stroke="#00a878" stroke-width="1.8" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>' +
     '<path d="M29 9L13 16.5L18.5 19L21 24.5L29 9Z" fill="#00a878" stroke="#047857" stroke-width="1.3" stroke-linejoin="round"/>' +
   '</svg>',
-  '<svg class="anim-bag" viewBox="0 0 36 36" width="24" height="24" fill="none">' +
+  '<svg class="anim-bag" viewBox="0 0 36 36" width="26" height="26" fill="none">' +
     '<path d="M13 13V10.5C13 7.7 15.2 5.5 18 5.5C20.8 5.5 23 7.7 23 10.5V13" stroke="#00a878" stroke-width="2.2" stroke-linecap="round"/>' +
     '<path d="M8.5 13H27.5L29 28.5C29.1 29.6 28.2 30.5 27.1 30.5H8.9C7.8 30.5 6.9 29.6 7 28.5L8.5 13Z" fill="#00a878"/>' +
     '<circle cx="14" cy="17.5" r="1.4" fill="#ffffff"/>' +
@@ -172,11 +172,11 @@ function applyTheme(mode) {
   if (mode === 'dark') {
     document.body.classList.add('dark');
     if (btn) btn.innerText = '☀️';
-    if (ov) ov.style.background = 'rgba(15,17,21,0.82)';
+    if (ov) ov.style.background = 'rgba(11,14,20,0.82)';
   } else {
     document.body.classList.remove('dark');
     if (btn) btn.innerText = '🌙';
-    if (ov) ov.style.background = 'rgba(246,247,249,0.78)';
+    if (ov) ov.style.background = 'rgba(244,246,249,0.78)';
   }
 }
 
@@ -362,7 +362,6 @@ function applyBrandIdentity(res) {
   if (hSub) hSub.innerText = bSub;
   if (wLabel) wLabel.innerText = bTitle.toUpperCase() + ' • PAY';
 }
-
 function getClientTierBadgeText(issuedTotal) {
   const sum = Number(issuedTotal) || 0;
   if (sum >= 1500) return '👑 VIP-клиент';
@@ -404,6 +403,12 @@ function syncData(isBackgroundSync) {
         cliBadge.innerHTML =
           '<span>Привет, ' + greetingName + '!</span>' +
           '<span class="header-status-pill">' + tierLabel + '</span>';
+      }
+
+      const cardNumEl = document.getElementById('walletCardNumber');
+      if (cardNumEl && res.resolvedChatId) {
+        const tail = String(res.resolvedChatId).replace(/\D/g, '').slice(-4).padStart(4, '0');
+        cardNumEl.innerText = '•••• •••• •••• ' + tail;
       }
 
       document.getElementById('finDebt').innerText = res.fin.debt.toFixed(2) + ' BYN';
@@ -832,6 +837,15 @@ function switchTab(tabName, navEl) {
   document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
   const target = document.getElementById('tab-' + tabName);
   if (target) target.classList.add('active');
+
+  if (tabName === 'finance') {
+    const wCard = document.querySelector('#tab-finance .wallet-card');
+    if (wCard) {
+      wCard.classList.remove('card-shimmer');
+      void wCard.offsetWidth;
+      wCard.classList.add('card-shimmer');
+    }
+  }
 
   if (navEl) {
     document.querySelectorAll('.dock-item').forEach(function(n) { n.classList.remove('active'); });
