@@ -172,11 +172,11 @@ function applyTheme(mode) {
   if (mode === 'dark') {
     document.body.classList.add('dark');
     if (btn) btn.innerText = '☀️';
-    if (ov) ov.style.background = 'rgba(11,14,20,0.82)';
+    if (ov) ov.style.background = 'rgba(9,12,18,0.82)';
   } else {
     document.body.classList.remove('dark');
     if (btn) btn.innerText = '🌙';
-    if (ov) ov.style.background = 'rgba(244,246,249,0.78)';
+    if (ov) ov.style.background = 'rgba(238,242,247,0.78)';
   }
 }
 
@@ -369,6 +369,60 @@ function getClientTierBadgeText(issuedTotal) {
   return '🥉 Старт';
 }
 
+function applyWalletCardTierTheme(issuedTotal) {
+  const wCard = document.getElementById('clientWalletCard') || document.querySelector('#tab-finance .wallet-card');
+  const tierTag = document.getElementById('walletCardTierLabel');
+  if (!wCard) return;
+
+  const sum = Number(issuedTotal) || 0;
+  wCard.classList.remove('tier-platinum', 'tier-gold');
+
+  if (sum >= 1500) {
+    wCard.classList.add('tier-gold');
+    if (tierTag) tierTag.innerText = '👑 VIP GOLD';
+  } else if (sum >= 500) {
+    wCard.classList.add('tier-platinum');
+    if (tierTag) tierTag.innerText = '🥈 PLATINUM';
+  } else {
+    if (tierTag) tierTag.innerText = '🥉 START';
+  }
+}
+
+function openChatIdModal(e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  haptic('medium');
+  const fullId = String(appData.resolvedChatId || '').trim();
+  const dispEl = document.getElementById('fullChatIdDisplay');
+  if (dispEl) {
+    dispEl.innerText = fullId || 'Не определён';
+  }
+  const modal = document.getElementById('chatIdModal');
+  if (modal) modal.classList.add('show');
+}
+
+function closeChatIdModal() {
+  const modal = document.getElementById('chatIdModal');
+  if (modal) modal.classList.remove('show');
+}
+
+function copyFullChatId() {
+  haptic('light');
+  const fullId = String(appData.resolvedChatId || '').trim();
+  if (!fullId) {
+    showNotice('Chat ID не найден');
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(fullId).then(function() {
+      haptic('success');
+      showNotice('📋 Chat ID скопирован: ' + fullId);
+      closeChatIdModal();
+    });
+  } else {
+    showNotice('Ваш Chat ID: ' + fullId);
+  }
+}
+
 function syncData(isBackgroundSync) {
   return callGasJsonp({ action: 'getData' })
     .then(function(res) {
@@ -405,10 +459,17 @@ function syncData(isBackgroundSync) {
           '<span class="header-status-pill">' + tierLabel + '</span>';
       }
 
+      applyWalletCardTierTheme(res.issuedTotalByn);
+
       const cardNumEl = document.getElementById('walletCardNumber');
-      if (cardNumEl && res.resolvedChatId) {
-        const tail = String(res.resolvedChatId).replace(/\D/g, '').slice(-4).padStart(4, '0');
-        cardNumEl.innerText = '•••• •••• •••• ' + tail;
+      if (cardNumEl) {
+        const cleanId = String(res.resolvedChatId || '').replace(/\D/g, '');
+        if (cleanId) {
+          const tail = cleanId.slice(-4).padStart(4, '0');
+          cardNumEl.innerText = 'ID •••• ' + tail + ' ↗';
+        } else {
+          cardNumEl.innerText = 'ID •••• —';
+        }
       }
 
       document.getElementById('finDebt').innerText = res.fin.debt.toFixed(2) + ' BYN';
@@ -839,7 +900,7 @@ function switchTab(tabName, navEl) {
   if (target) target.classList.add('active');
 
   if (tabName === 'finance') {
-    const wCard = document.querySelector('#tab-finance .wallet-card');
+    const wCard = document.getElementById('clientWalletCard') || document.querySelector('#tab-finance .wallet-card');
     if (wCard) {
       wCard.classList.remove('card-shimmer');
       void wCard.offsetWidth;
