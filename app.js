@@ -1,6 +1,3 @@
-window.onerror = function(msg, url, line) {
-  alert('JS ERROR: ' + msg + ' (line ' + line + ')');
-};
 let appData = {
   rateCny: 0.48,
   rateUsd: 3.25,
@@ -50,7 +47,8 @@ const STORAGE_CART_KEY = 'buyer_cart_v2';
 const STORAGE_URL_KEY = 'buyer_gas_url_v1';
 const STORAGE_THEME_KEY = 'buyer_theme_v1';
 
-const DEFAULT_GAS_EXEC_URL = 'https://google.com';
+// ВСТАВЬТЕ СЮДА ВАШ АКТУАЛЬНЫЙ URL ИЗ ЯЧЕЙКИ B13 (ЗАКАНЧИВАЕТСЯ НА /exec)
+const DEFAULT_GAS_EXEC_URL = '';
 
 function getGasUrl() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -63,7 +61,10 @@ function getGasUrl() {
     const saved = localStorage.getItem(STORAGE_URL_KEY);
     if (saved && saved.indexOf('/exec') !== -1) return saved;
   } catch (e) {}
-  return DEFAULT_GAS_EXEC_URL;
+  if (DEFAULT_GAS_EXEC_URL && DEFAULT_GAS_EXEC_URL.indexOf('/exec') !== -1) {
+    return DEFAULT_GAS_EXEC_URL;
+  }
+  return '';
 }
 
 function saveManualGasUrl() {
@@ -508,7 +509,7 @@ function submitCartOrder() {
       saveCart();
       renderCart();
       showNotice('✅ Заказ отправлен! Ожидайте проверки фактической цены байером во вкладке «Оплата → Заказы на одобрение».');
-      Data(true);
+      syncData(true);
     } else {
       showNotice('❌ Ошибка отправки: ' + (res ? res.error : 'попробуйте позже'));
     }
@@ -751,7 +752,7 @@ function respondClientRequest(rowIdx, decision, btn) {
       showNotice(decision === 'APPROVE'
         ? '✅ Заказ одобрен! Байер получил уведомление и скоро переведёт его в работу.'
         : '❌ Позиция отменена и удалена.');
-      Data(true);
+      syncData(true);
     } else {
       if (parent) parent.querySelectorAll('button').forEach(function(b) { b.disabled = false; });
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
@@ -879,7 +880,7 @@ function submitDeliveryRequest() {
       haptic('success');
       document.getElementById('delivAddress').value = '';
       showNotice('✅ Адрес доставки передан байеру!');
-      Data(true);
+      syncData(true);
     } else {
       showNotice('❌ Ошибка отправки: ' + (res ? res.error : 'попробуйте позже'));
     }
@@ -960,41 +961,41 @@ function showAccessScreen(reason, res) {
   const manualBox = document.getElementById('manualUrlSetupBox');
   const btnTg = document.getElementById('btnOpenBotTg');
 
-  manualBox.style.display = 'none';
-  btnTg.style.display = 'none';
+  if (manualBox) manualBox.style.display = 'none';
+  if (btnTg) btnTg.style.display = 'none';
 
   if (reason === 'NO_URL') {
-    iconEl.innerText = '🔗';
-    titleEl.innerText = 'Подключение таблицы';
-    descEl.innerText = 'Вставьте ссылку развертывания Google Apps Script (/exec), чтобы подключить приложение к вашей таблице:';
-    manualBox.style.display = 'block';
+    if (iconEl) iconEl.innerText = '🔗';
+    if (titleEl) titleEl.innerText = 'Подключение таблицы';
+    if (descEl) descEl.innerText = 'Вставьте ссылку развертывания Google Apps Script (/exec), чтобы подключить приложение к вашей таблице:';
+    if (manualBox) manualBox.style.display = 'block';
   } else if (reason === 'GLOBAL_BLOCK') {
-    iconEl.innerText = '🛠';
-    titleEl.innerText = 'Техническое обслуживание';
-    descEl.innerText = 'Сервис «' + brand + '» временно приостановлен администратором. Попробуйте зайти позже.';
+    if (iconEl) iconEl.innerText = '🛠';
+    if (titleEl) titleEl.innerText = 'Техническое обслуживание';
+    if (descEl) descEl.innerText = 'Сервис «' + brand + '» временно приостановлен администратором. Попробуйте зайти позже.';
   } else if (reason === 'USER_BLOCKED') {
-    iconEl.innerText = '⛔';
-    titleEl.innerText = 'Доступ ограничен';
-    descEl.innerText = 'Ваш аккаунт заблокирован администратором сервиса «' + brand + '».';
+    if (iconEl) iconEl.innerText = '⛔';
+    if (titleEl) titleEl.innerText = 'Доступ ограничен';
+    if (descEl) descEl.innerText = 'Ваш аккаунт заблокирован администратором сервиса «' + brand + '».';
   } else if (reason === 'PENDING_APPROVAL') {
-    iconEl.innerText = '⏳';
-    titleEl.innerText = 'Заявка на рассмотрении';
-    descEl.innerText = 'Ваша заявка на доступ в «' + brand + '» уже отправлена байеру! Как только администратор подтвердит её, приложение откроется автоматически.';
+    if (iconEl) iconEl.innerText = '⏳';
+    if (titleEl) titleEl.innerText = 'Заявка на рассмотрении';
+    if (descEl) descEl.innerText = 'Ваша заявка на доступ в «' + brand + '» уже отправлена байеру! Как только администратор подтвердит её, приложение откроется автоматически.';
   } else if (reason === 'NOT_REGISTERED') {
-    iconEl.innerText = '🔐';
-    titleEl.innerText = 'Закрытый клуб «' + brand + '»';
-    descEl.innerText = 'Для получения доступа перейдите в Telegram-бот и нажмите /start — ваша заявка будет передана байеру на одобрение.';
-    if (botUser) {
-      btnTg.href = 'https://t.me' + botUser.replace(/^@/, '');
+    if (iconEl) iconEl.innerText = '🔐';
+    if (titleEl) titleEl.innerText = 'Закрытый клуб «' + brand + '»';
+    if (descEl) descEl.innerText = 'Для получения доступа перейдите в Telegram-бот и нажмите /start — ваша заявка будет передана байеру на одобрение.';
+    if (botUser && btnTg) {
+      btnTg.href = ['https:', '', 't.me', botUser.replace(/^@/, '')].join('/');
       btnTg.style.display = 'flex';
     }
   } else {
-    iconEl.innerText = '📱';
+    if (iconEl) iconEl.innerText = '📱';
     titleEl.innerText = 'Откройте в Telegram';
     const detailStr = (res && res.denyDetail) ? ('\n\n[' + res.denyDetail + ']') : '';
-    descEl.innerText = 'Это приложение защищено криптографической проверкой Telegram и работает только внутри официального мессенджера Telegram.' + detailStr;
-    if (botUser) {
-      btnTg.href = 'https://t.me' + botUser.replace(/^@/, '');
+    if (descEl) descEl.innerText = 'Это приложение защищено криптографической проверкой Telegram и работает только внутри официального мессенджера Telegram.' + detailStr;
+    if (botUser && btnTg) {
+      btnTg.href = ['https:', '', 't.me', botUser.replace(/^@/, '')].join('/');
       btnTg.style.display = 'flex';
     }
   }
@@ -1027,10 +1028,6 @@ function applyDataToUI(res, isBackground) {
 
   applyVirtualCardTierTheme(res.issuedTotalByn, fName);
 
-  // Обновляем показатели на виртуальной карте оплаты:
-  // 1) Центр карты: Баланс клиента (столбец R)
-  // 2) Левый нижний блок: Сумма активных заказов
-  // 3) Правый нижний блок: Долг по активным заказам
   const balVal = Number(res.balance) || 0;
   const activeTotalVal = Number(res.fin && res.fin.total) || 0;
   const activeDebtVal = Number(res.fin && res.fin.debt) || 0;
@@ -1039,12 +1036,8 @@ function applyDataToUI(res, isBackground) {
   const payTotalEl = document.getElementById('payTotal');
   const payDebtEl = document.getElementById('payDebt');
 
-  if (payBalanceEl) {
-    payBalanceEl.innerText = balVal.toFixed(2) + ' BYN';
-  }
-  if (payTotalEl) {
-    payTotalEl.innerText = activeTotalVal.toFixed(2) + ' BYN';
-  }
+  if (payBalanceEl) payBalanceEl.innerText = balVal.toFixed(2) + ' BYN';
+  if (payTotalEl) payTotalEl.innerText = activeTotalVal.toFixed(2) + ' BYN';
   if (payDebtEl) {
     payDebtEl.innerText = activeDebtVal.toFixed(2) + ' BYN';
     payDebtEl.style.color = activeDebtVal > 0.01 ? '#fca5a5' : '#6ee7b7';
@@ -1088,12 +1081,11 @@ function syncData(isBackgroundSync) {
       if (!isBackgroundSync) {
         const msg = (err && err.message) ? err.message : 'UNKNOWN';
         showAccessScreen(msg === 'NO_GAS_URL' ? 'NO_URL' : 'NOT_TELEGRAM', {
-          denyDetail: 'FETCH_FAIL: ' + msg + ' | URL=' + String(getGasUrl()).slice(0, 48)
+          denyDetail: 'FETCH_FAIL: ' + msg
         });
       }
     });
 }
-
 
 function manualRefresh(btn) {
   haptic('light');
@@ -1106,30 +1098,6 @@ function manualRefresh(btn) {
   });
 }
 
-window.addEventListener('DOMContentLoaded', function() {
-  initTheme();
-  loadCart();
-  renderCart();
-
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) {
-    tg.ready();
-    tg.expand();
-  }
-
-  if (!getGasUrl()) {
-    showAccessScreen('NO_URL', null);
-    return;
-  }
-
-  syncData(false);
-
-  setInterval(function() {
-    if (document.visibilityState === 'visible') {
-      syncData(true);
-    }
-  }, 25000);
-});
 window.addEventListener('DOMContentLoaded', function() {
   initTheme();
   loadCart();
