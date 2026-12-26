@@ -50,6 +50,25 @@ function getResolvedAvatarSrc(p) {
   return '';
 }
 
+function updateHeaderProfileAvatar(avatarSrc, hasWishlist) {
+  const profToggleBtn = document.getElementById('profileToggleBtn');
+  if (!profToggleBtn) return;
+
+  const dotDisplay = hasWishlist ? 'block' : 'none';
+  const wishDotHtml = '<span class="profile-dot" id="profileWishDot" style="display:' + dotDisplay + ';"></span>';
+
+  if (avatarSrc) {
+    profToggleBtn.classList.add('has-avatar');
+    profToggleBtn.innerHTML =
+      '<img class="header-btn-avatar" src="' + avatarSrc + '" alt="avatar" ' +
+      'onerror="this.parentNode.classList.remove(\'has-avatar\'); this.parentNode.innerHTML=\'<span>👤</span>' + wishDotHtml.replace(/"/g, '&quot;') + '\'">' +
+      wishDotHtml;
+  } else {
+    profToggleBtn.classList.remove('has-avatar');
+    profToggleBtn.innerHTML = '<span>👤</span>' + wishDotHtml;
+  }
+}
+
 function toggleProfileTab() {
   haptic('light');
   const profTab = document.getElementById('tab-profile');
@@ -123,8 +142,10 @@ function renderProfileSection(res, isBackgroundSync) {
     loginEl.innerText = (uName ? (uName + ' • ') : '') + 'ID: ' + chatId;
   }
 
+  const avatarSrc = getResolvedAvatarSrc(p);
+  const wishList = Array.isArray(p.wishlist) ? p.wishlist : [];
+
   if (avatarEl) {
-    const avatarSrc = getResolvedAvatarSrc(p);
     const fallbackChar = fullName ? fullName.charAt(0).toUpperCase().replace(/'/g, '') : '👤';
     if (avatarSrc) {
       avatarEl.innerHTML = '<img src="' + avatarSrc + '" alt="avatar" onerror="this.parentNode.innerText=\'' + fallbackChar + '\'">';
@@ -132,6 +153,8 @@ function renderProfileSection(res, isBackgroundSync) {
       avatarEl.innerText = fallbackChar;
     }
   }
+
+  updateHeaderProfileAvatar(avatarSrc, wishList.length > 0);
 
   const issuedSum = Number(res.issuedTotalByn) || 0;
   const tierBadge = document.getElementById('profTierBadge');
@@ -166,7 +189,6 @@ function renderProfileSection(res, isBackgroundSync) {
     if (hintEl) hintEl.innerText = 'До уровня «🥈 Постоянный» (500 BYN) осталось ' + (500 - issuedSum).toFixed(0) + ' BYN';
   }
 
-  const wishList = Array.isArray(p.wishlist) ? p.wishlist : [];
   const wishBadge = document.getElementById('wishlistCountBadge');
   const wishDot = document.getElementById('profileWishDot');
   if (wishBadge) wishBadge.innerText = wishList.length;
@@ -774,6 +796,9 @@ function handleAvatarFileSelect(event) {
       const avatarEl = document.getElementById('profAvatar');
       if (avatarEl) avatarEl.innerHTML = '<img src="' + dataUrl + '" alt="avatar">';
 
+      const hasWish = Array.isArray(appData.profile.wishlist) && appData.profile.wishlist.length > 0;
+      updateHeaderProfileAvatar(dataUrl, hasWish);
+
       callGasJsonp({
         action: 'saveProfile',
         avatarUrl: dataUrl,
@@ -868,12 +893,12 @@ function submitReviewFromModal() {
 function shareBotWithFriend() {
   haptic('light');
   const botUser = String(appData.botUsername || '').replace(/^@/, '').trim();
-  const botUrl = botUser ? ('https://t.me' + botUser) : window.location.href;
+  const botUrl = botUser ? ['https:', '', 't.me', botUser].join('/') : window.location.href;
   const shareText = 'Заказываю оригинальные вещи и кроссовки с Poizon, 1688 и Taobao в Минск через «' + (appData.brandTitle || 'Карманный байер') + '» 🇨🇳✈️';
 
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.openTelegramLink && botUser) {
-    const shareUrl = 'https://t.me' + encodeURIComponent(botUrl) + '&text=' + encodeURIComponent(shareText);
+    const shareUrl = ['https:', '', 't.me', 'share', 'url'].join('/') + '?url=' + encodeURIComponent(botUrl) + '&text=' + encodeURIComponent(shareText);
     tg.openTelegramLink(shareUrl);
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(shareText + '\n' + botUrl).then(function() {
