@@ -33,6 +33,23 @@ let currentArchiveBatchFilter = null;
 let isAddressFormDirty = false;
 let isSizesFormDirty = false;
 
+function getResolvedAvatarSrc(p) {
+  const fromProfile = String((p && (p.avatarUrl || p.avatar)) || '').trim();
+  if (fromProfile && (fromProfile.indexOf('data:image') === 0 || fromProfile.indexOf('http') === 0)) {
+    return fromProfile;
+  }
+  try {
+    const localAv = localStorage.getItem('buyer_avatar_v1') || '';
+    if (localAv && (localAv.indexOf('data:image') === 0 || localAv.indexOf('http') === 0)) {
+      return localAv;
+    }
+  } catch (e) {}
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const tgPhoto = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.photo_url;
+  if (tgPhoto) return String(tgPhoto);
+  return '';
+}
+
 function toggleProfileTab() {
   haptic('light');
   const profTab = document.getElementById('tab-profile');
@@ -107,11 +124,12 @@ function renderProfileSection(res, isBackgroundSync) {
   }
 
   if (avatarEl) {
-    if (p.avatarUrl && p.avatarUrl.indexOf('data:image') === 0) {
-      avatarEl.innerHTML = '<img src="' + p.avatarUrl + '" alt="avatar">';
+    const avatarSrc = getResolvedAvatarSrc(p);
+    const fallbackChar = fullName ? fullName.charAt(0).toUpperCase().replace(/'/g, '') : '👤';
+    if (avatarSrc) {
+      avatarEl.innerHTML = '<img src="' + avatarSrc + '" alt="avatar" onerror="this.parentNode.innerText=\'' + fallbackChar + '\'">';
     } else {
-      const initial = fullName ? fullName.charAt(0).toUpperCase() : '👤';
-      avatarEl.innerText = initial;
+      avatarEl.innerText = fallbackChar;
     }
   }
 
@@ -188,7 +206,7 @@ function renderProfileSection(res, isBackgroundSync) {
     if (fWeight) fWeight.value = p.weightKg || '';
   }
 
-  renderLiveSizeTables();
+  renderLiveSizeTables(true);
   renderWishlistPage(wishList);
   renderArchiveBatchesList(archList);
 }
@@ -230,6 +248,7 @@ function saveDeliveryAddressOnly() {
 
   const payload = {
     action: 'saveProfile',
+    avatarUrl: getResolvedAvatarSrc(appData.profile || {}),
     addrFio: document.getElementById('profAddrFio').value.trim(),
     addrPhone: document.getElementById('profAddrPhone').value.trim(),
     addrCity: document.getElementById('profAddrCity').value.trim(),
@@ -286,7 +305,8 @@ function fillSavedDeliveryAddress() {
   }
 }
 
-function renderLiveSizeTables() {
+function renderLiveSizeTables(skipDirtyFlag) {
+  if (!skipDirtyFlag) isSizesFormDirty = true;
   const footRaw = String(document.getElementById('profFootInput').value || '').replace(',', '.');
   const footVal = parseFloat(footRaw) || 0;
   const heightVal = parseFloat(document.getElementById('profHeightInput').value) || 0;
@@ -385,6 +405,7 @@ function saveSizesOnly() {
 
   const payload = {
     action: 'saveProfile',
+    avatarUrl: getResolvedAvatarSrc(appData.profile || {}),
     addrFio: document.getElementById('profAddrFio').value.trim(),
     addrPhone: document.getElementById('profAddrPhone').value.trim(),
     addrCity: document.getElementById('profAddrCity').value.trim(),
@@ -604,7 +625,7 @@ function renderArchiveBatchesList(archivedOrders) {
       totalByn += Number(o.totalByn) || 0;
       totalCny += Number(o.cny) || 0;
       totalWeight += Number(o.weight) || 0;
-      const d = String(o.issuedDate || o.date || '').trim();
+      const d = String(o.issuedDate || o.deliveredAt || o.updatedAt || o.date || '').trim();
       if (d) latestDate = d;
     });
 
@@ -682,7 +703,7 @@ function renderArchiveBatchItemsView(batchName, items) {
     const totalByn = Number(o.totalByn) || 0;
     const paidByn = Number(o.paidByn) || totalByn;
     const weight = Number(o.weight) || 0;
-    const dateStr = String(o.issuedDate || o.date || '').trim();
+    const dateStr = String(o.issuedDate || o.deliveredAt || o.updatedAt || o.date || '').trim();
 
     const delivText = weight > 0
       ? (delivByn.toFixed(2) + ' BYN (' + weight.toFixed(3) + ' кг)')
@@ -745,22 +766,31 @@ function handleAvatarFileSelect(event) {
       const sy = (img.height - minSide) / 2;
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.80);
+      try { localStorage.setItem('buyer_avatar_v1', dataUrl); } catch (err) {}
+      if (!appData.profile) appData.profile = {};
+      appData.profile.avatarUrl = dataUrl;
+
       const avatarEl = document.getElementById('profAvatar');
       if (avatarEl) avatarEl.innerHTML = '<img src="' + dataUrl + '" alt="avatar">';
 
       callGasJsonp({
-        action: 'saveAvatar',
-        avatarUrl: dataUrl
+        action: 'saveProfile',
+        avatarUrl: dataUrl,
+        addrFio: (document.getElementById('profAddrFio') && document.getElementById('profAddrFio').value.trim()) || appData.profile.addrFio || '',
+        addrPhone: (document.getElementById('profAddrPhone') && document.getElementById('profAddrPhone').value.trim()) || appData.profile.addrPhone || '',
+        addrCity: (document.getElementById('profAddrCity') && document.getElementById('profAddrCity').value.trim()) || appData.profile.addrCity || '',
+        addrBranch: (document.getElementById('profAddrBranch') && document.getElementById('profAddrBranch').value.trim()) || appData.profile.addrBranch || '',
+        footCm: (document.getElementById('profFootInput') && document.getElementById('profFootInput').value.trim()) || appData.profile.footCm || '',
+        heightCm: (document.getElementById('profHeightInput') && document.getElementById('profHeightInput').value.trim()) || appData.profile.heightCm || '',
+        weightKg: (document.getElementById('profWeightInput') && document.getElementById('profWeightInput').value.trim()) || appData.profile.weightKg || ''
       })
       .then(function(res) {
         if (res && res.ok) {
           haptic('success');
-          if (!appData.profile) appData.profile = {};
-          appData.profile.avatarUrl = dataUrl;
           showNotice('✅ Фото профиля обновлено!');
         } else {
-          showNotice('❌ Не удалось сохранить фото');
+          showNotice('⚠️ Фото сохранено локально');
         }
       })
       .catch(function() {});
@@ -842,7 +872,7 @@ function shareBotWithFriend() {
   const shareText = 'Заказываю оригинальные вещи и кроссовки с Poizon, 1688 и Taobao в Минск через «' + (appData.brandTitle || 'Карманный байер') + '» 🇨🇳✈️';
 
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg && tg.openTelegramLink) {
+  if (tg && tg.openTelegramLink && botUser) {
     const shareUrl = 'https://t.me' + encodeURIComponent(botUrl) + '&text=' + encodeURIComponent(shareText);
     tg.openTelegramLink(shareUrl);
   } else if (navigator.clipboard && navigator.clipboard.writeText) {
