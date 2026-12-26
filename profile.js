@@ -32,6 +32,7 @@ const CLOTH_SIZE_CHART = [
 let currentArchiveBatchFilter = null;
 let isAddressFormDirty = false;
 let isSizesFormDirty = false;
+let wishlistSyncLockUntil = 0;
 
 function getResolvedAvatarSrc(p) {
   const fromProfile = String((p && (p.avatarUrl || p.avatar)) || '').trim();
@@ -143,7 +144,14 @@ function renderProfileSection(res, isBackgroundSync) {
   }
 
   const avatarSrc = getResolvedAvatarSrc(p);
-  const wishList = Array.isArray(p.wishlist) ? p.wishlist : [];
+  const isWishLocked = Date.now() < wishlistSyncLockUntil;
+  const wishList = isWishLocked
+    ? ((appData.profile && Array.isArray(appData.profile.wishlist)) ? appData.profile.wishlist : [])
+    : (Array.isArray(p.wishlist) ? p.wishlist : []);
+
+  if (isWishLocked && appData.profile) {
+    res.profile.wishlist = wishList;
+  }
 
   if (avatarEl) {
     const fallbackChar = fullName ? fullName.charAt(0).toUpperCase().replace(/'/g, '') : '👤';
@@ -461,6 +469,33 @@ function saveSizesOnly() {
       showNotice('❌ Ошибка сети при сохранении параметров');
     });
 }
+function clearCalcFormFields() {
+  const titleEl = document.getElementById('itemTitleInput');
+  const linkEl = document.getElementById('itemLinkInput');
+  const sizeEl = document.getElementById('itemSizeInput');
+  const qtyEl = document.getElementById('itemQtyInput');
+  const commentEl = document.getElementById('itemCommentInput');
+  const cnyEl = document.getElementById('cnyInput');
+  const weightEl = document.getElementById('weightInput');
+  const badgeEl = document.getElementById('detectedPlatformBadge');
+
+  if (titleEl) titleEl.value = '';
+  if (linkEl) linkEl.value = '';
+  if (sizeEl) sizeEl.value = '';
+  if (qtyEl) qtyEl.value = '1';
+  if (commentEl) commentEl.value = '';
+  if (cnyEl) cnyEl.value = '';
+  if (weightEl) weightEl.value = '';
+  if (badgeEl) badgeEl.innerHTML = '';
+
+  if (typeof detectedPlatform !== 'undefined') {
+    detectedPlatform = '';
+  }
+  if (typeof recalc === 'function') {
+    recalc();
+  }
+}
+
 function addCurrentToWishlist() {
   const title = document.getElementById('itemTitleInput').value.trim();
   const link = document.getElementById('itemLinkInput').value.trim();
@@ -489,6 +524,7 @@ function addCurrentToWishlist() {
     addedAt: new Date().toLocaleDateString('ru-RU')
   });
 
+  clearCalcFormFields();
   saveWishlistToServer(currentList, '🤍 Товар добавлен в вишлист!');
 }
 
@@ -497,6 +533,7 @@ function removeWishlistItem(idx) {
   const currentList = Array.isArray(appData.profile && appData.profile.wishlist)
     ? appData.profile.wishlist.slice()
     : [];
+  if (idx < 0 || idx >= currentList.length) return;
   currentList.splice(idx, 1);
   saveWishlistToServer(currentList, '🗑 Удалено из вишлиста');
 }
@@ -529,6 +566,7 @@ function moveWishlistItemToCart(idx) {
 }
 
 function saveWishlistToServer(newList, toastMsg) {
+  wishlistSyncLockUntil = Date.now() + 12000;
   if (!appData.profile) appData.profile = {};
   appData.profile.wishlist = newList;
   renderWishlistPage(newList);
@@ -544,12 +582,17 @@ function saveWishlistToServer(newList, toastMsg) {
   })
   .then(function(res) {
     if (res && res.ok) {
+      wishlistSyncLockUntil = Date.now() + 2500;
       haptic('success');
       if (toastMsg) showNotice(toastMsg);
-      syncData(true);
+    } else {
+      wishlistSyncLockUntil = 0;
+      showNotice('❌ Не удалось синхронизировать вишлист');
     }
   })
-  .catch(function() {});
+  .catch(function() {
+    wishlistSyncLockUntil = 0;
+  });
 }
 
 function renderWishlistPage(list) {
