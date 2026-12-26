@@ -168,30 +168,47 @@ function getRawInitData() {
 
 function applyTheme(mode) {
   const btn = document.getElementById('themeToggleBtn');
+  const ov = document.getElementById('initialLoadingOverlay');
   if (mode === 'dark') {
     document.body.classList.add('dark');
-    if (btn) btn.innerText = '🌙';
+    if (btn) btn.innerText = '☀️';
+    if (ov) ov.style.background = 'rgba(15,17,21,0.82)';
   } else {
     document.body.classList.remove('dark');
-    if (btn) btn.innerText = '☀️';
+    if (btn) btn.innerText = '🌙';
+    if (ov) ov.style.background = 'rgba(246,247,249,0.78)';
   }
 }
 
-function toggleThemeManual() {
+window.toggleThemeManual = function() {
   haptic('light');
-  const next = document.body.classList.contains('dark') ? 'light' : 'dark';
-  localStorage.setItem('buyer_theme', next);
+  const isDarkNow = document.body.classList.contains('dark');
+  const next = isDarkNow ? 'light' : 'dark';
+  try { localStorage.setItem('buyer_theme', next); } catch (e) {}
   applyTheme(next);
-}
+};
 
 function initTheme() {
-  const saved = localStorage.getItem('buyer_theme');
-  if (saved) {
+  let saved = '';
+  try { saved = localStorage.getItem('buyer_theme') || ''; } catch (e) {}
+  if (saved === 'dark' || saved === 'light') {
     applyTheme(saved);
     return;
   }
   const tg = window.Telegram && window.Telegram.WebApp;
-  applyTheme((tg && tg.colorScheme === 'dark') ? 'dark' : 'light');
+  const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const initialMode = (tg && tg.colorScheme === 'dark') || (!tg && sysDark) ? 'dark' : 'light';
+  applyTheme(initialMode);
+
+  if (tg && tg.onEvent) {
+    tg.onEvent('themeChanged', function() {
+      let userOverride = '';
+      try { userOverride = localStorage.getItem('buyer_theme') || ''; } catch (e) {}
+      if (!userOverride) {
+        applyTheme(tg.colorScheme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  }
 }
 
 function haptic(type) {
@@ -257,10 +274,10 @@ function callGasJsonp(paramsObj) {
 }
 
 window.onload = function() {
+  initTheme();
   const loaderSlot = document.getElementById('initialLoaderAnimSlot');
   if (loaderSlot) loaderSlot.innerHTML = getDeliveryRunnerSceneHtml();
 
-  initTheme();
   cycleHeaderIcon(false);
   setInterval(function() { cycleHeaderIcon(false); }, 5500);
 
@@ -373,9 +390,10 @@ function syncData(isBackgroundSync) {
       document.getElementById('rateBadge').innerText = '1¥ = ' + res.rateCny.toFixed(3) + ' BYN';
 
       const cliBadge = document.getElementById('headerClientBadge');
-      if (res.resolvedUsername) {
+      const greetingName = String(res.clientFullName || res.resolvedUsername || '').trim();
+      if (cliBadge && greetingName) {
         cliBadge.style.display = 'block';
-        cliBadge.innerText = 'Вы вошли как ' + res.resolvedUsername;
+        cliBadge.innerText = 'Привет, ' + greetingName + '!';
       }
 
       document.getElementById('finDebt').innerText = res.fin.debt.toFixed(2) + ' BYN';
@@ -421,7 +439,6 @@ function syncData(isBackgroundSync) {
       hideInitialLoader();
     });
 }
-
 function getStatusPillClass(st) {
   if (st === 'Ожидает выкупа') return 'pill-wait';
   if (st === 'Выкуплен') return 'pill-bought';
@@ -536,7 +553,7 @@ function renderBatchOrdersDetailView(batchName, activeList) {
   if (!box) return;
 
   if (titleEl) titleEl.innerText = '📦 ' + batchName;
-  if (subEl) subEl.innerText = 'Позиций в поставке: ' + activeList.length + ' шт. Нажмите на карточку, чтобы открыть чек';
+  if (subEl) subEl.innerText = 'Позиций в поставке: ' + activeList.length + ' шт. Нажмите на кнопку посылки для открытия чека';
 
   box.innerHTML = activeList.map(function(o) {
     const isDebt = o.debtByn > 0.01;
@@ -546,19 +563,23 @@ function renderBatchOrdersDetailView(batchName, activeList) {
       ? (o.deliveryByn.toFixed(2) + ' BYN (' + o.weight.toFixed(3) + ' кг)')
       : 'ожидает взвешивания';
 
-    return '<div class="order-card" onclick="this.classList.toggle(\'open\')">' +
+    return '<div class="order-card" role="button" tabindex="0" onclick="this.classList.toggle(\'open\'); haptic(\'light\');">' +
       '<div class="order-top">' +
         '<div class="order-name">' + o.name + '</div>' +
-        '<div style="font-size:13px; color:var(--text-sec); font-weight:700;">▾</div>' +
+        '<div class="order-chevron">▾</div>' +
       '</div>' +
       (o.link ? ('<a class="cart-link" href="' + o.link + '" target="_blank" onclick="event.stopPropagation()">🔗 Ссылка на товар</a>') : '') +
-      '<div class="badges-row" style="margin-top:6px;">' +
+      '<div class="badges-row" style="margin-top:8px;">' +
         '<span class="pill ' + getStatusPillClass(o.status) + '">' + o.status + '</span>' +
         (isDebt
           ? '<span class="pill pill-debt">Доплата: ' + o.debtByn.toFixed(2) + ' BYN</span>'
           : '<span class="pill pill-paid">Оплачено ✓</span>') +
       '</div>' +
       '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;"></div></div>' +
+      '<div class="order-tap-hint">' +
+        '<span>Итого: <b style="color:var(--text);">' + o.totalByn.toFixed(2) + ' BYN</b></span>' +
+        '<span style="color:var(--brand); font-weight:700;">Детализация чека →</span>' +
+      '</div>' +
       '<div class="order-details">' +
         '<div class="det-line"><span>Цена в Китае:</span><b>' + (o.cny > 0 ? o.cny + ' ¥' : '—') + '</b></div>' +
         '<div class="det-line"><span>Выкуп (с комиссией):</span><b>' + o.buyoutByn.toFixed(2) + ' BYN</b></div>' +
@@ -671,8 +692,8 @@ function renderClientRequests(reqs) {
       (r.buyerComment ? ('<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--warn-soft); color:var(--text); font-size:12.5px; line-height:1.4;">💬 <b>Комментарий байера:</b> ' + r.buyerComment + '</div>') : '') +
       (isNeedConfirm ? (
         '<div style="display:flex; gap:8px; margin-top:10px;">' +
-          '<button class="btn-approve" onclick="respondClientRequest(' + r.rowIdx + ', \'APPROVE\', this)">✅ Одобрить</button>' +
-          '<button class="btn-reject" onclick="respondClientRequest(' + r.rowIdx + ', \'REJECT\', this)">❌ Отказаться</button>' +
+          '<button type="button" class="btn-approve" onclick="respondClientRequest(' + r.rowIdx + ', \'APPROVE\', this)">✅ Одобрить</button>' +
+          '<button type="button" class="btn-reject" onclick="respondClientRequest(' + r.rowIdx + ', \'REJECT\', this)">❌ Отказаться</button>' +
         '</div>'
       ) : '') +
     '</div>';
@@ -713,6 +734,11 @@ function renderNotifsSection(notifs, unread) {
     badge.style.display = 'none';
   }
 
+  const clearAllBtn = document.getElementById('btnClearAllNotifs');
+  if (clearAllBtn) {
+    clearAllBtn.style.display = (notifs && notifs.length > 0) ? 'inline-flex' : 'none';
+  }
+
   const box = document.getElementById('notifsContainer');
   if (!notifs || notifs.length === 0) {
     box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:36px 16px;">' +
@@ -724,14 +750,61 @@ function renderNotifsSection(notifs, unread) {
   }
 
   box.innerHTML = notifs.map(function(n) {
+    const delBtn = n.rowIdx
+      ? '<button type="button" class="notif-del-btn" onclick="deleteSingleNotification(' + n.rowIdx + ', this)" title="Удалить событие">✕</button>'
+      : '';
     return '<div class="notif-card ' + (n.isNew ? 'unread' : '') + '">' +
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">' +
-        '<span style="font-size:13.5px; font-weight:700;">' + n.title + '</span>' +
-        '<span style="font-size:10.5px; color:var(--text-sec);">' + n.date + '</span>' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:5px;">' +
+        '<span style="font-size:13.5px; font-weight:700; flex:1;">' + n.title + '</span>' +
+        '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">' +
+          '<span style="font-size:10.5px; color:var(--text-sec);">' + n.date + '</span>' +
+          delBtn +
+        '</div>' +
       '</div>' +
       '<div style="font-size:12.5px; color:var(--text-sec); line-height:1.45; white-space:pre-line;">' + n.body + '</div>' +
     '</div>';
   }).join('');
+}
+
+function deleteSingleNotification(rowIdx, btn) {
+  haptic('light');
+  if (btn) btn.disabled = true;
+  appData.notifications = (appData.notifications || []).filter(function(n) { return n.rowIdx !== rowIdx; });
+  lastNotifsHash = JSON.stringify(appData.notifications) + '_0';
+  renderNotifsSection(appData.notifications, 0);
+
+  callGasJsonp({
+    action: 'deleteNotification',
+    mode: 'ONE',
+    rowIdx: rowIdx
+  })
+  .then(function() {
+    syncData(true);
+  })
+  .catch(function() {});
+}
+
+function clearAllNotifications() {
+  if (!appData.notifications || appData.notifications.length === 0) return;
+  haptic('medium');
+  if (!confirm('Очистить все события из истории?')) return;
+
+  appData.notifications = [];
+  lastNotifsHash = '[]_0';
+  renderNotifsSection([], 0);
+
+  callGasJsonp({
+    action: 'deleteNotification',
+    mode: 'ALL'
+  })
+  .then(function(res) {
+    if (res && res.ok) {
+      haptic('success');
+      showNotice('🗑 История событий очищена');
+      syncData(true);
+    }
+  })
+  .catch(function() {});
 }
 
 function openNotificationsTab(navEl) {
@@ -974,7 +1047,7 @@ function renderCart() {
       '</div>' +
       '<div style="text-align:right; flex-shrink:0;">' +
         '<div style="font-size:13.5px; font-weight:800; color:var(--brand);">' + lineCalc.totalAll.toFixed(2) + ' BYN</div>' +
-        '<button class="btn-secondary" style="padding:3px 7px; font-size:11px; margin-top:4px; color:var(--danger);" onclick="removeCartItem(' + idx + ')">✕</button>' +
+        '<button type="button" class="btn-secondary" style="padding:3px 7px; font-size:11px; margin-top:4px; color:var(--danger);" onclick="removeCartItem(' + idx + ')">✕</button>' +
       '</div>' +
     '</div>';
   }).join('');
