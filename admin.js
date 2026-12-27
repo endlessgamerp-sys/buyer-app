@@ -557,6 +557,7 @@ function adminSaveRequest(rowIdx, btn) {
 }
 
 function renderAdminClientDetail() {
+  if (!selectedAdminClientLogin) return;
   ensureAdminClientDetailSection();
   const box = document.getElementById('admClientDetailBody');
   if (!box || !appData || !appData.admin) return;
@@ -790,7 +791,6 @@ function toggleManagerRole(targetChatId, makeManager, btn) {
   })
   .catch(function() { btn.disabled = false; });
 }
-
 function recalcMargin() {
   const cny = parseFloat(document.getElementById('simCny').value) || 0;
   const w = parseFloat(document.getElementById('simWeight').value) || 0;
@@ -802,14 +802,22 @@ function recalcMargin() {
   }
 
   const s = (appData.admin && appData.admin.settings) ? appData.admin.settings : {};
+  const cnyClientRate = Number(s.rateCnyClient) || appData.rateCny || 0.48;
   const cnyCostRate = Number(s.rateCnyCost) || 0.45;
+  const usdRate = Number(s.rateUsd) || appData.rateUsd || 3.25;
+  const tariffUsd = Number(s.tariff) || appData.tariff || 5.5;
+  const feePct = s.feePct !== undefined ? (Number(s.feePct) / 100) : (appData.feePct || 0.10);
+  const minFee = s.minFee !== undefined ? Number(s.minFee) : (appData.minFee || 5.0);
   const insPct = (Number(s.insurancePct) || 2) / 100;
   const cargoRateUsd = (appData.admin && appData.admin.avgCargoCost) ? appData.admin.avgCargoCost : 4.30;
 
-  const clientCalc = calculateItemCost(cny, w, 1);
-  const revByn = clientCalc.totalAll;
+  const baseByn = cny > 0 ? Math.ceil((cny * cnyClientRate) * 10) / 10 : 0;
+  const feeByn = baseByn > 0 ? Math.max(baseByn * feePct, minFee) : 0;
+  const delivByn = w > 0 ? Math.ceil((w * tariffUsd * usdRate) * 10) / 10 : 0;
+
+  const revByn = baseByn + feeByn + delivByn;
   const itemCostByn = cny * cnyCostRate;
-  const cargoCostByn = w > 0 ? (w * cargoRateUsd * appData.rateUsd * (1 + insPct)) : 0;
+  const cargoCostByn = w > 0 ? (w * cargoRateUsd * usdRate * (1 + insPct)) : 0;
   const totalCostByn = itemCostByn + cargoCostByn;
   const profitByn = revByn - totalCostByn;
 
