@@ -34,6 +34,15 @@ let isAddressFormDirty = false;
 let isSizesFormDirty = false;
 let wishlistSyncLockUntil = 0;
 
+function escapeHtmlSafe(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getResolvedAvatarSrc(p) {
   const fromProfile = String((p && (p.avatarUrl || p.avatar)) || '').trim();
   if (fromProfile && (fromProfile.indexOf('data:image') === 0 || fromProfile.indexOf('http') === 0)) {
@@ -51,6 +60,14 @@ function getResolvedAvatarSrc(p) {
   return '';
 }
 
+function handleHeaderAvatarError(imgEl) {
+  const btn = imgEl && imgEl.parentNode;
+  if (!btn) return;
+  const hasDot = Boolean(btn.querySelector('.profile-dot') && btn.querySelector('.profile-dot').style.display === 'block');
+  btn.classList.remove('has-avatar');
+  btn.innerHTML = '<span>👤</span><span class="profile-dot" id="profileWishDot" style="display:' + (hasDot ? 'block' : 'none') + ';"></span>';
+}
+
 function updateHeaderProfileAvatar(avatarSrc, hasWishlist) {
   const profToggleBtn = document.getElementById('profileToggleBtn');
   if (!profToggleBtn) return;
@@ -61,8 +78,7 @@ function updateHeaderProfileAvatar(avatarSrc, hasWishlist) {
   if (avatarSrc) {
     profToggleBtn.classList.add('has-avatar');
     profToggleBtn.innerHTML =
-      '<img class="header-btn-avatar" src="' + avatarSrc + '" alt="avatar" ' +
-      'onerror="this.parentNode.classList.remove(\'has-avatar\'); this.parentNode.innerHTML=\'<span>👤</span>' + wishDotHtml.replace(/"/g, '&quot;') + '\'">' +
+      '<img class="header-btn-avatar" src="' + escapeHtmlSafe(avatarSrc) + '" alt="avatar" onerror="handleHeaderAvatarError(this)">' +
       wishDotHtml;
   } else {
     profToggleBtn.classList.remove('has-avatar');
@@ -154,9 +170,9 @@ function renderProfileSection(res, isBackgroundSync) {
   }
 
   if (avatarEl) {
-    const fallbackChar = fullName ? fullName.charAt(0).toUpperCase().replace(/'/g, '') : '👤';
+    const fallbackChar = fullName ? fullName.charAt(0).toUpperCase().replace(/[^A-ZА-ЯЁ0-9]/gi, '') || '👤' : '👤';
     if (avatarSrc) {
-      avatarEl.innerHTML = '<img src="' + avatarSrc + '" alt="avatar" onerror="this.parentNode.innerText=\'' + fallbackChar + '\'">';
+      avatarEl.innerHTML = '<img src="' + escapeHtmlSafe(avatarSrc) + '" alt="avatar" onerror="this.parentNode.innerText=\'' + fallbackChar + '\'">';
     } else {
       avatarEl.innerText = fallbackChar;
     }
@@ -198,9 +214,7 @@ function renderProfileSection(res, isBackgroundSync) {
   }
 
   const wishBadge = document.getElementById('wishlistCountBadge');
-  const wishDot = document.getElementById('profileWishDot');
   if (wishBadge) wishBadge.innerText = wishList.length;
-  if (wishDot) wishDot.style.display = wishList.length > 0 ? 'block' : 'none';
 
   const archList = Array.isArray(res.archivedOrders) ? res.archivedOrders : [];
   const archBadge = document.getElementById('archOrdersCountBadge');
@@ -614,15 +628,20 @@ function renderWishlistPage(list) {
 
   box.innerHTML = items.map(function(it, idx) {
     const calc = calculateItemCost(it.cny || 0, it.weight || 0, 1);
-    const meta = [it.platform, it.size, it.cny > 0 ? (it.cny + ' ¥') : '', it.weight > 0 ? ('~' + it.weight + ' кг') : ''].filter(Boolean).join(' • ');
+    const meta = [
+      it.platform ? escapeHtmlSafe(it.platform) : '',
+      it.size ? escapeHtmlSafe(it.size) : '',
+      it.cny > 0 ? (it.cny + ' ¥') : '',
+      it.weight > 0 ? ('~' + it.weight + ' кг') : ''
+    ].filter(Boolean).join(' • ');
 
     return '<div class="req-card">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">' +
-        '<div style="font-size:14.5px; font-weight:700; flex:1;">' + (it.title || 'Товар') + '</div>' +
+        '<div style="font-size:14.5px; font-weight:700; flex:1;">' + escapeHtmlSafe(it.title || 'Товар') + '</div>' +
         '<button type="button" class="notif-del-btn" onclick="removeWishlistItem(' + idx + ')" title="Удалить">✕</button>' +
       '</div>' +
       (meta ? ('<div style="font-size:12px; color:var(--text-sec); margin-bottom:6px;">' + meta + '</div>') : '') +
-      (it.link ? ('<a class="cart-link" href="' + it.link + '" target="_blank">🔗 Открыть карточку товара</a>') : '') +
+      (it.link ? ('<a class="cart-link" href="' + escapeHtmlSafe(it.link) + '" target="_blank">🔗 Открыть карточку товара</a>') : '') +
       '<div class="det-line" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">' +
         '<span>По курсу дня (' + appData.rateCny.toFixed(3) + '):</span>' +
         '<b style="color:var(--brand); font-size:15px;">' + calc.totalAll.toFixed(2) + ' BYN</b>' +
@@ -632,15 +651,6 @@ function renderWishlistPage(list) {
       '</button>' +
     '</div>';
   }).join('');
-}
-
-function escapeHtmlSafe(str) {
-  return String(str == null ? '' : str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function getNormalizedBatchKey(item) {
