@@ -212,28 +212,31 @@
 
     <!-- 4. ОПЛАТА И ДОСТАВКА -->
     <section id="tab-pay" class="tab">
-           <div class="virtual-card tier-start" id="virtualPayCard">
+               <div class="virtual-card tier-start" id="virtualPayCard">
         <div class="vcard-glow"></div>
 
+        <!-- 1. Верх: Название слева, статус справа на одном уровне -->
         <div class="vcard-top">
-          <div class="vcard-chip-row">
-            <div class="vcard-emv-chip"></div>
-            <div class="vcard-contactless">)))</div>
-          </div>
-          <div style="text-align:right;">
-            <div class="vcard-brand" id="vCardBrand">КАРМАННЫЙ БАЙЕР • PAY</div>
-            <div class="vcard-status-pill" id="vCardStatusPill">🥉 СТАРТ</div>
-          </div>
+          <span class="vcard-brand" id="vCardBrand">КАРМАННЫЙ БАЙЕР • PAY</span>
+          <span class="vcard-status-pill" id="vCardStatusPill">🥉 СТАРТ</span>
         </div>
 
-        <div class="vcard-balance-wrap">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div class="vcard-bal-label">Баланс клиента</div>
-            <span class="vcard-user" id="vCardUser">@username</span>
+        <!-- 2. Центр: EMV-чип слева + ID справа на одной линии -->
+        <div class="vcard-mid-row">
+          <div class="vcard-chip-wrap">
+            <div class="vcard-emv-chip"></div>
+            <span class="vcard-contactless">)))</span>
           </div>
+          <span class="vcard-number" id="vCardNumber" onclick="event.stopPropagation(); openFullChatIdModal()" title="Нажмите, чтобы открыть полный Chat ID">ID •••• •••• 0000</span>
+        </div>
+
+        <!-- 3. Баланс слева под чипом (без имени) -->
+        <div class="vcard-balance-wrap">
+          <div class="vcard-bal-label">Баланс клиента</div>
           <div class="vcard-bal-val" id="payBalance">0.00 BYN</div>
         </div>
 
+        <!-- 4. Низ карты: тонкая полоса-разделитель без рамки -->
         <div class="vcard-stats-row">
           <div class="vcard-stat-box">
             <div class="vcard-stat-lbl">Сумма активных заказов</div>
@@ -243,11 +246,6 @@
             <div class="vcard-stat-lbl">Долг по активным заказам</div>
             <div class="vcard-stat-num" id="payDebt">0.00 BYN</div>
           </div>
-        </div>
-
-        <div class="vcard-footer">
-          <span class="vcard-holder" id="vCardHolderName">КЛИЕНТ</span>
-          <span class="vcard-number" id="vCardNumber" onclick="openFullChatIdModal()" title="Нажмите, чтобы открыть полный Chat ID">ID •••• •••• 0000</span>
         </div>
       </div>
 
