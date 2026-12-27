@@ -78,14 +78,6 @@ body {
   box-shadow: var(--shadow-lg);
 }
 
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
 .header-inner {
   max-width: 520px;
   margin: 0 auto;
@@ -220,14 +212,6 @@ body {
   display: block;
 }
 
-.route-hero {
-  background: linear-gradient(135deg, var(--brand), var(--brand-hover));
-  color: #fff;
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  margin-bottom: 12px;
-  box-shadow: var(--shadow-sm);
-}
 
 .route-badge-top {
   display: inline-block;
@@ -846,28 +830,6 @@ textarea {
 .notif-del-btn:hover {
   background: var(--danger-soft);
   color: var(--danger);
-}
-
-.virtual-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  padding: 18px;
-  margin-bottom: 12px;
-  color: #fff;
-  box-shadow: var(--shadow-lg);
-}
-
-.virtual-card.tier-start {
-  background: linear-gradient(135deg, #0f766e 0%, #059669 52%, #0284c7 100%);
-}
-
-.virtual-card.tier-platinum {
-  background: linear-gradient(135deg, #1e293b 0%, #334155 55%, #64748b 100%);
-}
-
-.virtual-card.tier-gold {
-  background: linear-gradient(135deg, #92400e 0%, #b45309 50%, #d97706 100%);
 }
 
 .vcard-glow {
