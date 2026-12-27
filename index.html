@@ -67,29 +67,34 @@
     <!-- 1. ЗАКАЗАТЬ (КАЛЬКУЛЯТОР + ВИШЛИСТ + КОРЗИНА) -->
     <section id="tab-calc" class="tab active">
       <div class="route-hero">
-        <div class="route-badge-top">🇨🇳 Экспресс-карго из Китая в Беларусь 🇧🇾</div>
-        <div class="route-3-steps">
-          <div class="route-step">
-            <div class="route-step-ico">🇨🇳</div>
-            <div class="route-step-lbl">Китай</div>
-            <div class="route-step-sub">Выкуп</div>
-          </div>
-          <div class="route-step">
-            <div class="route-step-ico">✈️</div>
-            <div class="route-step-lbl">Карго</div>
-            <div class="route-step-sub">10–14 дн.</div>
-          </div>
-          <div class="route-step">
-            <div class="route-step-ico">🇧🇾</div>
-            <div class="route-step-lbl">Минск</div>
-            <div class="route-step-sub">Выдача</div>
-          </div>
-        </div>
-        <div class="route-pbar-track">
-          <div class="route-pbar-fill"></div>
-        </div>
-        <div class="route-greeting" id="heroGreeting">👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину</div>
-      </div>
+  <div class="route-track-flow">
+    <div class="route-node">
+      <div class="route-node-ico is-cn">🇨🇳</div>
+      <div class="route-node-lbl">Китай</div>
+      <div class="route-node-sub">Выкуп и склад</div>
+    </div>
+
+    <div class="route-connector">
+      <div class="route-connector-fill"></div>
+    </div>
+
+    <div class="route-node">
+      <div class="route-node-ico is-ship">✈️</div>
+      <div class="route-node-lbl">Доставка</div>
+      <div class="route-node-sub">В пути</div>
+    </div>
+
+    <div class="route-connector">
+      <div class="route-connector-fill is-delay"></div>
+    </div>
+
+    <div class="route-node">
+      <div class="route-node-ico is-by">🇧🇾</div>
+      <div class="route-node-lbl">Минск</div>
+      <div class="route-node-sub">Выдача</div>
+    </div>
+  </div>
+</div>
 
       <div class="card">
         <div class="card-title-row">
