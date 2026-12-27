@@ -57,6 +57,7 @@ function escapeHtmlApp(str) {
 }
 
 function saveManualGasUrl() {
+  const fromQuery = (params.get('gas') || params.get('api') || params.get('url') || '').trim();
   const inp = document.getElementById('manualGasUrlInput');
   const val = inp ? inp.value.trim() : '';
   if (!val || val.indexOf('https://') !== 0 || val.indexOf('/exec') === -1) {
