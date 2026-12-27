@@ -1051,7 +1051,7 @@ function renderAdminSection(res, isBackgroundSync) {
 
   const isOwner = Boolean(res.isOwner);
   document.getElementById('admRoleLabel').innerText = isOwner ? 'Панель владельца' : 'Панель менеджера';
-  document.getElementById('admOwnerProfitWrap').style.display = isOwner ? 'block' : 'none';
+  document.getElementById('admOwnerProfitWrap').style.display = isOwner ? 'grid' : 'none';
   document.getElementById('tileAdmSettings').style.display = isOwner ? 'flex' : 'none';
   document.getElementById('tileAdmReports').style.display = isOwner ? 'flex' : 'none';
   document.getElementById('admMarginCard').style.display = isOwner ? 'block' : 'none';
@@ -1175,7 +1175,10 @@ function renderAdminSection(res, isBackgroundSync) {
     renderReportsTab(res.admin.analytics);
   }
 
-  if (isOwner && res.admin.settings && !isBackgroundSync) {
+  const settingsTab = document.getElementById('tab-adm-settings');
+  const activeEl = document.activeElement;
+  const isEditingSettings = Boolean(settingsTab && activeEl && settingsTab.contains(activeEl));
+  if (isOwner && res.admin.settings && !isEditingSettings) {
     const s = res.admin.settings;
     document.getElementById('setBotMode').value = s.botMode || 'Работает';
     document.getElementById('setCnyCost').value = s.rateCnyCost;

@@ -47,9 +47,6 @@ const STORAGE_CART_KEY = 'buyer_cart_v2';
 const STORAGE_URL_KEY = 'buyer_gas_url_v1';
 const STORAGE_THEME_KEY = 'buyer_theme_v1';
 
-// ВСТАВЬТЕ СЮДА ВАШ АКТУАЛЬНЫЙ URL ИЗ ЯЧЕЙКИ B13 (ЗАКАНЧИВАЕТСЯ НА /exec)
-const DEFAULT_GAS_EXEC_URL = '';
-
 function escapeHtmlApp(str) {
   return String(str == null ? '' : str)
     .replace(/&/g, '&amp;')
@@ -68,6 +65,26 @@ function saveManualGasUrl() {
   }
   try { localStorage.setItem(STORAGE_URL_KEY, val); } catch (e) {}
   location.reload();
+}
+
+function getGasUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = (params.get('gas') || params.get('url') || '').trim();
+    if (fromQuery && fromQuery.indexOf('https://') === 0 && fromQuery.indexOf('/exec') !== -1) {
+      localStorage.setItem(STORAGE_URL_KEY, fromQuery);
+      return fromQuery;
+    }
+  } catch (e) {}
+
+  try {
+    const saved = (localStorage.getItem(STORAGE_URL_KEY) || '').trim();
+    if (saved && saved.indexOf('https://') === 0 && saved.indexOf('/exec') !== -1) {
+      return saved;
+    }
+  } catch (e) {}
+
+  return '';
 }
 
 function initTheme() {
@@ -90,7 +107,7 @@ function toggleTheme() {
   updateThemeButtonIcon(isDark);
   const tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.setHeaderColor) {
-    try { tg.setHeaderColor(isDark ? '#121822' : '#ffffff'); } catch (e) {}
+    try { tg.setHeaderColor(isDark ? '#131a26' : '#ffffff'); } catch (e) {}
   }
 }
 
@@ -1031,13 +1048,18 @@ function applyDataToUI(res, isBackground) {
     vCardBrandEl.innerText = (appData.brandTitle || 'КАРМАННЫЙ БАЙЕР').toUpperCase() + ' • PAY';
   }
 
+  const vCardNumEl = document.getElementById('vCardNumber');
+  if (vCardNumEl) {
+    const cid = String(res.resolvedChatId || '').trim();
+    vCardNumEl.innerText = cid
+      ? ('ID •••• •••• ' + cid.slice(-4).padStart(4, '0'))
+      : 'ID •••• •••• 0000';
+  }
+
+  applyVirtualCardTierTheme(res.issuedTotalByn);
+
   const liveRateEl = document.getElementById('liveRate');
   if (liveRateEl) liveRateEl.innerText = Number(appData.rateCny || 0).toFixed(3);
-
-  const uName = res.resolvedUsername || 'Клиент';
-  const fName = res.clientFullName || uName;
-  const vCardUserEl = document.getElementById('vCardUser');
-  if (vCardUserEl) vCardUserEl.innerText = fName + (uName && uName !== fName ? (' (' + uName + ')') : '');
 
   const balVal = Number(res.balance) || 0;
   const activeTotalVal = Number(res.fin && res.fin.total) || 0;
@@ -1085,6 +1107,7 @@ function applyDataToUI(res, isBackground) {
     }
   }
 }
+
 
 function syncData(isBackgroundSync) {
   return callGasJsonp({ action: 'getData' })

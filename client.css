@@ -253,11 +253,11 @@
 }
 .route-hero {
   background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #10b981 100%);
+  color: #ffffff;
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 12px;
   box-shadow: 0 10px 26px rgba(5, 150, 105, 0.24);
-}
-.route-plane {
-  background: #059669;
-  animation: planeFloat 2.8s ease-in-out infinite;
 }
 @keyframes planeFloat {
   0%, 100% { transform: translate(-50%, -62%) translateX(-4px); }
