@@ -1251,3 +1251,37 @@ const BRAND_3D_ICONS = [
   card.addEventListener('mouseup', resetCard);
   card.addEventListener('mouseleave', resetCard);
 })();
+(function initAutoHideBootLoader() {
+  function dismissLoader() {
+    const loader = document.getElementById('bootLoaderOverlay');
+    if (!loader || loader.classList.contains('hide')) return;
+    loader.classList.add('hide');
+    setTimeout(function() {
+      if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+    }, 600);
+  }
+
+  // 1. Следим за появлением актуального курса в шапке
+  const rateEl = document.getElementById('headerRate') || document.querySelector('.rate-pill');
+  if (rateEl) {
+    const isRateReady = function(txt) {
+      const t = (txt || '').trim();
+      return t.length > 0 && !t.includes('...') && !t.includes('—') && !t.includes('Загрузка');
+    };
+
+    if (isRateReady(rateEl.textContent)) {
+      setTimeout(dismissLoader, 350);
+    } else {
+      const obs = new MutationObserver(function() {
+        if (isRateReady(rateEl.textContent)) {
+          obs.disconnect();
+          setTimeout(dismissLoader, 350);
+        }
+      });
+      obs.observe(rateEl, { childList: true, subtree: true, characterData: true });
+    }
+  }
+
+  // 2. Резервный страховочный таймер (на случай, если сеть зависла или курс в кэше)
+  setTimeout(dismissLoader, 6500);
+})();
