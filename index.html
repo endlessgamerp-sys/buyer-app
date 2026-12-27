@@ -937,13 +937,38 @@
     </div>
   </div>
 
+    <div id="debugBanner" style="position:fixed; bottom:74px; left:8px; right:8px; z-index:99999; background:#111827; color:#10b981; font-family:monospace; font-size:11px; padding:10px; border-radius:12px; border:1px solid #374151; word-break:break-all; max-height:180px; overflow-y:auto;">
+    ⏳ Запуск диагностики...
+  </div>
   <script>
+    (function() {
+      var dbg = document.getElementById('debugBanner');
+      function logDbg(msg) {
+        if (dbg) dbg.innerHTML += '<br>' + msg;
+      }
+      window.onerror = function(msg, src, line) {
+        logDbg('❌ JS ERR: ' + msg + ' (' + (src || '').split('/').pop() + ':' + line + ')');
+      };
+      var q = window.location.search || 'ПУСТО';
+      var ls = '';
+      try { ls = localStorage.getItem('buyer_gas_url_v1') || 'ПУСТО'; } catch(e) { ls = 'ERR'; }
+      var hasTg = Boolean(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+      logDbg('URL search: ' + q);
+      logDbg('Saved GAS: ' + (ls.length > 35 ? ls.slice(0, 35) + '...' : ls));
+      logDbg('TG initData: ' + (hasTg ? 'ЕСТЬ' : 'НЕТ'));
+    })();
+
     ['app.js', 'profile.js', 'admin.js'].forEach(function(file) {
       var s = document.createElement('script');
       s.src = file + '?v=' + window.__APP_BUILD_VER__;
       s.async = false;
+      s.onerror = function() {
+        var dbg = document.getElementById('debugBanner');
+        if (dbg) dbg.innerHTML += '<br>❌ НЕ ЗАГРУЗИЛСЯ ФАЙЛ: ' + file;
+      };
       document.body.appendChild(s);
     });
   </script>
+
 </body>
 </html>
