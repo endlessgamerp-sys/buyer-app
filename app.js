@@ -1109,15 +1109,23 @@ function applyDataToUI(res, isBackground) {
   }
 }
 
-
 function syncData(isBackgroundSync) {
+  var dbg = document.getElementById('debugBanner');
+  if (dbg && !isBackgroundSync) dbg.innerHTML += '<br>📡 Отправка запроса getData...';
+
   return callGasJsonp({ action: 'getData' })
     .then(function(res) {
+      if (dbg && !isBackgroundSync) {
+        dbg.innerHTML += '<br>📥 Ответ сервера: ' + JSON.stringify(res).slice(0, 260);
+      }
       applyDataToUI(res, Boolean(isBackgroundSync));
     })
     .catch(function(err) {
+      var msg = (err && err.message) ? err.message : 'UNKNOWN';
+      if (dbg && !isBackgroundSync) {
+        dbg.innerHTML += '<br>❌ Ошибка запроса: ' + msg;
+      }
       if (!isBackgroundSync) {
-        const msg = (err && err.message) ? err.message : 'UNKNOWN';
         showAccessScreen(msg === 'NO_GAS_URL' ? 'NO_URL' : 'NOT_TELEGRAM', {
           denyDetail: 'FETCH_FAIL: ' + msg
         });
