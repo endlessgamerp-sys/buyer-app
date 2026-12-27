@@ -19,7 +19,43 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-
+  <div id="bootLoaderOverlay" class="boot-loader-overlay">
+  <div class="boot-loader-card">
+    <div class="pack-stage">
+      <div class="pack-item-drop">👟</div>
+      <svg class="pack-box-svg" viewBox="0 0 84 84" fill="none">
+        <defs>
+          <linearGradient id="boxGradMain" x1="16" y1="34" x2="68" y2="74" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#8b5cf6"/>
+            <stop offset="100%" stop-color="#4f46e5"/>
+          </linearGradient>
+          <linearGradient id="boxGradSide" x1="42" y1="34" x2="68" y2="74" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#312e81"/>
+          </linearGradient>
+          <linearGradient id="boxFlapGrad" x1="12" y1="22" x2="72" y2="38" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#c4b5fd"/>
+            <stop offset="100%" stop-color="#8b5cf6"/>
+          </linearGradient>
+        </defs>
+        <!-- Внутренняя полость коробки -->
+        <polygon points="42,24 64,34 42,44 20,34" fill="#1e1b4b" opacity="0.85"/>
+        <!-- Левая и правая передние стенки -->
+        <polygon points="20,34 42,44 42,72 20,61" fill="url(#boxGradMain)"/>
+        <polygon points="64,34 42,44 42,72 64,61" fill="url(#boxGradSide)"/>
+        <!-- Левая створка -->
+        <polygon class="pack-flap-left" points="20,34 42,44 33,52 11,41" fill="url(#boxFlapGrad)" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
+        <!-- Правая створка -->
+        <polygon class="pack-flap-right" points="64,34 42,44 51,52 73,41" fill="url(#boxFlapGrad)" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>
+      </svg>
+    </div>
+    <div class="boot-loader-title">Подождите, кладовщик пакует заказы…</div>
+    <div class="boot-loader-sub">Сверяем актуальный курс ¥ и статус посылок</div>
+    <div class="boot-loader-bar">
+      <div class="boot-loader-bar-fill"></div>
+    </div>
+  </div>
+</div>
   <div class="access-screen" id="accessScreen">
     <div class="access-card">
       <div style="font-size:44px; margin-bottom:10px;" id="accessIcon">🔒</div>
