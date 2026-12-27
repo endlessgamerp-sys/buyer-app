@@ -33,16 +33,10 @@
     </div>
   </div>
 
-  <header class="app-header">
+    <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <path d="M16 10a4 4 0 0 1-8 0"/>
-          </svg>
-        </div>
+        <div class="brand-anim-icon" id="brandAnimIcon" aria-hidden="true"></div>
         <div class="brand-text">
           <div class="brand-title" id="headerTitle">Карманный байер</div>
           <div class="brand-sub" id="headerSub">Китай → Минск</div>
@@ -51,7 +45,7 @@
       <div class="header-actions">
         <div class="rate-pill" title="Актуальный курс юаня">
           <span class="dot"></span>
-          <span>1¥ = <b id="liveRate">...</b></span>
+          <span>1¥=<b id="liveRate">...</b></span>
         </div>
         <button type="button" class="theme-btn" id="profileToggleBtn" onclick="toggleProfileTab()" title="Мой профиль" aria-label="Мой профиль">
           <span>👤</span>
@@ -66,14 +60,30 @@
 
     <!-- 1. ЗАКАЗАТЬ (КАЛЬКУЛЯТОР + ВИШЛИСТ + КОРЗИНА) -->
     <section id="tab-calc" class="tab active">
-      <div class="route-hero">
+            <div class="route-hero">
         <div class="route-badge-top">🇨🇳 Экспресс-карго из Китая в Беларусь 🇧🇾</div>
-        <div class="route-track-wrap">
-          <div class="route-point">
-            <div class="route-point-icon">🇨🇳</div>
-            <div class="route-point-city">Гуанчжоу</div>
-            <div class="route-point-sub">Склад КНР</div>
+        <div class="route-3-steps">
+          <div class="route-step">
+            <div class="route-step-ico">🇨🇳</div>
+            <div class="route-step-lbl">Китай</div>
+            <div class="route-step-sub">Выкуп</div>
           </div>
+          <div class="route-step">
+            <div class="route-step-ico">✈️</div>
+            <div class="route-step-lbl">Карго</div>
+            <div class="route-step-sub">10–14 дн.</div>
+          </div>
+          <div class="route-step">
+            <div class="route-step-ico">🇧🇾</div>
+            <div class="route-step-lbl">Минск</div>
+            <div class="route-step-sub">Выдача</div>
+          </div>
+        </div>
+        <div class="route-pbar-track">
+          <div class="route-pbar-fill"></div>
+        </div>
+        <div class="route-greeting" id="heroGreeting">👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину</div>
+      </div>
           <div class="route-line-box">
             <div class="route-line"></div>
             <div class="route-plane">✈️</div>
@@ -214,10 +224,10 @@
       <div class="virtual-card tier-start" id="virtualPayCard">
         <div class="vcard-glow"></div>
         <div class="vcard-top">
-          <div class="vcard-brand-wrap">
-            <span class="vcard-brand" id="vCardBrand">КАРМАННЫЙ БАЙЕР • PAY</span>
-            <span class="vcard-status-pill" id="vCardStatusPill">🥉 СТАРТ</span>
-          </div>
+                  <div class="vcard-chip-row">
+          <div class="vcard-emv-chip"></div>
+          <div class="vcard-contactless">)))</div>
+        </div>
           <span class="vcard-user" id="vCardUser">@username</span>
         </div>
 
