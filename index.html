@@ -4,12 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карманный байер</title>
-  <script>
-    (function() {
-      var v = Math.floor(Date.now() / 300000);
-      document.write('<link rel="stylesheet" href="style.css?v=' + v + '">');
-    })();
-  </script>
+  <link rel="stylesheet" href="style.css?v=1.0.5">
   <script src="https://telegram.org"></script>
 </head>
 <body>
@@ -212,20 +207,21 @@
       <div class="virtual-card tier-start" id="virtualPayCard">
         <div class="vcard-glow"></div>
         <div class="vcard-top">
-          <div class="vcard-brand-wrap">
-            <span class="vcard-brand" id="vCardBrand">КАРМАННЫЙ БАЙЕР • PAY</span>
-            <span class="vcard-status-pill" id="vCardStatusPill">🥉 СТАРТ</span>
+          <div class="vcard-chip-row">
+            <div class="vcard-emv-chip"></div>
+            <div class="vcard-contactless">)))</div>
           </div>
-          <span class="vcard-user" id="vCardUser">@username</span>
-        </div>
-
-        <div class="vcard-chip-row">
-          <div class="vcard-emv-chip"></div>
-          <div class="vcard-contactless">)))</div>
+          <div style="text-align:right;">
+            <div class="vcard-brand" id="vCardBrand" style="font-size:10px; font-weight:800; letter-spacing:1px; opacity:0.85;">КАРМАННЫЙ БАЙЕР • PAY</div>
+            <div class="vcard-status-pill" id="vCardStatusPill" style="font-size:10px; font-weight:700; opacity:0.9; margin-top:2px;">🥉 СТАРТ</div>
+          </div>
         </div>
 
         <div class="vcard-balance-wrap">
-          <div class="vcard-bal-label">Баланс клиента</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="vcard-bal-label">Баланс клиента</div>
+            <span class="vcard-user" id="vCardUser">@username</span>
+          </div>
           <div class="vcard-bal-val" id="payBalance">0.00 BYN</div>
         </div>
 
@@ -783,7 +779,7 @@
   <!-- НИЖНИЙ ДОК-БАР С 3D-ИКОНКАМИ БЕЗ ФОНА -->
   <nav class="bottom-dock">
     <div class="dock-inner">
-      <div class="dock-item active" data-tab="calc" onclick="switchTab('calc', this)">
+      <div class="dock-item active" onclick="switchTab('calc', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -805,7 +801,7 @@
         <span>Заказать</span>
       </div>
 
-      <div class="dock-item" data-tab="orders" onclick="switchTab('orders', this)">
+      <div class="dock-item" onclick="switchTab('orders', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -831,7 +827,7 @@
         <span>Посылки</span>
       </div>
 
-      <div class="dock-item" data-tab="notifs" onclick="switchTab('notifs', this)">
+      <div class="dock-item" onclick="switchTab('notifs', this)">
         <span class="dock-badge" id="notifBadge" style="display:none;">0</span>
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
@@ -850,7 +846,7 @@
         <span>События</span>
       </div>
 
-      <div class="dock-item" data-tab="pay" onclick="switchTab('pay', this)">
+      <div class="dock-item" onclick="switchTab('pay', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -872,7 +868,7 @@
         <span>Оплата</span>
       </div>
 
-      <div class="dock-item" id="navAdmin" data-tab="admin" style="display:none;" onclick="switchTab('admin', this)">
+      <div class="dock-item" id="navAdmin" style="display:none;" onclick="switchTab('admin', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -931,14 +927,8 @@
     </div>
   </div>
 
-  <script>
-    (function() {
-      var v = Math.floor(Date.now() / 300000);
-      var files = ['app.js', 'profile.js', 'admin.js'];
-      for (var i = 0; i < files.length; i++) {
-        document.write('<scr' + 'ipt src="' + files[i] + '?v=' + v + '"></scr' + 'ipt>');
-      }
-    })();
-  </script>
+  <script src="app.js?v=1.0.5"></script>
+  <script src="profile.js?v=1.0.5"></script>
+  <script src="admin.js?v=1.0.5"></script>
 </body>
 </html>
