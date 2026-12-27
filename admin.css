@@ -1,6 +1,9 @@
 .sub-tabs {
+  position: relative;
+  z-index: 2;
   display: flex;
   gap: 8px;
+  margin-top: 4px;
   margin-bottom: 12px;
 }
 
