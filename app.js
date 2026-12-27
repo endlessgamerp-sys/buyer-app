@@ -1197,3 +1197,44 @@ const BRAND_3D_ICONS = [
   renderStep();
   setInterval(renderStep, 3400);
 })();
+(function initInteractivePayCard() {
+  const card = document.getElementById('virtualPayCard');
+  if (!card) return;
+
+  function handleTouchMove(clientX, clientY) {
+    const rect = card.getBoundingClientRect();
+    const x = (clientX - rect.left) / rect.width - 0.5;
+    const y = (clientY - rect.top) / rect.height - 0.5;
+    const rotY = (x * 12).toFixed(2);
+    const rotX = (-y * 10).toFixed(2);
+    card.style.transform = 'perspective(700px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) scale(0.985)';
+  }
+
+  function resetCard() {
+    card.classList.remove('is-pressed');
+    card.style.transform = '';
+  }
+
+  card.addEventListener('touchstart', function(e) {
+    card.classList.add('is-pressed');
+    haptic('light');
+    if (e.touches && e.touches[0]) {
+      handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+
+  card.addEventListener('touchmove', function(e) {
+    if (e.touches && e.touches[0]) {
+      handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+
+  card.addEventListener('touchend', resetCard);
+  card.addEventListener('touchcancel', resetCard);
+  card.addEventListener('mousedown', function(e) {
+    card.classList.add('is-pressed');
+    handleTouchMove(e.clientX, e.clientY);
+  });
+  card.addEventListener('mouseup', resetCard);
+  card.addEventListener('mouseleave', resetCard);
+})();
