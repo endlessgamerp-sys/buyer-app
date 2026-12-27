@@ -299,21 +299,6 @@
   color: var(--brand);
   font-weight: 700;
 }
-.virtual-card {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
-}
-.virtual-card.tier-start {
-  background: linear-gradient(135deg, #0f172a 0%, #065f46 52%, #059669 100%);
-}
-.virtual-card.tier-platinum {
-  background: linear-gradient(135deg, #0f172a 0%, #334155 50%, #64748b 100%);
-  border-color: rgba(226, 232, 240, 0.35);
-}
-.virtual-card.tier-gold {
-  background: linear-gradient(135deg, #451a03 0%, #92400e 48%, #d97706 100%);
-  border-color: rgba(253, 224, 71, 0.4);
-}
 
 .card.addr-saved {
   border-color: rgba(16, 185, 129, 0.35);
@@ -321,17 +306,91 @@
 .card.addr-dirty {
   border-color: rgba(245, 158, 11, 0.55);
 }
+/* === ВИРТУАЛЬНАЯ БАНКОВСКАЯ КАРТА (PAY) === */
 .virtual-card {
+  position: relative;
+  overflow: hidden;
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
   border-radius: 22px;
   padding: 20px 18px;
-  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  z-index: 1;
 }
+
 .virtual-card::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.08) 100%);
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.03) 42%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
   pointer-events: none;
+}
+
+.virtual-card::after {
+  content: "";
+  position: absolute;
+  bottom: -55px;
+  left: -35px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 72%);
+  pointer-events: none;
+}
+
+/* Градиенты уровней лояльности */
+.virtual-card.tier-start {
+  background: linear-gradient(135deg, #06281e 0%, #065f46 48%, #10b981 100%);
+}
+
+.virtual-card.tier-platinum {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 48%, #475569 100%);
+  border-color: rgba(226, 232, 240, 0.38);
+}
+
+.virtual-card.tier-gold {
+  background: linear-gradient(135deg, #3b1404 0%, #92400e 46%, #f59e0b 100%);
+  border-color: rgba(253, 224, 71, 0.45);
+}
+
+.vcard-chip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 6px;
+}
+
+.vcard-emv-chip {
+  position: relative;
+  width: 38px;
+  height: 27px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fef08a 0%, #eab308 52%, #b45309 100%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(113, 63, 18, 0.3), 0 2px 5px rgba(0, 0, 0, 0.18);
+}
+
+.vcard-emv-chip::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(113, 63, 18, 0.35);
+  border-radius: 3px;
+}
+
+.vcard-contactless {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.78;
+  letter-spacing: 1px;
 }
 .vcard-chip-row {
   display: flex;
