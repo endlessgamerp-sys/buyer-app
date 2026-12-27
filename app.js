@@ -1020,8 +1020,10 @@ function showAccessScreen(reason, res) {
 }
 
 function applyDataToUI(res, isBackground) {
-  if (!res || res.accessDenied) {
-    showAccessScreen((res && res.denyReason) || 'NOT_TELEGRAM', res);
+  if (!res || res.accessDenied || res.ok === false) {
+    showAccessScreen((res && res.denyReason) || 'NOT_TELEGRAM', {
+      denyDetail: (res && (res.denyDetail || res.error)) || 'EMPTY_RESPONSE'
+    });
     return;
   }
 
