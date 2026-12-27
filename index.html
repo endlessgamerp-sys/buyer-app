@@ -962,6 +962,10 @@
       var s = document.createElement('script');
       s.src = file + '?v=' + window.__APP_BUILD_VER__;
       s.async = false;
+      s.onload = function() {
+        var dbg = document.getElementById('debugBanner');
+        if (dbg) dbg.innerHTML += '<br>✅ Загружен: ' + file + (file === 'app.js' ? (' (syncData=' + typeof window.syncData + ')') : '');
+      };
       s.onerror = function() {
         var dbg = document.getElementById('debugBanner');
         if (dbg) dbg.innerHTML += '<br>❌ НЕ ЗАГРУЗИЛСЯ ФАЙЛ: ' + file;
