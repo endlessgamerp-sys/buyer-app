@@ -1,0 +1,355 @@
+.notif-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px;
+  margin-bottom: 9px;
+}
+
+.notif-card.unread {
+  border-left: 3.5px solid var(--brand);
+  background: var(--surface);
+}
+
+.notif-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.notif-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.notif-date {
+  font-size: 11px;
+  color: var(--text-sec);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.notif-body {
+  font-size: 12.5px;
+  color: var(--text-sec);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.notif-del-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-sec);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 8px;
+}
+
+.notif-del-btn:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.vcard-glow {
+  position: absolute;
+  top: -45px;
+  right: -45px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.vcard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.vcard-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vcard-brand {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.vcard-status-pill {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.vcard-user {
+  font-size: 11px;
+  opacity: 0.88;
+}
+
+.vcard-balance-wrap {
+  margin: 14px 0;
+  text-align: center;
+}
+
+.vcard-bal-label {
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+
+.vcard-bal-val {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.vcard-stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.vcard-stat-box {
+  min-width: 0;
+}
+
+.vcard-stat-lbl {
+  font-size: 10.5px;
+  opacity: 0.8;
+}
+
+.vcard-stat-num {
+  font-size: 14px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.vcard-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.vcard-holder {
+  opacity: 0.92;
+}
+
+.vcard-number {
+  font-family: monospace;
+  cursor: pointer;
+}
+.profile-head-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.profile-avatar-wrap {
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-avatar-edit {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loyalty-bar-wrap {
+  width: 100%;
+}
+
+.loyalty-track {
+  height: 7px;
+  background: var(--surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.loyalty-fill {
+  height: 100%;
+  background: var(--brand);
+  border-radius: 999px;
+}
+
+.profile-nav-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.profile-nav-tile {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.hub-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.hub-badge.warn {
+  background: var(--danger);
+}
+
+.save-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.save-status-pill.saved {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.save-status-pill.dirty {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.save-status-pill.empty {
+  background: var(--surface-alt);
+  color: var(--text-sec);
+}
+
+.size-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: center;
+}
+
+.size-table th,
+.size-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.size-table tr.size-match {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 700;
+}
+.virtual-card {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
+}
+.virtual-card.tier-start {
+  background: linear-gradient(135deg, #0f172a 0%, #065f46 52%, #059669 100%);
+}
+.virtual-card.tier-platinum {
+  background: linear-gradient(135deg, #0f172a 0%, #334155 50%, #64748b 100%);
+  border-color: rgba(226, 232, 240, 0.35);
+}
+.virtual-card.tier-gold {
+  background: linear-gradient(135deg, #451a03 0%, #92400e 48%, #d97706 100%);
+  border-color: rgba(253, 224, 71, 0.4);
+}
+
+.card.addr-saved {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.card.addr-dirty {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+.virtual-card {
+  border-radius: 22px;
+  padding: 20px 18px;
+  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.virtual-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.08) 100%);
+  pointer-events: none;
+}
+.vcard-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.vcard-emv-chip {
+  width: 36px;
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fef08a 0%, #eab308 50%, #ca8a04 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(113, 63, 18, 0.25);
+}
+.vcard-contactless {
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0.72;
+  letter-spacing: 1px;
+}
