@@ -33,6 +33,45 @@ let currentArchiveBatchFilter = null;
 let isAddressFormDirty = false;
 let isSizesFormDirty = false;
 let wishlistSyncLockUntil = 0;
+const WISHLIST_DEL_GUARD_KEY = 'buyer_wish_del_guard_v1';
+
+function markWishlistIdDeleted(id) {
+  if (!id) return;
+  try {
+    const raw = localStorage.getItem(WISHLIST_DEL_GUARD_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[String(id)] = Date.now() + 30000; // 30 секунд карантина
+    localStorage.setItem(WISHLIST_DEL_GUARD_KEY, JSON.stringify(map));
+  } catch (e) {}
+}
+
+function filterGuardedWishlist(list) {
+  const arr = Array.isArray(list) ? list : [];
+  try {
+    const raw = localStorage.getItem(WISHLIST_DEL_GUARD_KEY);
+    if (!raw) return arr;
+    const map = JSON.parse(raw);
+    const now = Date.now();
+    let changed = false;
+
+    Object.keys(map).forEach(function(k) {
+      if (now > map[k]) {
+        delete map[k];
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem(WISHLIST_DEL_GUARD_KEY, JSON.stringify(map));
+    }
+
+    return arr.filter(function(item) {
+      return !(item && item.id && map[String(item.id)]);
+    });
+  } catch (e) {
+    return arr;
+  }
+}
+
 
 function escapeHtmlSafe(str) {
   return String(str == null ? '' : str)
@@ -166,13 +205,14 @@ function renderProfileSection(res, isBackgroundSync) {
 
   const avatarSrc = getResolvedAvatarSrc(p);
   const isWishLocked = Date.now() < wishlistSyncLockUntil;
+  const rawServerWish = filterGuardedWishlist(p.wishlist);
   const wishList = isWishLocked
-    ? ((appData.profile && Array.isArray(appData.profile.wishlist)) ? appData.profile.wishlist : [])
-    : (Array.isArray(p.wishlist) ? p.wishlist : []);
+    ? filterGuardedWishlist((appData.profile && Array.isArray(appData.profile.wishlist)) ? appData.profile.wishlist : [])
+    : rawServerWish;
 
-  if (isWishLocked && appData.profile) {
-    res.profile.wishlist = wishList;
-  }
+  if (!res.profile) res.profile = {};
+  res.profile.wishlist = wishList;
+
 
   if (avatarEl) {
     const fallbackChar = fullName ? fullName.charAt(0).toUpperCase().replace(/[^A-ZА-ЯЁ0-9]/gi, '') || '👤' : '👤';
@@ -553,6 +593,10 @@ function removeWishlistItem(idx) {
     ? appData.profile.wishlist.slice()
     : [];
   if (idx < 0 || idx >= currentList.length) return;
+  const removed = currentList[idx];
+  if (removed && removed.id) {
+    markWishlistIdDeleted(removed.id);
+  }
   currentList.splice(idx, 1);
   saveWishlistToServer(currentList, '🗑 Удалено из вишлиста');
 }
