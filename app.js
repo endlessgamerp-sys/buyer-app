@@ -1016,6 +1016,13 @@ function applyDataToUI(res, isBackground) {
   document.title = appData.brandTitle || 'Карманный байер';
   document.getElementById('headerTitle').innerText = appData.brandTitle || 'Карманный байер';
   document.getElementById('headerSub').innerText = appData.brandSub || 'Китай → Минск';
+    const greetEl = document.getElementById('heroGreeting');
+  if (greetEl) {
+    const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
+    greetEl.innerText = firstWord
+      ? ('👋 Привет, ' + firstWord + '! Готовы к новым покупкам из Китая?')
+      : '👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину';
+  }
   document.getElementById('vCardBrand').innerText = (appData.brandTitle || 'КАРМАННЫЙ БАЙЕР').toUpperCase() + ' • PAY';
   document.getElementById('liveRate').innerText = appData.rateCny.toFixed(3);
 
@@ -1134,3 +1141,26 @@ window.addEventListener('DOMContentLoaded', function() {
 
   bootWithTelegram();
 });
+const BRAND_3D_ICONS = [
+  '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d1" x1="4" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><path d="M11.5 10V8C11.5 5.5 13.5 3.5 16 3.5C18.5 3.5 20.5 5.5 20.5 8V10" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/><path d="M6 10.5C6.1 9.5 7 8.8 8 8.8H24C25 8.8 25.9 9.5 26 10.5L27.5 25C27.7 26.8 26.3 28.4 24.5 28.4H7.5C5.7 28.4 4.3 26.8 4.5 25L6 10.5Z" fill="url(#b3d1)"/><path d="M12.5 14.5C12.5 16.4 14.1 18 16 18C17.9 18 19.5 16.4 19.5 14.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d2" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fde68a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><path d="M16 3.5L27.5 9.8L16 16L4.5 9.8L16 3.5Z" fill="#fde68a"/><path d="M4.5 9.8L16 16V28.5L4.5 22.2V9.8Z" fill="url(#b3d2)"/><path d="M27.5 9.8L16 16V28.5L27.5 22.2V9.8Z" fill="#d97706"/><path d="M10.2 6.6L21.8 12.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d3" x1="4" y1="6" x2="28" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><path d="M27.5 5.5L4.5 15.2L13.2 18.4L23.5 9.5L15.8 19.6L22.8 25.5L27.5 5.5Z" fill="url(#b3d3)"/><path d="M13.2 18.4L14.5 25.8L18.2 21.6" fill="#1e40af"/></svg>'
+];
+
+(function initBrandIconCarousel() {
+  let idx = 0;
+  function renderStep() {
+    const box = document.getElementById('brandAnimIcon');
+    if (!box) return;
+    box.style.opacity = '0';
+    box.style.transform = 'scale(0.82)';
+    setTimeout(function() {
+      box.innerHTML = BRAND_3D_ICONS[idx % BRAND_3D_ICONS.length];
+      box.style.opacity = '1';
+      box.style.transform = 'scale(1)';
+      idx++;
+    }, 180);
+  }
+  renderStep();
+  setInterval(renderStep, 3400);
+})();
