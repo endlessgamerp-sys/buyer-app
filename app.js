@@ -1143,8 +1143,7 @@ function manualRefresh(btn) {
     btn.disabled = false;
   });
 }
-
-window.addEventListener('DOMContentLoaded', function() {
+function startMiniAppBoot() {
   initTheme();
   loadCart();
   renderCart();
@@ -1179,7 +1178,13 @@ window.addEventListener('DOMContentLoaded', function() {
   }
 
   bootWithTelegram();
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', startMiniAppBoot);
+} else {
+  startMiniAppBoot();
+}
 
 const BRAND_3D_ICONS = [
   '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d1" x1="4" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><path d="M11.5 10V8C11.5 5.5 13.5 3.5 16 3.5C18.5 3.5 20.5 5.5 20.5 8V10" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/><path d="M6 10.5C6.1 9.5 7 8.8 8 8.8H24C25 8.8 25.9 9.5 26 10.5L27.5 25C27.7 26.8 26.3 28.4 24.5 28.4H7.5C5.7 28.4 4.3 26.8 4.5 25L6 10.5Z" fill="url(#b3d1)"/><path d="M12.5 14.5C12.5 16.4 14.1 18 16 18C17.9 18 19.5 16.4 19.5 14.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
