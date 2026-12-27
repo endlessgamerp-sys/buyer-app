@@ -250,10 +250,10 @@
 /* === КОМПАКТНАЯ ЖИВАЯ 3D-СТЕКЛЯННАЯ БАНКОВСКАЯ КАРТА (PAY) === */
 .virtual-card {
   position: relative;
-  overflow: visible;
+  overflow: hidden;
   display: block;
   width: 100%;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
   border-radius: 24px;
   padding: 16px 18px 15px;
   color: #ffffff;
@@ -274,25 +274,6 @@
 }
 
 /* Нижние стеклянные пластины сэндвича как на референсе */
-.virtual-card::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -8px;
-  height: 18px;
-  border-radius: 0 0 20px 20px;
-  background: linear-gradient(90deg, rgba(236, 72, 153, 0.36), rgba(147, 51, 234, 0.42), rgba(56, 189, 248, 0.42));
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-top: none;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow:
-    0 8px 16px rgba(10, 2, 26, 0.38),
-    inset 0 -1px 1px rgba(56, 189, 248, 0.55);
-  z-index: -1;
-  pointer-events: none;
-}
 
 .virtual-card:active,
 .virtual-card.is-pressed {
