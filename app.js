@@ -59,23 +59,6 @@ function escapeHtmlApp(str) {
     .replace(/'/g, '&#39;');
 }
 
-function getGasUrl() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const apiFromUrl = urlParams.get('api');
-  if (apiFromUrl && apiFromUrl.indexOf('/exec') !== -1) {
-    try { localStorage.setItem(STORAGE_URL_KEY, apiFromUrl); } catch (e) {}
-    return apiFromUrl;
-  }
-  try {
-    const saved = localStorage.getItem(STORAGE_URL_KEY);
-    if (saved && saved.indexOf('/exec') !== -1) return saved;
-  } catch (e) {}
-  if (DEFAULT_GAS_EXEC_URL && DEFAULT_GAS_EXEC_URL.indexOf('/exec') !== -1) {
-    return DEFAULT_GAS_EXEC_URL;
-  }
-  return '';
-}
-
 function saveManualGasUrl() {
   const inp = document.getElementById('manualGasUrlInput');
   const val = inp ? inp.value.trim() : '';
@@ -95,7 +78,7 @@ function initTheme() {
   document.body.classList.toggle('dark', isDark);
   updateThemeButtonIcon(isDark);
   if (tg && tg.setHeaderColor) {
-    try { tg.setHeaderColor(isDark ? '#121822' : '#ffffff'); } catch (e) {}
+    try { tg.setHeaderColor(isDark ? '#131a26' : '#ffffff'); } catch (e) {}
   }
 }
 
@@ -262,6 +245,9 @@ function callGasJsonp(paramsObj) {
 }
 
 function switchTab(tabName, dockEl) {
+  if (tabName !== 'adm-client-detail' && typeof selectedAdminClientLogin !== 'undefined') {
+    selectedAdminClientLogin = null;
+  }
   document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
   const target = document.getElementById('tab-' + tabName);
   if (target) target.classList.add('active');
@@ -941,15 +927,10 @@ function copyFullChatId() {
   }
 }
 
-function applyVirtualCardTierTheme(issuedTotalByn, cardName) {
+function applyVirtualCardTierTheme(issuedTotalByn) {
   const vCard = document.getElementById('virtualPayCard');
   const statusPill = document.getElementById('vCardStatusPill');
-  const holderEl = document.getElementById('vCardHolderName');
   const total = Number(issuedTotalByn) || 0;
-
-  if (holderEl) {
-    holderEl.innerText = String(cardName || 'КЛИЕНТ').toUpperCase();
-  }
 
   if (!vCard) return;
   vCard.classList.remove('tier-start', 'tier-platinum', 'tier-gold');
@@ -1055,14 +1036,8 @@ function applyDataToUI(res, isBackground) {
 
   const uName = res.resolvedUsername || 'Клиент';
   const fName = res.clientFullName || uName;
-  const chatId = res.resolvedChatId || '0000';
   const vCardUserEl = document.getElementById('vCardUser');
-  const vCardNumberEl = document.getElementById('vCardNumber');
   if (vCardUserEl) vCardUserEl.innerText = fName + (uName && uName !== fName ? (' (' + uName + ')') : '');
-  const idTail = String(chatId).slice(-4).padStart(4, '0');
-  if (vCardNumberEl) vCardNumberEl.innerText = 'ID •••• •••• ' + idTail;
-
-  applyVirtualCardTierTheme(res.issuedTotalByn, fName);
 
   const balVal = Number(res.balance) || 0;
   const activeTotalVal = Number(res.fin && res.fin.total) || 0;
