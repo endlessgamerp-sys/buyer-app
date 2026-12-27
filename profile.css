@@ -206,24 +206,6 @@
 .card.addr-dirty {
   border-color: rgba(245, 158, 11, 0.55);
 }
-/* === БАНКОВСКАЯ КАРТА (КАРМАННЫЙ БАЙЕР • PAY) === */
-.virtual-card {
-  position: relative;
-  overflow: hidden;
-  display: block;
-  width: 100%;
-  margin-bottom: 14px;
-  border-radius: 22px;
-  padding: 18px 18px 16px;
-  color: #ffffff;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow:
-    0 18px 36px rgba(15, 23, 42, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  z-index: 1;
-}
 /* === КОМПАКТНАЯ ЖИВАЯ БАНКОВСКАЯ КАРТА (PAY) === */
 .virtual-card {
   position: relative;
