@@ -1458,3 +1458,68 @@ textarea {
     width: 0%;
   }
 }
+/* === ФИРМЕННАЯ ПОЛИРОВКА ИНТЕРФЕЙСА === */
+.app-header {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+body.dark .app-header {
+  background: rgba(19, 26, 38, 0.84);
+}
+
+.bottom-dock {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.05);
+}
+body.dark .bottom-dock {
+  background: rgba(19, 26, 38, 0.88);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.route-hero {
+  background: linear-gradient(135deg, #064e3b 0%, #059669 55%, #10b981 100%);
+  box-shadow: 0 10px 26px rgba(5, 150, 105, 0.24);
+}
+.route-plane {
+  background: #059669;
+  animation: planeFloat 2.8s ease-in-out infinite;
+}
+@keyframes planeFloat {
+  0%, 100% { transform: translate(-50%, -62%) translateX(-4px); }
+  50% { transform: translate(-50%, -68%) translateX(4px); }
+}
+
+.virtual-card {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
+}
+.virtual-card.tier-start {
+  background: linear-gradient(135deg, #0f172a 0%, #065f46 52%, #059669 100%);
+}
+.virtual-card.tier-platinum {
+  background: linear-gradient(135deg, #0f172a 0%, #334155 50%, #64748b 100%);
+  border-color: rgba(226, 232, 240, 0.35);
+}
+.virtual-card.tier-gold {
+  background: linear-gradient(135deg, #451a03 0%, #92400e 48%, #d97706 100%);
+  border-color: rgba(253, 224, 71, 0.4);
+}
+
+.card.addr-saved {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.card.addr-dirty {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.hub-tile, .profile-nav-tile, .batch-card, .order-card, .req-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.hub-tile:active, .profile-nav-tile:active, .batch-card:active {
+  transform: scale(0.98);
+  border-color: var(--brand);
+}
+
