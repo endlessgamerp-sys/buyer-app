@@ -1017,8 +1017,18 @@ function showAccessScreen(reason, res) {
   screen.classList.add('show');
 }
 
+function hideBootLoader() {
+  const loader = document.getElementById('bootLoaderOverlay');
+  if (!loader || loader.classList.contains('hide')) return;
+  loader.classList.add('hide');
+  setTimeout(function() {
+    if (loader.parentNode) loader.parentNode.removeChild(loader);
+  }, 600);
+}
+
 function applyDataToUI(res, isBackground) {
   if (!res || res.accessDenied || res.ok === false) {
+    hideBootLoader();
     showAccessScreen((res && res.denyReason) || 'NOT_TELEGRAM', {
       denyDetail: (res && (res.denyDetail || res.error)) || 'EMPTY_RESPONSE'
     });
