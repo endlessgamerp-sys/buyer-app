@@ -123,20 +123,6 @@ body.dark .app-header {
   min-width: 0;
 }
 
-.brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--brand), var(--brand-hover));
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 16px;
-  flex-shrink: 0;
-}
-
 .brand-anim-icon {
   width: 32px;
   height: 32px;
@@ -213,6 +199,13 @@ body.dark .app-header {
   justify-content: center;
   cursor: pointer;
   font-size: 16px;
+}
+.theme-anim-icon {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-btn:active .theme-anim-icon {
+  transform: rotate(35deg) scale(0.88);
 }
 
 .theme-btn.has-avatar {
