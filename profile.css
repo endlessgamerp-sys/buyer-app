@@ -1,14 +1,22 @@
 .notif-card {
+  position: relative;
   background: var(--surface);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-top-color: var(--rim-top);
+  border-bottom-color: var(--rim-cyan);
+  border-radius: 18px;
   padding: 13px;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
 }
 
 .notif-card.unread {
-  border-left: 3.5px solid var(--brand);
-  background: var(--surface);
+  border-left: 3.5px solid var(--cyan);
+  box-shadow:
+    var(--shadow-sm),
+    -4px 0 16px rgba(56, 189, 248, 0.22);
 }
 
 .notif-head {
@@ -69,17 +77,22 @@
 }
 
 .profile-avatar {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: var(--brand-soft);
-  color: var(--brand);
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: var(--brand-grad);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 8px 20px rgba(147, 51, 234, 0.36),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+  color: #ffffff;
   font-size: 22px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .profile-avatar img {
@@ -93,11 +106,15 @@
   position: absolute;
   bottom: -3px;
   right: -3px;
-  width: 22px;
-  height: 22px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
+  border-top-color: var(--rim-top);
+  box-shadow: 0 3px 10px rgba(15, 4, 32, 0.25);
   font-size: 11px;
   display: flex;
   align-items: center;
@@ -109,17 +126,20 @@
 }
 
 .loyalty-track {
-  height: 7px;
+  height: 8px;
   background: var(--surface-alt);
+  border: 1px solid var(--border);
   border-radius: 999px;
   overflow: hidden;
   margin-top: 6px;
+  box-shadow: inset 0 1px 3px rgba(15, 4, 32, 0.18);
 }
 
 .loyalty-fill {
   height: 100%;
-  background: var(--brand);
+  background: var(--brand-grad);
   border-radius: 999px;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.5);
 }
 
 .profile-nav-grid {
@@ -131,44 +151,63 @@
 
 .profile-nav-tile {
   position: relative;
+  overflow: hidden;
   background: var(--surface);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
   border: 1px solid var(--border);
+  border-top-color: var(--rim-pink);
+  border-bottom-color: var(--rim-cyan);
   border-radius: var(--radius-lg);
-  padding: 14px;
+  padding: 15px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   text-align: center;
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
+}
+
+.profile-nav-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, transparent 50%, rgba(56, 189, 248, 0.08) 100%);
+  pointer-events: none;
 }
 
 .hub-badge {
   position: absolute;
   top: 10px;
   right: 10px;
-  background: var(--brand);
+  background: var(--brand-grad);
   color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 999px;
   padding: 2px 7px;
   font-size: 11px;
   font-weight: 800;
+  box-shadow: 0 3px 10px rgba(147, 51, 234, 0.35);
 }
 
 .hub-badge.warn {
-  background: var(--danger);
+  background: linear-gradient(135deg, #f43f5e, #ec4899);
+  box-shadow: 0 3px 10px rgba(244, 63, 94, 0.4);
 }
 
 .save-status-pill {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   font-size: 10.5px;
   font-weight: 700;
 }
 
 .save-status-pill.saved {
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: var(--cyan-soft);
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.3);
 }
 
 .save-status-pill.dirty {
@@ -196,64 +235,89 @@
 
 .size-table tr.size-match {
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--cyan);
   font-weight: 700;
 }
 
 .card.addr-saved {
-  border-color: rgba(16, 185, 129, 0.35);
+  border-color: rgba(56, 189, 248, 0.48);
+  box-shadow: var(--shadow-sm), 0 0 18px rgba(56, 189, 248, 0.14);
 }
+
 .card.addr-dirty {
-  border-color: rgba(245, 158, 11, 0.55);
+  border-color: rgba(251, 191, 36, 0.55);
 }
-/* === КОМПАКТНАЯ ЖИВАЯ БАНКОВСКАЯ КАРТА (PAY) === */
+/* === КОМПАКТНАЯ ЖИВАЯ 3D-СТЕКЛЯННАЯ БАНКОВСКАЯ КАРТА (PAY) === */
 .virtual-card {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   display: block;
   width: 100%;
-  margin-bottom: 14px;
-  border-radius: 22px;
-  padding: 15px 17px 14px;
+  margin-bottom: 22px;
+  border-radius: 24px;
+  padding: 16px 18px 15px;
   color: #ffffff;
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-top-color: rgba(244, 114, 182, 0.72);
+  border-bottom-color: rgba(56, 189, 248, 0.72);
   box-shadow:
-    0 16px 34px rgba(15, 23, 42, 0.22),
-    inset 0 1px 1px rgba(255, 255, 255, 0.50),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.16);
+    0 18px 38px rgba(15, 4, 38, 0.42),
+    0 0 26px rgba(168, 85, 247, 0.24),
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.72),
+    inset 0 -1.5px 2px rgba(56, 189, 248, 0.42);
   transform-style: preserve-3d;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
   cursor: pointer;
-  z-index: 1;
+  z-index: 2;
+}
+
+/* Нижние стеклянные пластины сэндвича как на референсе */
+.virtual-card::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -8px;
+  height: 18px;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(90deg, rgba(236, 72, 153, 0.36), rgba(147, 51, 234, 0.42), rgba(56, 189, 248, 0.42));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-top: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 8px 16px rgba(10, 2, 26, 0.38),
+    inset 0 -1px 1px rgba(56, 189, 248, 0.55);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .virtual-card:active,
 .virtual-card.is-pressed {
   transform: perspective(700px) rotateX(3deg) rotateY(-3deg) scale(0.984);
-  border-color: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.72);
   box-shadow:
-    0 10px 22px rgba(15, 23, 42, 0.28),
-    inset 0 1px 2px rgba(255, 255, 255, 0.72);
+    0 12px 26px rgba(15, 4, 38, 0.48),
+    0 0 30px rgba(56, 189, 248, 0.35),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.85);
 }
 
 /* Живой бегущий стеклянный блик */
 .virtual-card::before {
   content: "";
   position: absolute;
-  top: -20%;
-  left: -75%;
-  width: 65%;
-  height: 150%;
+  inset: 0;
+  border-radius: 24px;
   background: linear-gradient(
     115deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.26) 48%,
-    rgba(255, 255, 255, 0.04) 65%,
-    rgba(255, 255, 255, 0) 100%
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    rgba(56, 189, 248, 0.14) 56%,
+    rgba(255, 255, 255, 0) 78%
   );
-  transform: skewX(-18deg);
+  background-size: 220% 100%;
   animation: vcardShimmerSweep 6.5s ease-in-out infinite;
   pointer-events: none;
 }
@@ -261,66 +325,64 @@
 .virtual-card:active::before,
 .virtual-card.is-pressed::before {
   animation: none;
-  left: 18%;
+  background-position: 45% 0;
   opacity: 0.95;
-  transition: left 0.35s ease, opacity 0.2s ease;
 }
 
 /* Плавающий световой шар */
 .vcard-glow {
   position: absolute;
-  top: -45px;
-  right: -45px;
-  width: 175px;
-  height: 175px;
+  top: -36px;
+  right: -36px;
+  width: 165px;
+  height: 165px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 68%);
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.46) 0%, rgba(56, 189, 248, 0.16) 45%, rgba(255, 255, 255, 0) 70%);
   animation: vcardOrbFloat 7s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
 @keyframes vcardShimmerSweep {
-  0% { left: -75%; }
-  45% { left: 135%; }
-  100% { left: 135%; }
+  0% { background-position: 180% 0; }
+  45% { background-position: -80% 0; }
+  100% { background-position: -80% 0; }
 }
 
 @keyframes vcardOrbFloat {
   0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-26px, 14px) scale(1.1); }
-  100% { transform: translate(-8px, 26px) scale(0.96); }
+  50% { transform: translate(-24px, 12px) scale(1.1); }
+  100% { transform: translate(-8px, 22px) scale(0.96); }
 }
 
-/* 🥉 СТАРТ: Полупрозрачный изумрудно-бирюзовый хрусталь */
+/* 🥉 СТАРТ: Неоновый индиго-циановый хрусталь */
 .virtual-card.tier-start {
   background:
-    radial-gradient(circle at 85% 15%, rgba(52, 211, 153, 0.58) 0%, rgba(16, 185, 129, 0) 56%),
-    radial-gradient(circle at 15% 88%, rgba(34, 211, 238, 0.42) 0%, rgba(6, 182, 212, 0) 58%),
-    linear-gradient(135deg, rgba(6, 40, 30, 0.72) 0%, rgba(6, 95, 70, 0.64) 50%, rgba(16, 185, 129, 0.56) 100%);
-  box-shadow:
-    0 16px 34px rgba(5, 150, 105, 0.24),
-    inset 0 1px 1px rgba(255, 255, 255, 0.48);
+    radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.62) 0%, rgba(56, 189, 248, 0) 56%),
+    radial-gradient(circle at 14% 88%, rgba(168, 85, 247, 0.54) 0%, rgba(168, 85, 247, 0) 58%),
+    linear-gradient(135deg, rgba(24, 11, 56, 0.80) 0%, rgba(49, 16, 102, 0.72) 50%, rgba(14, 116, 144, 0.66) 100%);
 }
 
-/* 💎 ПЛАТИНА: Полупрозрачный сапфирово-графитовый дым */
+/* 💎 ПЛАТИНА: Пурпурно-ледяное 3D-стекло (1-в-1 как на референсе) */
 .virtual-card.tier-platinum {
   background:
-    radial-gradient(circle at 85% 15%, rgba(148, 163, 184, 0.52) 0%, rgba(148, 163, 184, 0) 55%),
-    radial-gradient(circle at 18% 85%, rgba(56, 189, 248, 0.36) 0%, rgba(56, 189, 248, 0) 58%),
-    linear-gradient(135deg, rgba(15, 23, 42, 0.74) 0%, rgba(30, 41, 59, 0.66) 50%, rgba(71, 85, 105, 0.58) 100%);
-  border-color: rgba(226, 232, 240, 0.44);
+    radial-gradient(circle at 86% 14%, rgba(236, 72, 153, 0.64) 0%, rgba(236, 72, 153, 0) 56%),
+    radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.56) 0%, rgba(56, 189, 248, 0) 58%),
+    linear-gradient(135deg, rgba(28, 8, 58, 0.82) 0%, rgba(76, 20, 130, 0.72) 50%, rgba(30, 64, 145, 0.66) 100%);
+  border-top-color: rgba(249, 168, 212, 0.82);
+  border-bottom-color: rgba(125, 211, 252, 0.82);
 }
 
-/* 👑 ЗОЛОТО: Полупрозрачный янтарно-золотой нектар */
+/* 👑 ЗОЛОТО: Закатно-золотой неон в фиолетовом хрустале */
 .virtual-card.tier-gold {
   background:
-    radial-gradient(circle at 85% 15%, rgba(253, 224, 71, 0.55) 0%, rgba(253, 224, 71, 0) 55%),
-    radial-gradient(circle at 18% 85%, rgba(251, 146, 60, 0.44) 0%, rgba(251, 146, 60, 0) 58%),
-    linear-gradient(135deg, rgba(59, 20, 4, 0.74) 0%, rgba(146, 64, 14, 0.66) 50%, rgba(217, 119, 6, 0.58) 100%);
-  border-color: rgba(253, 224, 71, 0.48);
+    radial-gradient(circle at 86% 14%, rgba(253, 224, 71, 0.62) 0%, rgba(253, 224, 71, 0) 55%),
+    radial-gradient(circle at 15% 88%, rgba(236, 72, 153, 0.55) 0%, rgba(236, 72, 153, 0) 58%),
+    linear-gradient(135deg, rgba(46, 12, 54, 0.82) 0%, rgba(134, 46, 82, 0.72) 50%, rgba(202, 118, 24, 0.64) 100%);
+  border-top-color: rgba(254, 240, 138, 0.82);
+  border-bottom-color: rgba(244, 114, 182, 0.78);
 }
 
-/* 1. Верхняя строка: Название слева и статус справа на одном уровне */
+/* 1. Верхняя строка */
 .vcard-top {
   position: relative;
   z-index: 1;
@@ -334,16 +396,17 @@
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.7px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .vcard-status-pill {
   display: inline-flex;
   align-items: center;
   background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   padding: 2px 9px;
   border-radius: 999px;
   font-size: 10px;
@@ -372,24 +435,26 @@
   position: relative;
   width: 34px;
   height: 24px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, #fef08a 0%, #eab308 52%, #b45309 100%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: inset 0 0 0 1px rgba(113, 63, 18, 0.3), 0 2px 5px rgba(0, 0, 0, 0.22);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 48%, #c084fc 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    0 2px 8px rgba(56, 189, 248, 0.38);
 }
 
 .vcard-emv-chip::after {
   content: "";
   position: absolute;
   inset: 4px;
-  border: 1px solid rgba(113, 63, 18, 0.35);
-  border-radius: 2px;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  border-radius: 3px;
 }
 
 .vcard-contactless {
   font-size: 12.5px;
   font-weight: 800;
-  opacity: 0.82;
+  opacity: 0.88;
   letter-spacing: 1px;
 }
 
@@ -398,8 +463,8 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.6px;
-  opacity: 0.94;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  opacity: 0.96;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32);
   cursor: pointer;
 }
 
@@ -409,12 +474,12 @@
   z-index: 1;
   margin: 10px 0 11px;
   text-align: left;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .vcard-bal-label {
   font-size: 11px;
-  opacity: 0.84;
+  opacity: 0.86;
 }
 
 .vcard-bal-val {
@@ -425,7 +490,7 @@
   line-height: 1.12;
 }
 
-/* 4. Низ карты: тонкая полоса-разделитель без рамки */
+/* 4. Низ карты: тонкая полоса-разделитель */
 .vcard-stats-row {
   position: relative;
   z-index: 1;
@@ -433,8 +498,8 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding-top: 9px;
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.26);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .vcard-stat-box {
@@ -443,7 +508,7 @@
 
 .vcard-stat-lbl {
   font-size: 10px;
-  opacity: 0.82;
+  opacity: 0.84;
 }
 
 .vcard-stat-num {
