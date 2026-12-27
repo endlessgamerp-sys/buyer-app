@@ -1,4 +1,3 @@
-
 let appData = {
   rateCny: 0.48,
   rateUsd: 3.25,
@@ -50,6 +49,15 @@ const STORAGE_THEME_KEY = 'buyer_theme_v1';
 
 // ВСТАВЬТЕ СЮДА ВАШ АКТУАЛЬНЫЙ URL ИЗ ЯЧЕЙКИ B13 (ЗАКАНЧИВАЕТСЯ НА /exec)
 const DEFAULT_GAS_EXEC_URL = '';
+
+function escapeHtmlApp(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function getGasUrl() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -467,13 +475,20 @@ function renderCart() {
   box.innerHTML = cart.map(function(it, idx) {
     const calc = calculateItemCost(it.cny, it.weight, it.qty);
     totalSum += calc.totalAll;
-    const meta = [it.platform, it.size, it.qty + ' шт.', calc.totalCny + ' ¥', it.weight > 0 ? (calc.totalWeight.toFixed(2) + ' кг') : ''].filter(Boolean).join(' • ');
+    const meta = [
+      escapeHtmlApp(it.platform),
+      escapeHtmlApp(it.size),
+      it.qty + ' шт.',
+      calc.totalCny + ' ¥',
+      it.weight > 0 ? (calc.totalWeight.toFixed(2) + ' кг') : ''
+    ].filter(Boolean).join(' • ');
+
     return '<div class="cart-item">' +
       '<div class="cart-item-info">' +
-        '<div class="cart-item-title">' + (idx + 1) + '. ' + it.title + '</div>' +
+        '<div class="cart-item-title">' + (idx + 1) + '. ' + escapeHtmlApp(it.title) + '</div>' +
         '<div class="cart-item-meta">' + meta + '</div>' +
-        (it.comment ? ('<div class="cart-item-meta">💬 ' + it.comment + '</div>') : '') +
-        (it.link ? ('<a class="cart-link" href="' + it.link + '" target="_blank">🔗 Открыть ссылку</a>') : '') +
+        (it.comment ? ('<div class="cart-item-meta">💬 ' + escapeHtmlApp(it.comment) + '</div>') : '') +
+        (it.link ? ('<a class="cart-link" href="' + escapeHtmlApp(it.link) + '" target="_blank">🔗 Открыть ссылку</a>') : '') +
         '<div style="font-size:12.5px; font-weight:700; color:var(--brand); margin-top:3px;">≈ ' + calc.totalAll.toFixed(2) + ' BYN</div>' +
       '</div>' +
       '<button type="button" class="btn-del" onclick="removeFromCart(' + idx + ')" title="Удалить">✕</button>' +
@@ -553,6 +568,7 @@ function renderOrdersTab(orders) {
   const batchesView = document.getElementById('batchesView');
   const detailView = document.getElementById('batchDetailView');
   const batchesList = document.getElementById('batchesList');
+  if (!batchesView || !detailView || !batchesList) return;
 
   if (!orders || orders.length === 0) {
     selectedBatchFilter = null;
@@ -596,10 +612,10 @@ function renderOrdersTab(orders) {
         : (pct >= 30 ? '<span class="pill pill-bought">🛍 Выкуплен</span>'
         : '<span class="pill pill-wait">⏳ Сбор / Выкуп</span>')));
 
-      return '<div class="batch-card" onclick="openBatchDetail(\'' + bName.replace(/'/g, "\\'") + '\')">' +
+      return '<div class="batch-card" data-batch="' + escapeHtmlApp(bName) + '" onclick="openBatchDetail(this.getAttribute(\'data-batch\'))">' +
         '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
           '<div>' +
-            '<div style="font-size:17px; font-weight:800; letter-spacing:-0.3px;">📦 ' + bName + '</div>' +
+            '<div style="font-size:17px; font-weight:800; letter-spacing:-0.3px;">📦 ' + escapeHtmlApp(bName) + '</div>' +
             '<div style="font-size:12px; color:var(--text-sec); margin-top:2px;">Позиций в партии: <b>' + items.length + ' шт.</b></div>' +
           '</div>' +
           statusBadge +
@@ -651,12 +667,12 @@ function renderBatchDetail(batchName, items) {
 
     return '<div class="order-card" onclick="toggleOrderDetails(this)">' +
       '<div class="order-top">' +
-        '<div class="order-name">' + (idx + 1) + '. ' + o.name + '</div>' +
+        '<div class="order-name">' + (idx + 1) + '. ' + escapeHtmlApp(o.name) + '</div>' +
         '<span class="order-chevron">▼</span>' +
       '</div>' +
-      (o.link ? ('<a class="cart-link" href="' + o.link + '" target="_blank" onclick="event.stopPropagation()">🔗 Открыть ссылку на товар</a>') : '') +
+      (o.link ? ('<a class="cart-link" href="' + escapeHtmlApp(o.link) + '" target="_blank" onclick="event.stopPropagation()">🔗 Открыть ссылку на товар</a>') : '') +
       '<div class="badges-row">' +
-        '<span class="pill ' + getStatusPillClass(o.status) + '">' + o.status + '</span>' +
+        '<span class="pill ' + getStatusPillClass(o.status) + '">' + escapeHtmlApp(o.status) + '</span>' +
         payPill +
       '</div>' +
       '<div class="order-details">' +
@@ -703,8 +719,8 @@ function renderClientApprovals(reqs) {
 
     const sizeChanged = (r.actualSize && r.actualSize !== r.size);
     const sizeDisplay = sizeChanged
-      ? ('<span style="text-decoration:line-through; color:var(--text-sec);">' + r.size + '</span> → <b style="color:var(--brand);">' + r.actualSize + '</b>')
-      : ('<b>' + (r.actualSize || r.size) + '</b>');
+      ? ('<span style="text-decoration:line-through; color:var(--text-sec);">' + escapeHtmlApp(r.size) + '</span> → <b style="color:var(--brand);">' + escapeHtmlApp(r.actualSize) + '</b>')
+      : ('<b>' + escapeHtmlApp(r.actualSize || r.size) + '</b>');
 
     const priceDisplay = isCheckedByBuyer || isApprovedByClient
       ? ('<b>' + r.actualCny + ' ¥</b> (~<b style="color:var(--brand);">' + r.actualByn.toFixed(2) + ' BYN</b> + доставка по весу)')
@@ -719,13 +735,13 @@ function renderClientApprovals(reqs) {
 
     return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">' +
-        '<div style="font-size:14.5px; font-weight:700;">' + r.title + '</div>' +
+        '<div style="font-size:14.5px; font-weight:700;">' + escapeHtmlApp(r.title) + '</div>' +
         statusBadge +
       '</div>' +
-      (r.link ? ('<a class="cart-link" href="' + r.link + '" target="_blank">🔗 Ссылка на товар (' + r.platform + ')</a>') : '') +
+      (r.link ? ('<a class="cart-link" href="' + escapeHtmlApp(r.link) + '" target="_blank">🔗 Ссылка на товар (' + escapeHtmlApp(r.platform) + ')</a>') : '') +
       '<div class="det-line" style="margin-top:6px;"><span>Размер / модель:</span><span>' + sizeDisplay + ' (' + r.qty + ' шт.)</span></div>' +
       '<div class="det-line"><span>Итоговая цена выкупа:</span><span>' + priceDisplay + '</span></div>' +
-      (r.buyerComment ? ('<div style="margin-top:6px; padding:8px 10px; border-radius:10px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600;">💬 Комментарий байера: ' + r.buyerComment + '</div>') : '') +
+      (r.buyerComment ? ('<div style="margin-top:6px; padding:8px 10px; border-radius:10px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:600;">💬 Комментарий байера: ' + escapeHtmlApp(r.buyerComment) + '</div>') : '') +
       actionBtns +
     '</div>';
   }).join('');
@@ -815,13 +831,13 @@ function renderNotifsTab(notifs) {
   listEl.innerHTML = items.map(function(n) {
     return '<div class="notif-card ' + (n.isNew ? 'unread' : '') + '">' +
       '<div class="notif-head">' +
-        '<div class="notif-title">' + (n.isNew ? '🟢 ' : '') + n.title + '</div>' +
+        '<div class="notif-title">' + (n.isNew ? '🟢 ' : '') + escapeHtmlApp(n.title) + '</div>' +
         '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">' +
-          '<div class="notif-date">' + n.date + '</div>' +
+          '<div class="notif-date">' + escapeHtmlApp(n.date) + '</div>' +
           '<button type="button" class="notif-del-btn" onclick="deleteNotificationItem(' + n.rowIdx + ', \'ONE\', this)" title="Удалить">✕</button>' +
         '</div>' +
       '</div>' +
-      '<div class="notif-body">' + n.body + '</div>' +
+      '<div class="notif-body">' + escapeHtmlApp(n.body) + '</div>' +
     '</div>';
   }).join('');
 }
@@ -992,7 +1008,7 @@ function showAccessScreen(reason, res) {
     }
   } else {
     if (iconEl) iconEl.innerText = '📱';
-    titleEl.innerText = 'Откройте в Telegram';
+    if (titleEl) titleEl.innerText = 'Откройте в Telegram';
     const detailStr = (res && res.denyDetail) ? ('\n\n[' + res.denyDetail + ']') : '';
     if (descEl) descEl.innerText = 'Это приложение защищено криптографической проверкой Telegram и работает только внутри официального мессенджера Telegram.' + detailStr;
     if (botUser && btnTg) {
@@ -1015,24 +1031,36 @@ function applyDataToUI(res, isBackground) {
 
   appData = Object.assign({}, appData, res);
   document.title = appData.brandTitle || 'Карманный байер';
-  document.getElementById('headerTitle').innerText = appData.brandTitle || 'Карманный байер';
-  document.getElementById('headerSub').innerText = appData.brandSub || 'Китай → Минск';
-    const greetEl = document.getElementById('heroGreeting');
+
+  const headerTitleEl = document.getElementById('headerTitle');
+  const headerSubEl = document.getElementById('headerSub');
+  if (headerTitleEl) headerTitleEl.innerText = appData.brandTitle || 'Карманный байер';
+  if (headerSubEl) headerSubEl.innerText = appData.brandSub || 'Китай → Минск';
+
+  const greetEl = document.getElementById('heroGreeting');
   if (greetEl) {
     const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
     greetEl.innerText = firstWord
       ? ('👋 Привет, ' + firstWord + '! Готовы к новым покупкам из Китая?')
       : '👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину';
   }
-  document.getElementById('vCardBrand').innerText = (appData.brandTitle || 'КАРМАННЫЙ БАЙЕР').toUpperCase() + ' • PAY';
-  document.getElementById('liveRate').innerText = appData.rateCny.toFixed(3);
+
+  const vCardBrandEl = document.getElementById('vCardBrand');
+  if (vCardBrandEl) {
+    vCardBrandEl.innerText = (appData.brandTitle || 'КАРМАННЫЙ БАЙЕР').toUpperCase() + ' • PAY';
+  }
+
+  const liveRateEl = document.getElementById('liveRate');
+  if (liveRateEl) liveRateEl.innerText = Number(appData.rateCny || 0).toFixed(3);
 
   const uName = res.resolvedUsername || 'Клиент';
   const fName = res.clientFullName || uName;
   const chatId = res.resolvedChatId || '0000';
-  document.getElementById('vCardUser').innerText = fName + (uName && uName !== fName ? (' (' + uName + ')') : '');
+  const vCardUserEl = document.getElementById('vCardUser');
+  const vCardNumberEl = document.getElementById('vCardNumber');
+  if (vCardUserEl) vCardUserEl.innerText = fName + (uName && uName !== fName ? (' (' + uName + ')') : '');
   const idTail = String(chatId).slice(-4).padStart(4, '0');
-  document.getElementById('vCardNumber').innerText = 'ID •••• •••• ' + idTail;
+  if (vCardNumberEl) vCardNumberEl.innerText = 'ID •••• •••• ' + idTail;
 
   applyVirtualCardTierTheme(res.issuedTotalByn, fName);
 
@@ -1051,14 +1079,17 @@ function applyDataToUI(res, isBackground) {
     payDebtEl.style.color = activeDebtVal > 0.01 ? '#fca5a5' : '#6ee7b7';
   }
 
-  document.getElementById('reqBox').innerText = appData.requisites || 'Реквизиты не заданы. Уточните у байера.';
+  const reqBoxEl = document.getElementById('reqBox');
+  if (reqBoxEl) reqBoxEl.innerText = appData.requisites || 'Реквизиты не заданы. Уточните у байера.';
 
   const badge = document.getElementById('notifBadge');
-  if (appData.unreadCount > 0) {
-    badge.innerText = appData.unreadCount;
-    badge.style.display = 'inline-block';
-  } else {
-    badge.style.display = 'none';
+  if (badge) {
+    if (appData.unreadCount > 0) {
+      badge.innerText = appData.unreadCount;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
   }
 
   recalc();
@@ -1142,6 +1173,7 @@ window.addEventListener('DOMContentLoaded', function() {
 
   bootWithTelegram();
 });
+
 const BRAND_3D_ICONS = [
   '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d1" x1="4" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><path d="M11.5 10V8C11.5 5.5 13.5 3.5 16 3.5C18.5 3.5 20.5 5.5 20.5 8V10" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/><path d="M6 10.5C6.1 9.5 7 8.8 8 8.8H24C25 8.8 25.9 9.5 26 10.5L27.5 25C27.7 26.8 26.3 28.4 24.5 28.4H7.5C5.7 28.4 4.3 26.8 4.5 25L6 10.5Z" fill="url(#b3d1)"/><path d="M12.5 14.5C12.5 16.4 14.1 18 16 18C17.9 18 19.5 16.4 19.5 14.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
   '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d2" x1="16" y1="3" x2="16" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fde68a"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><path d="M16 3.5L27.5 9.8L16 16L4.5 9.8L16 3.5Z" fill="#fde68a"/><path d="M4.5 9.8L16 16V28.5L4.5 22.2V9.8Z" fill="url(#b3d2)"/><path d="M27.5 9.8L16 16V28.5L27.5 22.2V9.8Z" fill="#d97706"/><path d="M10.2 6.6L21.8 12.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
