@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Карманный байер</title>
-      <script>
+  <script>
     (function() {
       var v = Math.floor(Date.now() / 300000);
       document.write('<link rel="stylesheet" href="style.css?v=' + v + '">');
     })();
   </script>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org"></script>
 </head>
 <body>
 
@@ -33,7 +33,7 @@
     </div>
   </div>
 
-    <header class="app-header">
+  <header class="app-header">
     <div class="header-inner">
       <div class="brand">
         <div class="brand-anim-icon" id="brandAnimIcon" aria-hidden="true"></div>
@@ -60,7 +60,7 @@
 
     <!-- 1. ЗАКАЗАТЬ (КАЛЬКУЛЯТОР + ВИШЛИСТ + КОРЗИНА) -->
     <section id="tab-calc" class="tab active">
-            <div class="route-hero">
+      <div class="route-hero">
         <div class="route-badge-top">🇨🇳 Экспресс-карго из Китая в Беларусь 🇧🇾</div>
         <div class="route-3-steps">
           <div class="route-step">
@@ -83,18 +83,6 @@
           <div class="route-pbar-fill"></div>
         </div>
         <div class="route-greeting" id="heroGreeting">👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину</div>
-      </div>
-          <div class="route-line-box">
-            <div class="route-line"></div>
-            <div class="route-plane">✈️</div>
-            <div class="route-days">10–14 дней</div>
-          </div>
-          <div class="route-point">
-            <div class="route-point-icon">🇧🇾</div>
-            <div class="route-point-city">Минск</div>
-            <div class="route-point-sub">Выдача / Почта</div>
-          </div>
-        </div>
       </div>
 
       <div class="card">
@@ -224,11 +212,16 @@
       <div class="virtual-card tier-start" id="virtualPayCard">
         <div class="vcard-glow"></div>
         <div class="vcard-top">
-                  <div class="vcard-chip-row">
+          <div class="vcard-brand-wrap">
+            <span class="vcard-brand" id="vCardBrand">КАРМАННЫЙ БАЙЕР • PAY</span>
+            <span class="vcard-status-pill" id="vCardStatusPill">🥉 СТАРТ</span>
+          </div>
+          <span class="vcard-user" id="vCardUser">@username</span>
+        </div>
+
+        <div class="vcard-chip-row">
           <div class="vcard-emv-chip"></div>
           <div class="vcard-contactless">)))</div>
-        </div>
-          <span class="vcard-user" id="vCardUser">@username</span>
         </div>
 
         <div class="vcard-balance-wrap">
@@ -460,6 +453,7 @@
         </div>
       </div>
     </section>
+
     <!-- ПОДВКЛАДКА ПРОФИЛЯ: ВИШЛИСТ -->
     <section id="tab-wishlist" class="tab">
       <div class="section-head">
@@ -789,7 +783,7 @@
   <!-- НИЖНИЙ ДОК-БАР С 3D-ИКОНКАМИ БЕЗ ФОНА -->
   <nav class="bottom-dock">
     <div class="dock-inner">
-      <div class="dock-item active" onclick="switchTab('calc', this)">
+      <div class="dock-item active" data-tab="calc" onclick="switchTab('calc', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -811,7 +805,7 @@
         <span>Заказать</span>
       </div>
 
-      <div class="dock-item" onclick="switchTab('orders', this)">
+      <div class="dock-item" data-tab="orders" onclick="switchTab('orders', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -837,7 +831,7 @@
         <span>Посылки</span>
       </div>
 
-      <div class="dock-item" onclick="switchTab('notifs', this)">
+      <div class="dock-item" data-tab="notifs" onclick="switchTab('notifs', this)">
         <span class="dock-badge" id="notifBadge" style="display:none;">0</span>
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
@@ -856,7 +850,7 @@
         <span>События</span>
       </div>
 
-      <div class="dock-item" onclick="switchTab('pay', this)">
+      <div class="dock-item" data-tab="pay" onclick="switchTab('pay', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -878,7 +872,7 @@
         <span>Оплата</span>
       </div>
 
-      <div class="dock-item" id="navAdmin" style="display:none;" onclick="switchTab('admin', this)">
+      <div class="dock-item" id="navAdmin" data-tab="admin" style="display:none;" onclick="switchTab('admin', this)">
         <span class="dock-icon" aria-hidden="true">
           <svg class="dock-svg-3d" viewBox="0 0 28 28" width="26" height="26" fill="none">
             <defs>
@@ -937,7 +931,7 @@
     </div>
   </div>
 
-    <script>
+  <script>
     (function() {
       var v = Math.floor(Date.now() / 300000);
       var files = ['app.js', 'profile.js', 'admin.js'];
@@ -947,5 +941,4 @@
     })();
   </script>
 </body>
-
 </html>
