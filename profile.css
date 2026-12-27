@@ -206,157 +206,111 @@
 .card.addr-dirty {
   border-color: rgba(245, 158, 11, 0.55);
 }
-/* === ВИРТУАЛЬНАЯ БАНКОВСКАЯ КАРТА (PAY) === */
+/* === ПРЕМИАЛЬНАЯ ПОЛУПРОЗРАЧНАЯ БАНКОВСКАЯ КАРТА (PAY) === */
 .virtual-card {
   position: relative;
   overflow: hidden;
   display: block;
   width: 100%;
   margin-bottom: 14px;
-  border-radius: 22px;
-  padding: 18px 18px 16px;
+  border-radius: 24px;
+  padding: 20px 18px 17px;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 20px 42px rgba(15, 23, 42, 0.26),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.18);
   z-index: 1;
 }
 
+/* Диагональный стеклянный блик */
 .virtual-card::before {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0.20) 0%,
-    rgba(255, 255, 255, 0.03) 42%,
-    rgba(255, 255, 255, 0.12) 100%
+    125deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 36%,
+    rgba(255, 255, 255, 0.01) 62%,
+    rgba(255, 255, 255, 0.16) 100%
   );
   pointer-events: none;
 }
 
+/* Мягкое нижнее свечение */
 .virtual-card::after {
   content: "";
   position: absolute;
-  bottom: -55px;
-  left: -35px;
-  width: 160px;
-  height: 160px;
+  bottom: -60px;
+  left: -30px;
+  width: 180px;
+  height: 180px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 72%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
 }
 
+/* 🥉 СТАРТ: Изумрудно-бирюзовое стекло */
 .virtual-card.tier-start {
-  background: linear-gradient(135deg, #06281e 0%, #065f46 48%, #10b981 100%);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(52, 211, 153, 0.55) 0%, rgba(16, 185, 129, 0) 52%),
+    radial-gradient(circle at 12% 92%, rgba(6, 182, 212, 0.42) 0%, rgba(6, 182, 212, 0) 55%),
+    linear-gradient(135deg, rgba(6, 40, 30, 0.88) 0%, rgba(6, 95, 70, 0.80) 50%, rgba(16, 185, 129, 0.74) 100%);
+  box-shadow:
+    0 20px 42px rgba(5, 150, 105, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
+/* 💎 ПЛАТИНА: Графитово-сапфировый полупрозрачный металлик */
 .virtual-card.tier-platinum {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 48%, #475569 100%);
-  border-color: rgba(226, 232, 240, 0.38);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(148, 163, 184, 0.48) 0%, rgba(148, 163, 184, 0) 50%),
+    radial-gradient(circle at 15% 88%, rgba(56, 189, 248, 0.32) 0%, rgba(56, 189, 248, 0) 55%),
+    linear-gradient(135deg, rgba(15, 23, 42, 0.90) 0%, rgba(30, 41, 59, 0.82) 52%, rgba(71, 85, 105, 0.76) 100%);
+  border-color: rgba(226, 232, 240, 0.44);
+  box-shadow:
+    0 20px 42px rgba(15, 23, 42, 0.34),
+    inset 0 1px 1px rgba(255, 255, 255, 0.48);
 }
 
+/* 👑 ЗОЛОТО: Тёплое янтарно-шампанское стекло */
 .virtual-card.tier-gold {
-  background: linear-gradient(135deg, #3b1404 0%, #92400e 46%, #f59e0b 100%);
-  border-color: rgba(253, 224, 71, 0.45);
+  background:
+    radial-gradient(circle at 86% 14%, rgba(253, 224, 71, 0.52) 0%, rgba(253, 224, 71, 0) 50%),
+    radial-gradient(circle at 14% 90%, rgba(251, 146, 60, 0.42) 0%, rgba(251, 146, 60, 0) 55%),
+    linear-gradient(135deg, rgba(59, 20, 4, 0.90) 0%, rgba(146, 64, 14, 0.82) 48%, rgba(217, 119, 6, 0.76) 100%);
+  border-color: rgba(253, 224, 71, 0.50);
+  box-shadow:
+    0 20px 42px rgba(180, 83, 9, 0.30),
+    inset 0 1px 1px rgba(254, 240, 138, 0.55);
 }
 
 .vcard-glow {
   position: absolute;
   top: -45px;
   right: -45px;
-  width: 150px;
-  height: 150px;
+  width: 165px;
+  height: 165px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
-}
-
-.vcard-top {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.vcard-chip-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.vcard-emv-chip {
-  position: relative;
-  width: 38px;
-  height: 27px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #fef08a 0%, #eab308 52%, #b45309 100%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  box-shadow: inset 0 0 0 1px rgba(113, 63, 18, 0.3), 0 2px 5px rgba(0, 0, 0, 0.18);
-}
-
-.vcard-emv-chip::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(113, 63, 18, 0.35);
-  border-radius: 3px;
-}
-
-.vcard-contactless {
-  font-size: 13px;
-  font-weight: 800;
-  opacity: 0.78;
-  letter-spacing: 1px;
-}
-
-.vcard-brand {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.8px;
-  opacity: 0.92;
 }
 
 .vcard-status-pill {
   display: inline-block;
   margin-top: 4px;
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(4px);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 800;
-}
-
-.vcard-user {
-  font-size: 11px;
-  opacity: 0.86;
-  max-width: 165px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.vcard-balance-wrap {
-  position: relative;
-  z-index: 1;
-  margin: 14px 0 12px;
-  text-align: left;
-}
-
-.vcard-bal-label {
-  font-size: 11.5px;
-  opacity: 0.82;
-}
-
-.vcard-bal-val {
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -0.6px;
-  margin-top: 2px;
-  line-height: 1.15;
 }
 
 .vcard-stats-row {
@@ -365,54 +319,9 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 10px 12px;
+  margin: 0 -4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
-
-.vcard-stat-box {
-  min-width: 0;
-}
-
-.vcard-stat-lbl {
-  font-size: 10.5px;
-  opacity: 0.8;
-}
-
-.vcard-stat-num {
-  font-size: 14px;
-  font-weight: 800;
-  margin-top: 2px;
-}
-
-.vcard-footer {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.vcard-holder {
-  opacity: 0.92;
-  letter-spacing: 0.4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.vcard-number {
-  font-family: monospace;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  background: rgba(255, 255, 255, 0.14);
-  padding: 3px 8px;
-  border-radius: 8px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
