@@ -63,9 +63,14 @@ function getResolvedAvatarSrc(p) {
 function handleHeaderAvatarError(imgEl) {
   const btn = imgEl && imgEl.parentNode;
   if (!btn) return;
-  const hasDot = Boolean(btn.querySelector('.profile-dot') && btn.querySelector('.profile-dot').style.display === 'block');
+  const hasWish = Boolean(
+    typeof appData !== 'undefined' &&
+    appData.profile &&
+    Array.isArray(appData.profile.wishlist) &&
+    appData.profile.wishlist.length > 0
+  );
   btn.classList.remove('has-avatar');
-  btn.innerHTML = '<span>👤</span><span class="profile-dot" id="profileWishDot" style="display:' + (hasDot ? 'block' : 'none') + ';"></span>';
+  btn.innerHTML = '<span>👤</span><span class="profile-dot" id="profileWishDot" style="display:' + (hasWish ? 'block' : 'none') + ';"></span>';
 }
 
 function updateHeaderProfileAvatar(avatarSrc, hasWishlist) {
