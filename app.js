@@ -55,9 +55,7 @@ function escapeHtmlApp(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-
 function saveManualGasUrl() {
-  const fromQuery = (params.get('gas') || params.get('api') || params.get('url') || '').trim();
   const inp = document.getElementById('manualGasUrlInput');
   const val = inp ? inp.value.trim() : '';
   if (!val || val.indexOf('https://') !== 0 || val.indexOf('/exec') === -1) {
@@ -71,7 +69,7 @@ function saveManualGasUrl() {
 function getGasUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const fromQuery = (params.get('gas') || params.get('url') || '').trim();
+    const fromQuery = (params.get('gas') || params.get('api') || params.get('url') || '').trim();
     if (fromQuery && fromQuery.indexOf('https://') === 0 && fromQuery.indexOf('/exec') !== -1) {
       localStorage.setItem(STORAGE_URL_KEY, fromQuery);
       return fromQuery;
