@@ -10,7 +10,10 @@
   <script>
     window.__APP_BUILD_VER__ = Date.now();
     ['base.css', 'client.css', 'profile.css', 'admin.css'].forEach(function(file) {
-      document.write('<link rel="stylesheet" href="' + file + '?v=' + window.__APP_BUILD_VER__ + '">');
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = file + '?v=' + window.__APP_BUILD_VER__;
+      document.head.appendChild(link);
     });
   </script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -934,9 +937,12 @@
     </div>
   </div>
 
-    <script>
+  <script>
     ['app.js', 'profile.js', 'admin.js'].forEach(function(file) {
-      document.write('<script src="' + file + '?v=' + window.__APP_BUILD_VER__ + '"><\/script>');
+      var s = document.createElement('script');
+      s.src = file + '?v=' + window.__APP_BUILD_VER__;
+      s.async = false;
+      document.body.appendChild(s);
     });
   </script>
 </body>
