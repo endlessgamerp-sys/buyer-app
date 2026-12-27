@@ -237,6 +237,247 @@ body.dark .app-header {
   background: var(--danger);
   border: 1.5px solid var(--surface);
 }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-sec);
+  margin-bottom: 5px;
+}
+
+.help-link {
+  color: var(--brand);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  margin-bottom: 11px;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.btn-primary,
+.btn-brand {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.btn-primary:hover,
+.btn-brand:hover {
+  background: var(--brand-hover);
+}
+
+.btn-primary:active,
+.btn-brand:active {
+  transform: translateY(1px);
+}
+
+.btn-primary:disabled,
+.btn-brand:disabled {
+  background: var(--surface-alt);
+  color: var(--text-sec);
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.btn-del {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: none;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-del:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-approve {
+  flex: 1;
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 11px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-approve:hover {
+  background: var(--brand-hover);
+}
+
+.btn-reject {
+  flex: 1;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: none;
+  border-radius: 11px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-reject:hover {
+  background: var(--danger);
+  color: #fff;
+}
+.badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.pill-wait {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pill-bought {
+  background: var(--surface-alt);
+  color: var(--text-sec);
+}
+
+.pill-cn {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.pill-transit {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pill-minsk {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.pill-status {
+  background: var(--surface-alt);
+  color: var(--text-sec);
+}
+
+.pill-paid {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.pill-debt {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 /* === МОДАЛЬНЫЕ ОКНА === */
 .modal-backdrop {
   position: fixed;
