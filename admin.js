@@ -363,8 +363,8 @@ function renderAdminClientOrdersInBatch() {
         '<span class="pill ' + getStatusPillClass(o.status) + '">' + escapeHtmlAdm(o.status) + '</span>' +
       '</div>' +
       (o.link ? ('<a class="cart-link" href="' + escapeHtmlAdm(o.link) + '" target="_blank">🔗 Открыть ссылку на товар</a>') : '') +
-      '<div class="det-line" style="margin-top:6px;"><span>Выкуп с комиссией (K+L):</span><b>' + buyoutNeed.toFixed(2) + ' BYN</b></div>' +
-      '<div class="det-line"><span>Доставка клиенту (Q):</span><b>' + (delivNeed > 0 ? (delivNeed.toFixed(2) + ' BYN (' + o.weight.toFixed(3) + ' кг)') : '0.00 BYN (не взвешен)') + '</b></div>' +
+      '<div class="det-line" style="margin-top:6px;"><span>Выкуп с комиссией:</span><b>' + buyoutNeed.toFixed(2) + ' BYN</b></div>' +
+      '<div class="det-line"><span>Доставка клиенту:</span><b>' + (delivNeed > 0 ? (delivNeed.toFixed(2) + ' BYN (' + o.weight.toFixed(3) + ' кг)') : '0.00 BYN (не взвешен)') + '</b></div>' +
       '<div class="grid-2" style="margin-top:10px;">' +
         '<div>' +
           '<label class="field-label">' +
