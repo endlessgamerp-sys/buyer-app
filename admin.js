@@ -368,7 +368,7 @@ function renderAdminClientOrdersInBatch() {
       '<div class="grid-2" style="margin-top:10px;">' +
         '<div>' +
           '<label class="field-label">' +
-            '<span>Оплачено выкуп</span>' +
+            '<span>Оплачено<br>выкуп</span>' +
             (buyoutNeed > 0 ? ('<span class="help-link" onclick="document.getElementById(\'admPayBuy_' + o.rowIdx + '\').value=\'' + buyoutNeed.toFixed(2) + '\'; haptic(\'light\');">Всё (' + buyoutNeed.toFixed(2) + ')</span>') : '') +
           '</label>' +
           '<input type="number" step="0.01" id="admPayBuy_' + o.rowIdx + '" value="' + Number(o.paidBuyout || 0).toFixed(2) + '" style="margin-bottom:0;">' +
