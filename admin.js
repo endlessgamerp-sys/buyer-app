@@ -91,7 +91,7 @@ function openAdminClientDetail(login) {
   haptic('light');
   ensureAdminClientDetailSection();
   selectedAdminClientLogin = String(login || '').trim();
-  ClientDetail();
+  renderAdminClientDetail();
   switchTab('adm-client-detail', null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -438,6 +438,45 @@ function renderAdminClientOrdersInBatch() {
   }).join('');
 
 }
+function applyOptimisticOrderPayment(rowIdx, newBuy, newDel) {
+  if (!appData || !appData.admin || !Array.isArray(appData.admin.activeOrders)) return;
+  let targetLogin = '';
+  let totalDelta = 0;
+
+  appData.admin.activeOrders.forEach(function(o) {
+    if (Number(o.rowIdx) === Number(rowIdx)) {
+      const oldBuy = Number(o.paidBuyout) || 0;
+      const oldDel = Number(o.paidDelivery) || 0;
+      totalDelta = (newBuy - oldBuy) + (newDel - oldDel);
+      targetLogin = o.clientLogin;
+
+      o.paidBuyout = Number(newBuy.toFixed(2));
+      o.paidDelivery = Number(newDel.toFixed(2));
+      o.paidByn = Number((o.paidBuyout + o.paidDelivery).toFixed(2));
+      o.debtByn = Number(Math.max(0, (Number(o.totalByn) || 0) - o.paidByn).toFixed(2));
+
+      if (o.paidBuyout + 0.01 >= (Number(o.buyoutTotal) || 0) && o.status === 'Ожидает выкупа') {
+        o.status = 'Выкуплен';
+      }
+    }
+  });
+
+  if (targetLogin && Math.abs(totalDelta) > 0.009) {
+    appData.admin.activeOrders.forEach(function(o) {
+      if (o.clientLogin === targetLogin) {
+        o.clientBalance = Number(Math.max(0, (Number(o.clientBalance) || 0) - totalDelta).toFixed(2));
+      }
+    });
+    if (Array.isArray(appData.admin.clients)) {
+      appData.admin.clients.forEach(function(c) {
+        if (c.login === targetLogin) {
+          c.balance = Number(Math.max(0, (Number(c.balance) || 0) - totalDelta).toFixed(2));
+        }
+      });
+    }
+  }
+}
+
 function saveAdminOrderRowPayment(rowIdx, btn) {
   const inpBuy = document.getElementById('admPayBuy_' + rowIdx);
   const inpDel = document.getElementById('admPayDel_' + rowIdx);
@@ -445,10 +484,15 @@ function saveAdminOrderRowPayment(rowIdx, btn) {
   const delVal = parseFloat(String((inpDel && inpDel.value) || '0').replace(',', '.')) || 0;
 
   haptic('medium');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Сохранение...';
+  if (typeof clearDirtyByPrefix === 'function') {
+    clearDirtyByPrefix('admPayBuy_' + rowIdx);
+    clearDirtyByPrefix('admPayDel_' + rowIdx);
   }
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  applyOptimisticOrderPayment(rowIdx, buyVal, delVal);
+  renderAdminClientOrdersInBatch();
+  if (typeof restoreGlobalDirtyInputs === 'function') restoreGlobalDirtyInputs();
 
   callGasJsonp({
     action: 'adminUpdateOrderPayment',
@@ -457,37 +501,45 @@ function saveAdminOrderRowPayment(rowIdx, btn) {
     paidDelivery: delVal.toFixed(2)
   })
   .then(function(res) {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = '💾 Сохранить оплату';
-    }
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
       if (document.activeElement && document.activeElement.blur) {
         document.activeElement.blur();
       }
       showNotice(res.autoStatusChanged
-        ? '✅ Оплата списана с баланса, а статус автоматически изменён на «Выкуплен»!'
+        ? '✅ Оплата списана с баланса, статус изменён на «Выкуплен»!'
         : '✅ Оплата сохранена и списана с баланса клиента!');
-      syncData(false);
     } else {
       showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось сохранить оплату'));
+      syncData(false);
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
   .catch(function() {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = '💾 Сохранить оплату';
-    }
     showNotice('❌ Ошибка сети при сохранении оплаты');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
   });
 }
+
 function refundAdminOrderOverpay(rowIdx, amount, btn) {
   haptic('medium');
-  const origText = btn ? btn.innerText : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Возврат на баланс...';
+  if (typeof clearDirtyByPrefix === 'function') {
+    clearDirtyByPrefix('admPayBuy_' + rowIdx);
+    clearDirtyByPrefix('admPayDel_' + rowIdx);
+  }
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  const targetOrder = (appData && appData.admin && Array.isArray(appData.admin.activeOrders))
+    ? appData.admin.activeOrders.find(function(o) { return Number(o.rowIdx) === Number(rowIdx); })
+    : null;
+  if (targetOrder) {
+    const nextBuy = Math.min(Number(targetOrder.paidBuyout) || 0, Number(targetOrder.buyoutTotal) || 0);
+    const nextDel = Math.min(Number(targetOrder.paidDelivery) || 0, Number(targetOrder.deliveryTotal) || 0);
+    applyOptimisticOrderPayment(rowIdx, nextBuy, nextDel);
+    renderAdminClientOrdersInBatch();
+    if (typeof restoreGlobalDirtyInputs === 'function') restoreGlobalDirtyInputs();
   }
 
   callGasJsonp({
@@ -495,33 +547,39 @@ function refundAdminOrderOverpay(rowIdx, amount, btn) {
     rowIdx: rowIdx
   })
   .then(function(res) {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = origText;
-    }
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
       showNotice('↩️ Переплата +' + Number(res.refunded || amount).toFixed(2) + ' BYN возвращена на баланс клиента!');
-      syncData(false);
     } else {
       showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось вернуть переплату'));
+      syncData(false);
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
   .catch(function() {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = origText;
-    }
     showNotice('❌ Ошибка сети при возврате переплаты');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
   });
 }
+
 function payAdminClientBatch(mode, btn) {
   if (!selectedAdminOrderBatch || !selectedAdminOrderClientLogin) return;
   haptic('medium');
-  const origText = btn ? btn.innerText : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Списание с баланса...';
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  if (appData && appData.admin && Array.isArray(appData.admin.activeOrders)) {
+    appData.admin.activeOrders.forEach(function(o) {
+      const bName = o.batchId || 'Текущий сбор';
+      if (bName === selectedAdminOrderBatch && o.clientLogin === selectedAdminOrderClientLogin) {
+        const nextBuy = (mode === 'ALL' || mode === 'BUYOUT') ? (Number(o.buyoutTotal) || 0) : (Number(o.paidBuyout) || 0);
+        const nextDel = (mode === 'ALL' || mode === 'DELIVERY') ? (Number(o.deliveryTotal) || 0) : (Number(o.paidDelivery) || 0);
+        applyOptimisticOrderPayment(o.rowIdx, nextBuy, nextDel);
+      }
+    });
+    renderAdminClientOrdersInBatch();
+    if (typeof restoreGlobalDirtyInputs === 'function') restoreGlobalDirtyInputs();
   }
 
   callGasJsonp({
@@ -531,11 +589,8 @@ function payAdminClientBatch(mode, btn) {
     mode: mode
   })
   .then(function(res) {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = origText;
-    }
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
       const labels = {
         ALL: '✅ Выкуп и доставка по всем позициям закрыты с баланса!',
@@ -543,19 +598,19 @@ function payAdminClientBatch(mode, btn) {
         DELIVERY: '✅ Вся доставка клиента в партии закрыта с баланса!'
       };
       showNotice(labels[mode] || '✅ Оплата списана с баланса!');
-      syncData(false);
     } else {
       showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось списать оплату'));
+      syncData(false);
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
   .catch(function() {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = origText;
-    }
     showNotice('❌ Ошибка сети при списании оплаты');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
   });
 }
+
 function setClientRoleFilter(mode, btnEl) {
   haptic('light');
   clientRoleFilter = mode;
@@ -646,8 +701,32 @@ function adminSaveRequest(rowIdx, btn) {
     return;
   }
 
-  btn.disabled = true;
-  btn.innerText = 'Сохранение...';
+  if (typeof clearDirtyByPrefix === 'function') {
+    clearDirtyByPrefix('admPrice_' + rowIdx);
+    clearDirtyByPrefix('admSize_' + rowIdx);
+    clearDirtyByPrefix('admBComment_' + rowIdx);
+  }
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  // Мгновенно обновляем или убираем карточку заявки на экране
+  if (appData && appData.admin && Array.isArray(appData.admin.requests)) {
+    if (st === 'Перенесена в Заказы' || st === 'Отменена') {
+      appData.admin.requests = appData.admin.requests.filter(function(r) {
+        return Number(r.rowIdx) !== Number(rowIdx);
+      });
+    } else {
+      appData.admin.requests.forEach(function(r) {
+        if (Number(r.rowIdx) === Number(rowIdx)) {
+          if (actPrice) r.actualCny = parseFloat(actPrice) || r.actualCny;
+          r.actualSize = actSize;
+          r.buyerComment = bComment;
+          if (st) r.status = st;
+        }
+      });
+    }
+    renderAdminSection(appData, false);
+    if (typeof restoreGlobalDirtyInputs === 'function') restoreGlobalDirtyInputs();
+  }
 
   callGasJsonp({
     action: 'adminUpdateRequest',
@@ -658,7 +737,8 @@ function adminSaveRequest(rowIdx, btn) {
     status: st
   })
   .then(function(res) {
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
       if (document.activeElement && document.activeElement.blur) {
         document.activeElement.blur();
@@ -668,17 +748,16 @@ function adminSaveRequest(rowIdx, btn) {
         : (st === 'Перенесена в Заказы'
           ? '✅ Заказ перенесён в работу и удалён из списка заявок!'
           : '✅ Заявка обновлена!'));
-      syncData(true);
     } else {
-      btn.disabled = false;
-      btn.innerText = 'Сохранить и уведомить';
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+      syncData(false);
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
   .catch(function() {
-    btn.disabled = false;
-    btn.innerText = 'Сохранить и уведомить';
     showNotice('❌ Ошибка сети при сохранении заявки');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
   });
 }
 
@@ -869,53 +948,89 @@ function renderAdminClients() {
 
 function toggleClientBlock(login, newStatus, btn) {
   haptic('medium');
-  if (btn) btn.disabled = true;
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  if (appData && appData.admin && Array.isArray(appData.admin.clients)) {
+    if (newStatus === 'REJECT') {
+      appData.admin.clients = appData.admin.clients.filter(function(c) { return c.login !== login; });
+      if (selectedAdminClientLogin === login) selectedAdminClientLogin = null;
+    } else {
+      appData.admin.clients.forEach(function(c) {
+        if (c.login === login) c.status = newStatus;
+      });
+    }
+    appData.admin.pendingClientsCount = appData.admin.clients.filter(function(c) {
+      return c.status === 'На одобрении';
+    }).length;
+    renderAdminSection(appData, false);
+    if (newStatus === 'REJECT' && document.getElementById('tab-adm-client-detail').classList.contains('active')) {
+      backToAdminClientsList();
+    }
+  }
+
   callGasJsonp({
     action: 'toggleClientStatus',
     login: login,
     status: newStatus
   })
   .then(function(res) {
-    if (btn) btn.disabled = false;
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
       if (newStatus === 'REJECT') {
-        selectedAdminClientLogin = null;
         showNotice('❌ Заявка клиента отклонена и удалена.');
       } else if (newStatus === 'Заблокирован') {
         showNotice('⛔ Доступ клиента заблокирован');
       } else {
         showNotice('✅ Клиент одобрен! Приветственное письмо отправлено в Telegram.');
       }
-      syncData(true);
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+      syncData(false);
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
-  .catch(function() { if (btn) btn.disabled = false; });
+  .catch(function() {
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
+  });
 }
 
 function toggleManagerRole(targetChatId, makeManager, btn) {
   haptic('medium');
-  btn.disabled = true;
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  if (appData && appData.admin && Array.isArray(appData.admin.clients)) {
+    appData.admin.clients.forEach(function(c) {
+      if (String(c.chatId) === String(targetChatId)) {
+        c.isManager = Boolean(makeManager);
+      }
+    });
+    renderAdminSection(appData, false);
+  }
+
   callGasJsonp({
     action: 'toggleManagerRole',
     targetChatId: targetChatId,
     makeManager: makeManager ? '1' : '0'
   })
   .then(function(res) {
-    btn.disabled = false;
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
       showNotice(makeManager
         ? '👑 Пользователь назначен менеджером! Ему отправлено уведомление в Telegram.'
         : 'ℹ️ Права менеджера отозваны.');
-      syncData(true);
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+      syncData(false);
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
-  .catch(function() { btn.disabled = false; });
+  .catch(function() {
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
+  });
 }
 function recalcMargin() {
   const cny = parseFloat(document.getElementById('simCny').value) || 0;
