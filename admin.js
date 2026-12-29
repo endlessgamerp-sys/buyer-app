@@ -425,7 +425,7 @@ function renderAdminClientOrdersInBatch() {
         '</div>' +
         '<div>' +
           '<label class="field-label">' +
-            '<span>Оплачено доставка</span>' +
+            '<span>Оплачено<br>доставка</span>' +
             (delivNeed > 0 && paidDel + 0.01 < delivNeed ? ('<span class="help-link" onclick="document.getElementById(\'admPayDel_' + o.rowIdx + '\').value=\'' + delivNeed.toFixed(2) + '\'; haptic(\'light\'); ' + onInputShowBtn + '">Всё (' + delivNeed.toFixed(2) + ')</span>') : '') +
           '</label>' +
           '<input type="number" step="0.01" id="admPayDel_' + o.rowIdx + '" value="' + paidDel.toFixed(2) + '" oninput="' + onInputShowBtn + '" style="margin-bottom:0;">' +
