@@ -380,18 +380,34 @@ function renderAdminClientOrdersInBatch() {
       quickPayBtnHtml +
     '</div>';
 
-    itemsBox.innerHTML = clientItems.map(function(o, idx) {
+      itemsBox.innerHTML = clientItems.map(function(o, idx) {
     const buyoutNeed = Number(o.buyoutTotal) || 0;
     const delivNeed = Number(o.deliveryTotal) || 0;
     const paidBuy = Number(o.paidBuyout || 0);
     const paidDel = Number(o.paidDelivery || 0);
-    const isRowFullyPaid = (buyoutNeed + delivNeed > 0.01) &&
+
+    const overBuy = Math.max(0, Math.round((paidBuy - buyoutNeed) * 100) / 100);
+    const overDel = Math.max(0, Math.round((paidDel - delivNeed) * 100) / 100);
+    const totalOverpay = Math.round((overBuy + overDel) * 100) / 100;
+    const hasOverpay = totalOverpay > 0.01;
+
+    const isRowFullyPaid = !hasOverpay &&
+                           (buyoutNeed + delivNeed > 0.01) &&
                            (paidBuy + 0.01 >= buyoutNeed) &&
                            (paidDel + 0.01 >= delivNeed);
 
     const onInputShowBtn = 'var b=document.getElementById(\'btnSavePay_' + o.rowIdx + '\'); if(b){b.style.display=\'flex\';} var p=document.getElementById(\'paidBadge_' + o.rowIdx + '\'); if(p){p.style.display=\'none\';}';
 
-    return '<div class="req-card">' +
+    const overpayHtml = hasOverpay
+      ? '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:700;">' +
+          '⚠️ Обнаружена переплата: <b>' + totalOverpay.toFixed(2) + ' BYN</b> (оплачено больше текущей стоимости).' +
+        '</div>' +
+        '<button type="button" class="btn-primary" style="margin-top:8px; padding:11px;" onclick="refundAdminOrderOverpay(' + o.rowIdx + ', ' + totalOverpay.toFixed(2) + ', this)">' +
+          '↩️ Вернуть переплату на баланс (+' + totalOverpay.toFixed(2) + ' BYN)' +
+        '</button>'
+      : '';
+
+    return '<div class="req-card"' + (hasOverpay ? ' style="border-color:var(--warn);"' : '') + '>' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
         '<div style="font-size:14px; font-weight:800;">' + (idx + 1) + '. ' + escapeHtmlAdm(o.title) + '</div>' +
         '<span class="pill ' + getStatusPillClass(o.status) + '">' + escapeHtmlAdm(o.status) + '</span>' +
@@ -409,16 +425,18 @@ function renderAdminClientOrdersInBatch() {
         '</div>' +
         '<div>' +
           '<label class="field-label">' +
-            '<span>Оплачено<br>доставка</span>' +
+            '<span>Оплачено доставка</span>' +
             (delivNeed > 0 && paidDel + 0.01 < delivNeed ? ('<span class="help-link" onclick="document.getElementById(\'admPayDel_' + o.rowIdx + '\').value=\'' + delivNeed.toFixed(2) + '\'; haptic(\'light\'); ' + onInputShowBtn + '">Всё (' + delivNeed.toFixed(2) + ')</span>') : '') +
           '</label>' +
           '<input type="number" step="0.01" id="admPayDel_' + o.rowIdx + '" value="' + paidDel.toFixed(2) + '" oninput="' + onInputShowBtn + '" style="margin-bottom:0;">' +
         '</div>' +
       '</div>' +
+      overpayHtml +
       '<div id="paidBadge_' + o.rowIdx + '" style="display:' + (isRowFullyPaid ? 'block' : 'none') + '; margin-top:10px; padding:9px 12px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700; text-align:center;">✅ Позиция полностью оплачена</div>' +
-      '<button type="button" id="btnSavePay_' + o.rowIdx + '" class="btn-primary" style="display:' + (isRowFullyPaid ? 'none' : 'flex') + '; margin-top:10px; padding:11px;" onclick="saveAdminOrderRowPayment(' + o.rowIdx + ', this)">💾 Сохранить оплату</button>' +
+      '<button type="button" id="btnSavePay_' + o.rowIdx + '" class="btn-primary" style="display:' + ((isRowFullyPaid || hasOverpay) ? 'none' : 'flex') + '; margin-top:10px; padding:11px;" onclick="saveAdminOrderRowPayment(' + o.rowIdx + ', this)">💾 Сохранить оплату</button>' +
     '</div>';
   }).join('');
+
 }
 function saveAdminOrderRowPayment(rowIdx, btn) {
   const inpBuy = document.getElementById('admPayBuy_' + rowIdx);
@@ -462,6 +480,39 @@ function saveAdminOrderRowPayment(rowIdx, btn) {
       btn.innerText = '💾 Сохранить оплату';
     }
     showNotice('❌ Ошибка сети при сохранении оплаты');
+  });
+}
+function refundAdminOrderOverpay(rowIdx, amount, btn) {
+  haptic('medium');
+  const origText = btn ? btn.innerText : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = 'Возврат на баланс...';
+  }
+
+  callGasJsonp({
+    action: 'adminRefundOverpayment',
+    rowIdx: rowIdx
+  })
+  .then(function(res) {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = origText;
+    }
+    if (res && res.ok) {
+      haptic('success');
+      showNotice('↩️ Переплата +' + Number(res.refunded || amount).toFixed(2) + ' BYN возвращена на баланс клиента!');
+      syncData(false);
+    } else {
+      showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось вернуть переплату'));
+    }
+  })
+  .catch(function() {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = origText;
+    }
+    showNotice('❌ Ошибка сети при возврате переплаты');
   });
 }
 function payAdminClientBatch(mode, btn) {
