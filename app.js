@@ -47,6 +47,78 @@ const STORAGE_CART_KEY = 'buyer_cart_v2';
 const STORAGE_URL_KEY = 'buyer_gas_url_v1';
 const STORAGE_THEME_KEY = 'buyer_theme_v1';
 
+// === ГЛОБАЛЬНЫЙ ДИСПЕТЧЕР OPTIMISTIC UI И ЗАЩИТЫ ОТ СБРОСА ДАННЫХ ===
+let activeMutationsCount = 0;
+let postMutationCooldownUntil = 0;
+const globalDirtyInputs = {};
+
+function beginOptimisticMutation() {
+  activeMutationsCount++;
+  postMutationCooldownUntil = Date.now() + 5000;
+}
+
+function endOptimisticMutation(shouldFinalSync) {
+  activeMutationsCount = Math.max(0, activeMutationsCount - 1);
+  postMutationCooldownUntil = Date.now() + 3500;
+  // Запускаем контрольную синхронизацию ТОЛЬКО когда завершились ВСЕ параллельные операции
+  if (activeMutationsCount === 0 && shouldFinalSync && typeof syncData === 'function') {
+    setTimeout(function() {
+      if (activeMutationsCount === 0) {
+        syncData(true);
+      }
+    }, 800);
+  }
+}
+
+function isUiBusyWithEdits() {
+  if (activeMutationsCount > 0 || Date.now() < postMutationCooldownUntil) return true;
+  if (Object.keys(globalDirtyInputs).length > 0) return true;
+
+  const active = document.activeElement;
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) {
+    return true;
+  }
+  return false;
+}
+
+// Автоматически запоминаем любые несохранённые вводы в формах админки и профиля
+document.addEventListener('input', function(e) {
+  const el = e.target;
+  if (!el || !el.id) return;
+  if (
+    el.id.indexOf('admPayBuy_') === 0 ||
+    el.id.indexOf('admPayDel_') === 0 ||
+    el.id.indexOf('admPrice_') === 0 ||
+    el.id.indexOf('admSize_') === 0 ||
+    el.id.indexOf('admBComment_') === 0 ||
+    el.id === 'bcMessageInput'
+  ) {
+    globalDirtyInputs[el.id] = el.value;
+  }
+});
+
+function restoreGlobalDirtyInputs() {
+  Object.keys(globalDirtyInputs).forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.value = globalDirtyInputs[id];
+      const payMatch = id.match(/^admPay(?:Buy|Del)_(\d+)$/);
+      if (payMatch) {
+        const b = document.getElementById('btnSavePay_' + payMatch[1]);
+        const p = document.getElementById('paidBadge_' + payMatch[1]);
+        if (b) b.style.display = 'flex';
+        if (p) p.style.display = 'none';
+      }
+    }
+  });
+}
+
+function clearDirtyByPrefix(prefix) {
+  Object.keys(globalDirtyInputs).forEach(function(k) {
+    if (k.indexOf(prefix) === 0) delete globalDirtyInputs[k];
+  });
+}
+
 function escapeHtmlApp(str) {
   return String(str == null ? '' : str)
     .replace(/&/g, '&amp;')
