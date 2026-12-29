@@ -1002,3 +1002,106 @@ function shareBotWithFriend() {
     });
   }
 }
+function openReceiptUploadModal() {
+  haptic('light');
+  const inpAmt = document.getElementById('rcptAmountInput');
+  const inpFile = document.getElementById('rcptFileInput');
+  const curDebt = Number(appData.fin && appData.fin.debt) || 0;
+  if (inpAmt) inpAmt.value = curDebt > 0.01 ? curDebt.toFixed(2) : '';
+  if (inpFile) inpFile.value = '';
+  const modal = document.getElementById('receiptUploadModal');
+  if (modal) modal.classList.add('show');
+}
+
+function closeReceiptUploadModal() {
+  const modal = document.getElementById('receiptUploadModal');
+  if (modal) modal.classList.remove('show');
+}
+
+function compressImageToBase64(file) {
+  return new Promise(function(resolve, reject) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      if (file.type === 'application/pdf') {
+        const raw = String(e.target.result || '');
+        resolve({ base64: raw.split(',')[1] || '', mimeType: 'application/pdf' });
+        return;
+      }
+      const img = new Image();
+      img.onload = function() {
+        const maxW = 900;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.80);
+        resolve({ base64: dataUrl.split(',')[1] || '', mimeType: 'image/jpeg' });
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function submitPaymentReceiptFromApp() {
+  const amt = parseFloat(String((document.getElementById('rcptAmountInput').value) || '0').replace(',', '.')) || 0;
+  const fileInp = document.getElementById('rcptFileInput');
+  const file = fileInp && fileInp.files && fileInp.files[0];
+
+  if (amt <= 0) {
+    showNotice('⚠️ Укажите сумму перевода в BYN');
+    return;
+  }
+  if (!file) {
+    showNotice('⚠️ Выберите скриншот или PDF-файл чека');
+    return;
+  }
+
+  haptic('medium');
+  const btn = document.getElementById('btnSubmitReceipt');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>Загрузка и OCR-проверка...</span>';
+  }
+
+  compressImageToBase64(file)
+    .then(function(encoded) {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      const rawInitData = (tg && tg.initData) ? tg.initData : '';
+      return fetch(getGasUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submitPaymentReceipt',
+          rawInitData: rawInitData,
+          amount: amt.toFixed(2),
+          fileBase64: encoded.base64,
+          mimeType: encoded.mimeType
+        })
+      }).then(function(r) { return r.json(); });
+    })
+    .then(function(res) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Отправить чек на проверку</span><span>→</span>';
+      }
+      if (res && res.ok) {
+        haptic('success');
+        closeReceiptUploadModal();
+        showNotice('✅ Чек отправлен! После подтверждения ' + amt.toFixed(2) + ' BYN зачислятся на баланс.');
+      } else {
+        showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось отправить чек'));
+      }
+    })
+    .catch(function() {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Отправить чек на проверку</span><span>→</span>';
+      }
+      showNotice('❌ Ошибка сети при отправке чека');
+    });
+}
