@@ -344,7 +344,7 @@ function renderAdminClientOrdersInBatch() {
 
   if (activeBatchDebt <= 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">✅ Все позиции клиента в этой партии полностью оплачены!</div>';
-  } else if (clientBal >= activeBatchDebt - 0.01) {
+  } else if (unpaidBuyoutSum > 0.01 && unpaidDelivSum > 0.01 && clientBal >= activeBatchDebt - 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) полностью хватает, чтобы закрыть и выкуп, и доставку по всем позициям (' + activeBatchDebt.toFixed(2) + ' BYN)!</div>';
     quickPayBtnHtml = '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="payAdminClientBatch(\'ALL\', this)">⚡ Закрыть выкуп и доставку (' + activeBatchDebt.toFixed(2) + ' BYN)</button>';
   } else if (unpaidBuyoutSum > 0.01 && clientBal >= unpaidBuyoutSum - 0.01) {
