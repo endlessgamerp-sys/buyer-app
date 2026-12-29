@@ -826,11 +826,25 @@ function respondClientRequest(rowIdx, decision, btn) {
     return;
   }
   haptic('medium');
-  const parent = btn.parentNode;
-  if (parent) {
-    parent.querySelectorAll('button').forEach(function(b) { b.disabled = true; });
+  beginOptimisticMutation();
+
+  // Мгновенно обновляем или убираем карточку заявки на экране клиента
+  if (Array.isArray(appData.clientRequests)) {
+    if (decision === 'APPROVE') {
+      appData.clientRequests.forEach(function(r) {
+        if (Number(r.rowIdx) === Number(rowIdx)) r.status = 'Одобрена';
+      });
+    } else {
+      appData.clientRequests = appData.clientRequests.filter(function(r) {
+        return Number(r.rowIdx) !== Number(rowIdx);
+      });
+    }
+    renderClientApprovals(appData.clientRequests);
   }
-  btn.innerText = decision === 'APPROVE' ? 'Одобрение...' : 'Удаление...';
+
+  showNotice(decision === 'APPROVE'
+    ? '✅ Заказ одобрен! Байер получил уведомление.'
+    : '❌ Позиция отменена и удалена.');
 
   callGasJsonp({
     action: 'respondRequest',
@@ -838,27 +852,37 @@ function respondClientRequest(rowIdx, decision, btn) {
     decision: decision
   })
   .then(function(res) {
-    if (res && res.ok) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
       haptic('success');
-      showNotice(decision === 'APPROVE'
-        ? '✅ Заказ одобрен! Байер получил уведомление и скоро переведёт его в работу.'
-        : '❌ Позиция отменена и удалена.');
-      syncData(true);
     } else {
-      if (parent) parent.querySelectorAll('button').forEach(function(b) { b.disabled = false; });
       showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+      syncData(false);
     }
+    endOptimisticMutation(ok);
   })
   .catch(function() {
-    if (parent) parent.querySelectorAll('button').forEach(function(b) { b.disabled = false; });
     showNotice('❌ Ошибка сети.');
+    syncData(false);
+    endOptimisticMutation(false);
   });
 }
 
 function deleteNotificationItem(rowIdx, mode, btnEl) {
   if (mode === 'ALL' && !confirm('Очистить все события из истории?')) return;
   haptic('light');
-  if (btnEl) btnEl.disabled = true;
+  beginOptimisticMutation();
+
+  // Мгновенно убираем уведомление(я) с экрана
+  if (mode === 'ALL') {
+    appData.notifications = [];
+    showNotice('🗑 История событий очищена');
+  } else {
+    appData.notifications = (appData.notifications || []).filter(function(n) {
+      return Number(n.rowIdx) !== Number(rowIdx);
+    });
+  }
+  renderNotifsTab(appData.notifications);
 
   callGasJsonp({
     action: 'deleteNotification',
@@ -866,21 +890,16 @@ function deleteNotificationItem(rowIdx, mode, btnEl) {
     mode: mode || 'ONE'
   })
   .then(function(res) {
-    if (res && res.ok) {
-      if (mode === 'ALL') {
-        appData.notifications = [];
-        showNotice('🗑 История событий очищена');
-      } else {
-        appData.notifications = (appData.notifications || []).filter(function(n) { return n.rowIdx !== rowIdx; });
-      }
-      renderNotifsTab(appData.notifications);
-    } else {
-      if (btnEl) btnEl.disabled = false;
+    const ok = Boolean(res && res.ok);
+    if (!ok) {
       showNotice('❌ Не удалось удалить событие');
+      syncData(false);
     }
+    endOptimisticMutation(ok);
   })
   .catch(function() {
-    if (btnEl) btnEl.disabled = false;
+    syncData(false);
+    endOptimisticMutation(false);
   });
 }
 
@@ -1192,9 +1211,16 @@ function applyDataToUI(res, isBackground) {
 }
 
 function syncData(isBackgroundSync) {
+  if (isBackgroundSync && isUiBusyWithEdits()) {
+    return Promise.resolve();
+  }
   return callGasJsonp({ action: 'getData' })
     .then(function(res) {
+      if (isBackgroundSync && (activeMutationsCount > 0 || Date.now() < postMutationCooldownUntil)) {
+        return;
+      }
       applyDataToUI(res, Boolean(isBackgroundSync));
+      restoreGlobalDirtyInputs();
     })
     .catch(function(err) {
       if (!isBackgroundSync) {
