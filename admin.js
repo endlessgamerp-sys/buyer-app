@@ -340,14 +340,19 @@ function renderAdminClientOrdersInBatch() {
   });
 
   let hintHtml = '';
+  let quickPayBtnHtml = '';
+
   if (activeBatchDebt <= 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">✅ Все позиции клиента в этой партии полностью оплачены!</div>';
   } else if (clientBal >= activeBatchDebt - 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) полностью хватает, чтобы закрыть и выкуп, и доставку по всем позициям (' + activeBatchDebt.toFixed(2) + ' BYN)!</div>';
+    quickPayBtnHtml = '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="payAdminClientBatch(\'ALL\', this)">⚡ Закрыть выкуп и доставку (' + activeBatchDebt.toFixed(2) + ' BYN)</button>';
   } else if (unpaidBuyoutSum > 0.01 && clientBal >= unpaidBuyoutSum - 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) хватает, чтобы полностью закрыть ВЫКУП всех позиций (' + unpaidBuyoutSum.toFixed(2) + ' BYN)!</div>';
+    quickPayBtnHtml = '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="payAdminClientBatch(\'BUYOUT\', this)">🛍 Закрыть весь выкуп (' + unpaidBuyoutSum.toFixed(2) + ' BYN)</button>';
   } else if (unpaidDelivSum > 0.01 && clientBal >= unpaidDelivSum - 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) хватает, чтобы закрыть ДОСТАВКУ (' + unpaidDelivSum.toFixed(2) + ' BYN).</div>';
+    quickPayBtnHtml = '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="payAdminClientBatch(\'DELIVERY\', this)">🚚 Закрыть всю доставку (' + unpaidDelivSum.toFixed(2) + ' BYN)</button>';
   } else if (clientBal > 0.01) {
     hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:700;">⚠️ На балансе ' + clientBal.toFixed(2) + ' BYN — можно частично закрыть выкуп или доставку (общий остаток: ' + activeBatchDebt.toFixed(2) + ' BYN).</div>';
   } else {
@@ -372,6 +377,7 @@ function renderAdminClientOrdersInBatch() {
         '<div><div style="font-size:10px; color:var(--text-sec);">Долг партии</div><div style="font-size:13.5px; font-weight:800; color:' + (activeBatchDebt > 0.01 ? 'var(--danger)' : 'var(--brand)') + ';">' + activeBatchDebt.toFixed(2) + ' BYN</div></div>' +
       '</div>' +
       hintHtml +
+      quickPayBtnHtml +
     '</div>';
 
   itemsBox.innerHTML = clientItems.map(function(o, idx) {
@@ -448,6 +454,47 @@ function saveAdminOrderRowPayment(rowIdx, btn) {
       btn.innerText = '💾 Сохранить оплату';
     }
     showNotice('❌ Ошибка сети при сохранении оплаты');
+  });
+}
+function payAdminClientBatch(mode, btn) {
+  if (!selectedAdminOrderBatch || !selectedAdminOrderClientLogin) return;
+  haptic('medium');
+  const origText = btn ? btn.innerText : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = 'Списание с баланса...';
+  }
+
+  callGasJsonp({
+    action: 'adminPayClientBatch',
+    batchId: selectedAdminOrderBatch,
+    clientLogin: selectedAdminOrderClientLogin,
+    mode: mode
+  })
+  .then(function(res) {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = origText;
+    }
+    if (res && res.ok) {
+      haptic('success');
+      const labels = {
+        ALL: '✅ Выкуп и доставка по всем позициям закрыты с баланса!',
+        BUYOUT: '✅ Весь выкуп клиента в партии закрыт с баланса!',
+        DELIVERY: '✅ Вся доставка клиента в партии закрыта с баланса!'
+      };
+      showNotice(labels[mode] || '✅ Оплата списана с баланса!');
+      syncData(false);
+    } else {
+      showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось списать оплату'));
+    }
+  })
+  .catch(function() {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = origText;
+    }
+    showNotice('❌ Ошибка сети при списании оплаты');
   });
 }
 function setClientRoleFilter(mode, btnEl) {
