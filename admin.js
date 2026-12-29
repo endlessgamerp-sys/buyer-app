@@ -11,27 +11,27 @@ function escapeHtmlAdm(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-function getClientAvatarHtml(chatId, fallbackName) {
-  const idStr = String(chatId || '').trim();
+function getClientAvatarHtml(loginOrId, fallbackName) {
+  const key = String(loginOrId || '').trim();
   const allClients = (appData && appData.admin && Array.isArray(appData.admin.clients))
     ? appData.admin.clients
     : [];
   const found = allClients.find(function(c) {
-    return String(c.chatId || c.id || c.tgId || '').trim() === idStr;
+    return String(c.login || '').trim() === key ||
+           String(c.chatId || '').trim() === key;
   });
 
-  const photo = found && (found.photoUrl || found.avatar || found.photo);
-  const nameStr = String(fallbackName || (found && found.name) || '?').trim();
-  const initial = escapeHtml((nameStr.charAt(0) || '?').toUpperCase());
+  const photo = found && (found.avatarUrl || found.photoUrl || found.avatar);
+  const nameStr = String(fallbackName || (found && found.fullName) || key || 'К').trim();
+  const initial = escapeHtmlAdm((nameStr.charAt(0) || 'К').toUpperCase());
 
   if (photo && /^https?:\/\//i.test(photo)) {
-    return `<div class="cli-mini-ava">` +
-      `<img src="${escapeHtml(photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` +
-      `<span style="display:none">${initial}</span>` +
-    `</div>`;
+    return '<div class="profile-avatar" style="width:40px; height:40px; border-radius:12px; font-size:15px;">' +
+      '<img src="' + escapeHtmlAdm(photo) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">' +
+    '</div>';
   }
 
-  return `<div class="cli-mini-ava"><span>${initial}</span></div>`;
+  return '<div class="profile-avatar" style="width:40px; height:40px; border-radius:12px; font-size:15px;">' + initial + '</div>';
 }
 
 function ensureAdminOrdersSections() {
@@ -240,75 +240,114 @@ function renderAdminOrdersBatches() {
   }
 }
 
-function renderAdminBatchClients() {
+function renderAdminClientOrdersInBatch() {
   ensureAdminOrdersSections();
-  const titleEl = document.getElementById('admBatchClientsTitle');
-  const subEl = document.getElementById('admBatchClientsSub');
-  const box = document.getElementById('admBatchClientsList');
-  if (!box || !appData || !appData.admin) return;
+  const sumBox = document.getElementById('admClientOrdersSummary');
+  const itemsBox = document.getElementById('admClientOrdersItemsList');
+  if (!sumBox || !itemsBox || !appData || !appData.admin) return;
 
-  const batchOrders = (appData.admin.activeOrders || []).filter(function(o) {
-    return (o.batchId || 'Текущий сбор') === selectedAdminOrderBatch;
+  const clientItems = (appData.admin.activeOrders || []).filter(function(o) {
+    return (o.batchId || 'Текущий сбор') === selectedAdminOrderBatch && o.clientLogin === selectedAdminOrderClientLogin;
   });
 
-  if (titleEl) titleEl.innerText = '📦 ' + (selectedAdminOrderBatch || 'Партия');
-
-  const cliMap = {};
-  let batchSum = 0;
-
-  batchOrders.forEach(function(o) {
-    batchSum += Number(o.totalByn) || 0;
-    if (!cliMap[o.clientLogin]) {
-      cliMap[o.clientLogin] = {
-        login: o.clientLogin,
-        fullName: o.clientFullName || o.clientLogin,
-        balance: Number(o.clientBalance) || 0,
-        items: [],
-        totalByn: 0,
-        debtByn: 0
-      };
-    }
-    cliMap[o.clientLogin].items.push(o);
-    cliMap[o.clientLogin].totalByn += Number(o.totalByn) || 0;
-    cliMap[o.clientLogin].debtByn += Number(o.debtByn) || 0;
-  });
-
-  const cliKeys = Object.keys(cliMap);
-  if (subEl) {
-    subEl.innerText = 'Клиентов: ' + cliKeys.length + ' • Позиций: ' + batchOrders.length + ' шт. • Сумма: ' + batchSum.toFixed(2) + ' BYN';
-  }
-
-  if (cliKeys.length === 0) {
-    box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:28px 16px;">В этой партии нет активных заказов</div>';
+  if (clientItems.length === 0) {
+    sumBox.innerHTML = '';
+    itemsBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:28px 16px;">Активных позиций не найдено</div>';
     return;
   }
 
-  box.innerHTML = cliKeys.map(function(cLogin) {
-    const c = cliMap[cLogin];
-    const initial = escapeHtmlAdm(String(c.fullName || c.login || 'К').charAt(0).toUpperCase());
+  const first = clientItems[0];
+  const allClients = Array.isArray(appData.admin.clients) ? appData.admin.clients : [];
+  const foundCli = allClients.find(function(item) {
+    return String(item.login || '').trim() === String(first.clientLogin || '').trim();
+  });
 
-    return '<div class="req-card" style="cursor:pointer;" data-login="' + escapeHtmlAdm(cLogin) + '" onclick="openAdminOrderClient(this.getAttribute(\'data-login\'))">' +
-      '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
+  const clientName = first.clientFullName || (foundCli && foundCli.fullName) || first.clientLogin;
+  const clientBal = Number(first.clientBalance) || 0;
+  const avatarUrl = first.clientAvatarUrl || (foundCli && (foundCli.avatarUrl || foundCli.photoUrl || foundCli.avatar)) || '';
+  const initial = escapeHtmlAdm(String(clientName || first.clientLogin || 'К').charAt(0).toUpperCase());
+  const avHtml = (avatarUrl && /^https?:\/\//i.test(avatarUrl))
+    ? '<img src="' + escapeHtmlAdm(avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
+    : initial;
+
+  let activeBatchTotal = 0;
+  let activeBatchDebt = 0;
+  let unpaidBuyoutSum = 0;
+  let unpaidDelivSum = 0;
+
+  clientItems.forEach(function(o) {
+    activeBatchTotal += Number(o.totalByn) || 0;
+    activeBatchDebt += Number(o.debtByn) || 0;
+    unpaidBuyoutSum += Math.max(0, (Number(o.buyoutTotal) || 0) - (Number(o.paidBuyout) || 0));
+    unpaidDelivSum += Math.max(0, (Number(o.deliveryTotal) || 0) - (Number(o.paidDelivery) || 0));
+  });
+
+  let hintHtml = '';
+  if (activeBatchDebt <= 0.01) {
+    hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">✅ Все позиции клиента в этой партии полностью оплачены!</div>';
+  } else if (clientBal >= activeBatchDebt - 0.01) {
+    hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) полностью хватает, чтобы закрыть и выкуп, и доставку по всем позициям (' + activeBatchDebt.toFixed(2) + ' BYN)!</div>';
+  } else if (unpaidBuyoutSum > 0.01 && clientBal >= unpaidBuyoutSum - 0.01) {
+    hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) хватает, чтобы полностью закрыть ВЫКУП всех позиций (' + unpaidBuyoutSum.toFixed(2) + ' BYN)!</div>';
+  } else if (unpaidDelivSum > 0.01 && clientBal >= unpaidDelivSum - 0.01) {
+    hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">💡 Баланса (' + clientBal.toFixed(2) + ' BYN) хватает, чтобы закрыть ДОСТАВКУ (' + unpaidDelivSum.toFixed(2) + ' BYN).</div>';
+  } else if (clientBal > 0.01) {
+    hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:700;">⚠️ На балансе ' + clientBal.toFixed(2) + ' BYN — можно частично закрыть выкуп или доставку (общий остаток: ' + activeBatchDebt.toFixed(2) + ' BYN).</div>';
+  } else {
+    hintHtml = '<div style="margin-top:10px; padding:9px 11px; border-radius:12px; background:var(--danger-soft); color:var(--danger); font-size:12px; font-weight:700;">💳 Баланс клиента 0.00 BYN. Пополните столбец R в «Сводке по клиентам» перед списанием оплаты.</div>';
+  }
+
+  sumBox.innerHTML =
+    '<div class="card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">' +
         '<div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">' +
-          '<div class="profile-avatar" style="width:40px; height:40px; border-radius:12px; font-size:15px;">' + initial + '</div>' +
+          '<div class="profile-avatar" style="width:42px; height:42px; border-radius:13px; font-size:16px;">' + avHtml + '</div>' +
           '<div style="min-width:0; flex:1;">' +
-            '<div style="font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlAdm(c.fullName) + '</div>' +
-            '<div style="font-size:11.5px; color:var(--text-sec);">' + escapeHtmlAdm(c.login) + ' • <b>' + c.items.length + ' шт.</b></div>' +
+            '<div style="font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlAdm(clientName) + '</div>' +
+            '<div style="font-size:12px; color:var(--text-sec); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlAdm(first.clientLogin) + ' • ' + escapeHtmlAdm(selectedAdminOrderBatch) + '</div>' +
           '</div>' +
         '</div>' +
-        '<span style="font-size:15px; font-weight:700; color:var(--brand);">→</span>' +
+        '<span class="pill pill-minsk" style="flex-shrink:0;">Баланс: ' + clientBal.toFixed(2) + ' BYN</span>' +
       '</div>' +
-      '<div class="batch-stats" style="margin-top:10px; padding-top:10px;">' +
-        '<div><div style="font-size:10px; color:var(--text-sec);">Баланс</div><div style="font-size:13px; font-weight:800; color:var(--brand);">' + c.balance.toFixed(2) + ' BYN</div></div>' +
-        '<div><div style="font-size:10px; color:var(--text-sec);">Заказы партии</div><div style="font-size:13px; font-weight:700;">' + c.totalByn.toFixed(2) + ' BYN</div></div>' +
-        '<div><div style="font-size:10px; color:var(--text-sec);">Остаток</div><div style="font-size:13px; font-weight:800; color:' + (c.debtByn > 0.01 ? 'var(--danger)' : 'var(--brand)') + ';">' + c.debtByn.toFixed(2) + ' BYN</div></div>' +
+      '<div class="batch-stats" style="margin-top:10px;">' +
+        '<div><div style="font-size:10px; color:var(--text-sec);">Активные заказы</div><div style="font-size:13.5px; font-weight:700;">' + activeBatchTotal.toFixed(2) + ' BYN</div></div>' +
+        '<div><div style="font-size:10px; color:var(--text-sec);">Баланс клиента</div><div style="font-size:13.5px; font-weight:800; color:var(--brand);">' + clientBal.toFixed(2) + ' BYN</div></div>' +
+        '<div><div style="font-size:10px; color:var(--text-sec);">Долг партии</div><div style="font-size:13.5px; font-weight:800; color:' + (activeBatchDebt > 0.01 ? 'var(--danger)' : 'var(--brand)') + ';">' + activeBatchDebt.toFixed(2) + ' BYN</div></div>' +
       '</div>' +
+      hintHtml +
+    '</div>';
+
+  itemsBox.innerHTML = clientItems.map(function(o, idx) {
+    const buyoutNeed = Number(o.buyoutTotal) || 0;
+    const delivNeed = Number(o.deliveryTotal) || 0;
+
+    return '<div class="req-card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
+        '<div style="font-size:14px; font-weight:800;">' + (idx + 1) + '. ' + escapeHtmlAdm(o.title) + '</div>' +
+        '<span class="pill ' + getStatusPillClass(o.status) + '">' + escapeHtmlAdm(o.status) + '</span>' +
+      '</div>' +
+      (o.link ? ('<a class="cart-link" href="' + escapeHtmlAdm(o.link) + '" target="_blank">🔗 Открыть ссылку на товар</a>') : '') +
+      '<div class="det-line" style="margin-top:6px;"><span>Выкуп с комиссией:</span><b>' + buyoutNeed.toFixed(2) + ' BYN</b></div>' +
+      '<div class="det-line"><span>Доставка клиенту:</span><b>' + (delivNeed > 0 ? (delivNeed.toFixed(2) + ' BYN (' + o.weight.toFixed(3) + ' кг)') : '0.00 BYN (не взвешен)') + '</b></div>' +
+      '<div class="grid-2" style="margin-top:10px;">' +
+        '<div>' +
+          '<label class="field-label">' +
+            '<span>Оплачено<br>выкуп</span>' +
+            (buyoutNeed > 0 ? ('<span class="help-link" onclick="document.getElementById(\'admPayBuy_' + o.rowIdx + '\').value=\'' + buyoutNeed.toFixed(2) + '\'; haptic(\'light\');">Всё (' + buyoutNeed.toFixed(2) + ')</span>') : '') +
+          '</label>' +
+          '<input type="number" step="0.01" id="admPayBuy_' + o.rowIdx + '" value="' + Number(o.paidBuyout || 0).toFixed(2) + '" style="margin-bottom:0;">' +
+        '</div>' +
+        '<div>' +
+          '<label class="field-label">' +
+            '<span>Оплачено доставка</span>' +
+            (delivNeed > 0 ? ('<span class="help-link" onclick="document.getElementById(\'admPayDel_' + o.rowIdx + '\').value=\'' + delivNeed.toFixed(2) + '\'; haptic(\'light\');">Всё (' + delivNeed.toFixed(2) + ')</span>') : '') +
+          '</label>' +
+          '<input type="number" step="0.01" id="admPayDel_' + o.rowIdx + '" value="' + Number(o.paidDelivery || 0).toFixed(2) + '" style="margin-bottom:0;">' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="saveAdminOrderRowPayment(' + o.rowIdx + ', this)">💾 Сохранить оплату</button>' +
     '</div>';
   }).join('');
-
-  if (selectedAdminOrderClientLogin && cliMap[selectedAdminOrderClientLogin]) {
-    renderAdminClientOrdersInBatch();
-  }
 }
 
 function renderAdminClientOrdersInBatch() {
