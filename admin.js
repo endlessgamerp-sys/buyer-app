@@ -11,6 +11,28 @@ function escapeHtmlAdm(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+function getClientAvatarHtml(chatId, fallbackName) {
+  const idStr = String(chatId || '').trim();
+  const allClients = (appData && appData.admin && Array.isArray(appData.admin.clients))
+    ? appData.admin.clients
+    : [];
+  const found = allClients.find(function(c) {
+    return String(c.chatId || c.id || c.tgId || '').trim() === idStr;
+  });
+
+  const photo = found && (found.photoUrl || found.avatar || found.photo);
+  const nameStr = String(fallbackName || (found && found.name) || '?').trim();
+  const initial = escapeHtml((nameStr.charAt(0) || '?').toUpperCase());
+
+  if (photo && /^https?:\/\//i.test(photo)) {
+    return `<div class="cli-mini-ava">` +
+      `<img src="${escapeHtml(photo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` +
+      `<span style="display:none">${initial}</span>` +
+    `</div>`;
+  }
+
+  return `<div class="cli-mini-ava"><span>${initial}</span></div>`;
+}
 
 function ensureAdminOrdersSections() {
   const admHub = document.getElementById('tab-admin');
