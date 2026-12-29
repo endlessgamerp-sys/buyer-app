@@ -1285,3 +1285,28 @@ const BRAND_3D_ICONS = [
   // 2. Резервный страховочный таймер (на случай, если сеть зависла или курс в кэше)
   setTimeout(dismissLoader, 6500);
 })();
+(function initIosKeyboardDismiss() {
+  // 1. Закрытие клавиатуры при нажатии "Ввод" (Enter) в любом <input>
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      const el = e.target;
+      if (el && el.tagName === 'INPUT') {
+        e.preventDefault();
+        el.blur();
+      }
+    }
+  });
+
+  // 2. Закрытие клавиатуры при тапе по пустой области экрана вне полей ввода (для iOS)
+  document.addEventListener('touchstart', function(e) {
+    const active = document.activeElement;
+    if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA' && active.tagName !== 'SELECT')) {
+      return;
+    }
+    const target = e.target;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.closest('label'))) {
+      return;
+    }
+    active.blur();
+  }, { passive: true });
+})();
