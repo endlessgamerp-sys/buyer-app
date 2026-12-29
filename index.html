@@ -302,6 +302,25 @@
           <span class="sub-tab-badge" id="approvalsBadge" style="display:none;">0</span>
         </button>
       </div>
+      <button type="button" class="btn-primary" style="margin-bottom:12px;" onclick="openReceiptUploadModal()">
+  <span>🧾 Прикрепить чек об оплате</span>
+</button>
+
+<div id="receiptUploadModal" class="modal-backdrop" onclick="if(event.target===this) closeReceiptUploadModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div style="font-size:16px; font-weight:800;">🧾 Отправка чека на пополнение</div>
+      <button type="button" class="btn-secondary" onclick="closeReceiptUploadModal()">✕</button>
+    </div>
+    <label class="field-label">Сумма перевода (BYN)</label>
+    <input type="number" step="0.01" id="rcptAmountInput" placeholder="0.00">
+    <label class="field-label">Скриншот из банка или PDF-чек ЕРИП</label>
+    <input type="file" id="rcptFileInput" accept="image/*,application/pdf" style="margin-bottom:14px;">
+    <button type="button" id="btnSubmitReceipt" class="btn-primary" onclick="submitPaymentReceiptFromApp()">
+      <span>Отправить чек на проверку</span><span>→</span>
+    </button>
+  </div>
+</div>
 
       <div id="paySub-requisites">
         <div class="card">
