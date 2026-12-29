@@ -380,9 +380,16 @@ function renderAdminClientOrdersInBatch() {
       quickPayBtnHtml +
     '</div>';
 
-  itemsBox.innerHTML = clientItems.map(function(o, idx) {
+    itemsBox.innerHTML = clientItems.map(function(o, idx) {
     const buyoutNeed = Number(o.buyoutTotal) || 0;
     const delivNeed = Number(o.deliveryTotal) || 0;
+    const paidBuy = Number(o.paidBuyout || 0);
+    const paidDel = Number(o.paidDelivery || 0);
+    const isRowFullyPaid = (buyoutNeed + delivNeed > 0.01) &&
+                           (paidBuy + 0.01 >= buyoutNeed) &&
+                           (paidDel + 0.01 >= delivNeed);
+
+    const onInputShowBtn = 'var b=document.getElementById(\'btnSavePay_' + o.rowIdx + '\'); if(b){b.style.display=\'flex\';} var p=document.getElementById(\'paidBadge_' + o.rowIdx + '\'); if(p){p.style.display=\'none\';}';
 
     return '<div class="req-card">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">' +
@@ -396,19 +403,20 @@ function renderAdminClientOrdersInBatch() {
         '<div>' +
           '<label class="field-label">' +
             '<span>Оплачено<br>выкуп</span>' +
-            (buyoutNeed > 0 ? ('<span class="help-link" onclick="document.getElementById(\'admPayBuy_' + o.rowIdx + '\').value=\'' + buyoutNeed.toFixed(2) + '\'; haptic(\'light\');">Всё (' + buyoutNeed.toFixed(2) + ')</span>') : '') +
+            (buyoutNeed > 0 && paidBuy + 0.01 < buyoutNeed ? ('<span class="help-link" onclick="document.getElementById(\'admPayBuy_' + o.rowIdx + '\').value=\'' + buyoutNeed.toFixed(2) + '\'; haptic(\'light\'); ' + onInputShowBtn + '">Всё (' + buyoutNeed.toFixed(2) + ')</span>') : '') +
           '</label>' +
-          '<input type="number" step="0.01" id="admPayBuy_' + o.rowIdx + '" value="' + Number(o.paidBuyout || 0).toFixed(2) + '" style="margin-bottom:0;">' +
+          '<input type="number" step="0.01" id="admPayBuy_' + o.rowIdx + '" value="' + paidBuy.toFixed(2) + '" oninput="' + onInputShowBtn + '" style="margin-bottom:0;">' +
         '</div>' +
         '<div>' +
           '<label class="field-label">' +
             '<span>Оплачено доставка</span>' +
-            (delivNeed > 0 ? ('<span class="help-link" onclick="document.getElementById(\'admPayDel_' + o.rowIdx + '\').value=\'' + delivNeed.toFixed(2) + '\'; haptic(\'light\');">Всё (' + delivNeed.toFixed(2) + ')</span>') : '') +
+            (delivNeed > 0 && paidDel + 0.01 < delivNeed ? ('<span class="help-link" onclick="document.getElementById(\'admPayDel_' + o.rowIdx + '\').value=\'' + delivNeed.toFixed(2) + '\'; haptic(\'light\'); ' + onInputShowBtn + '">Всё (' + delivNeed.toFixed(2) + ')</span>') : '') +
           '</label>' +
-          '<input type="number" step="0.01" id="admPayDel_' + o.rowIdx + '" value="' + Number(o.paidDelivery || 0).toFixed(2) + '" style="margin-bottom:0;">' +
+          '<input type="number" step="0.01" id="admPayDel_' + o.rowIdx + '" value="' + paidDel.toFixed(2) + '" oninput="' + onInputShowBtn + '" style="margin-bottom:0;">' +
         '</div>' +
       '</div>' +
-      '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="saveAdminOrderRowPayment(' + o.rowIdx + ', this)">💾 Сохранить оплату</button>' +
+      '<div id="paidBadge_' + o.rowIdx + '" style="display:' + (isRowFullyPaid ? 'block' : 'none') + '; margin-top:10px; padding:9px 12px; border-radius:12px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700; text-align:center;">✅ Позиция полностью оплачена</div>' +
+      '<button type="button" id="btnSavePay_' + o.rowIdx + '" class="btn-primary" style="display:' + (isRowFullyPaid ? 'none' : 'flex') + '; margin-top:10px; padding:11px;" onclick="saveAdminOrderRowPayment(' + o.rowIdx + ', this)">💾 Сохранить оплату</button>' +
     '</div>';
   }).join('');
 }
