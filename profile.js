@@ -329,11 +329,7 @@ function updateAddressCardVisualState(hasData, isDirty) {
 
 function saveDeliveryAddressOnly() {
   haptic('medium');
-  const btn = document.getElementById('btnSaveAddressOnly');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Сохранение...';
-  }
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
 
   const payload = {
     action: 'saveProfile',
@@ -347,29 +343,29 @@ function saveDeliveryAddressOnly() {
     weightKg: document.getElementById('profWeightInput').value.trim()
   };
 
+  isAddressFormDirty = false;
+  appData.profile = Object.assign({}, appData.profile, payload);
+  const hasAddr = Boolean(payload.addrFio || payload.addrPhone || payload.addrCity || payload.addrBranch);
+  updateAddressCardVisualState(hasAddr, false);
+  const useSavedBtn = document.getElementById('btnUseSavedAddr');
+  if (useSavedBtn) useSavedBtn.style.display = hasAddr ? 'inline' : 'none';
+  showNotice('✅ Адрес доставки сохранён!');
+
   callGasJsonp(payload)
     .then(function(res) {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = 'Сохранить адрес доставки';
-      }
-      if (res && res.ok) {
+      const ok = Boolean(res && res.ok);
+      if (ok) {
         haptic('success');
-        isAddressFormDirty = false;
-        appData.profile = Object.assign({}, appData.profile, payload);
-        updateAddressCardVisualState(Boolean(payload.addrFio || payload.addrPhone || payload.addrCity || payload.addrBranch), false);
-        showNotice('✅ Адрес доставки сохранён!');
-        syncData(true);
       } else {
         showNotice('❌ Ошибка сохранения: ' + (res ? res.error : 'попробуйте позже'));
+        syncData(false);
       }
+      if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
     })
     .catch(function() {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = 'Сохранить адрес доставки';
-      }
       showNotice('❌ Ошибка сети при сохранении адреса');
+      syncData(false);
+      if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
     });
 }
 
@@ -486,11 +482,7 @@ function renderLiveSizeTables(skipDirtyFlag) {
 
 function saveSizesOnly() {
   haptic('medium');
-  const btn = document.getElementById('btnSaveSizesOnly');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Сохранение...';
-  }
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
 
   const payload = {
     action: 'saveProfile',
@@ -504,30 +496,28 @@ function saveSizesOnly() {
     weightKg: document.getElementById('profWeightInput').value.trim()
   };
 
+  isSizesFormDirty = false;
+  appData.profile = Object.assign({}, appData.profile, payload);
+  showNotice('✅ Параметры размеров сохранены!');
+
   callGasJsonp(payload)
     .then(function(res) {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = 'Сохранить мои параметры';
-      }
-      if (res && res.ok) {
+      const ok = Boolean(res && res.ok);
+      if (ok) {
         haptic('success');
-        isSizesFormDirty = false;
-        appData.profile = Object.assign({}, appData.profile, payload);
-        showNotice('✅ Параметры размеров сохранены!');
-        syncData(true);
       } else {
         showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+        syncData(false);
       }
+      if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
     })
     .catch(function() {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerText = 'Сохранить мои параметры';
-      }
       showNotice('❌ Ошибка сети при сохранении параметров');
+      syncData(false);
+      if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
     });
 }
+
 function clearCalcFormFields() {
   const titleEl = document.getElementById('itemTitleInput');
   const linkEl = document.getElementById('itemLinkInput');
@@ -629,7 +619,9 @@ function moveWishlistItemToCart(idx) {
 }
 
 function saveWishlistToServer(newList, toastMsg) {
-  wishlistSyncLockUntil = Date.now() + 12000;
+  wishlistSyncLockUntil = Date.now() + 15000;
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
   if (!appData.profile) appData.profile = {};
   appData.profile.wishlist = newList;
   renderWishlistPage(newList);
@@ -638,23 +630,26 @@ function saveWishlistToServer(newList, toastMsg) {
   const wishDot = document.getElementById('profileWishDot');
   if (wishBadge) wishBadge.innerText = newList.length;
   if (wishDot) wishDot.style.display = newList.length > 0 ? 'block' : 'none';
+  if (toastMsg) showNotice(toastMsg);
 
   callGasJsonp({
     action: 'saveWishlist',
     wishlist: JSON.stringify(newList)
   })
   .then(function(res) {
-    if (res && res.ok) {
-      wishlistSyncLockUntil = Date.now() + 2500;
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      wishlistSyncLockUntil = Date.now() + 5000;
       haptic('success');
-      if (toastMsg) showNotice(toastMsg);
     } else {
       wishlistSyncLockUntil = 0;
       showNotice('❌ Не удалось синхронизировать вишлист');
     }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
   })
   .catch(function() {
     wishlistSyncLockUntil = 0;
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
   });
 }
 
@@ -893,6 +888,8 @@ function handleAvatarFileSelect(event) {
       const hasWish = Array.isArray(appData.profile.wishlist) && appData.profile.wishlist.length > 0;
       updateHeaderProfileAvatar(dataUrl, hasWish);
 
+      if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
       callGasJsonp({
         action: 'saveProfile',
         avatarUrl: dataUrl,
@@ -905,19 +902,24 @@ function handleAvatarFileSelect(event) {
         weightKg: (document.getElementById('profWeightInput') && document.getElementById('profWeightInput').value.trim()) || appData.profile.weightKg || ''
       })
       .then(function(res) {
-        if (res && res.ok) {
+        const ok = Boolean(res && res.ok);
+        if (ok) {
           haptic('success');
           showNotice('✅ Фото профиля обновлено!');
         } else {
           showNotice('⚠️ Фото сохранено локально');
         }
+        if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
       })
-      .catch(function() {});
+      .catch(function() {
+        if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
+      });
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 }
+
 
 function openReviewModal() {
   haptic('light');
