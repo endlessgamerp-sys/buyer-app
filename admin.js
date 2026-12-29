@@ -91,7 +91,7 @@ function openAdminClientDetail(login) {
   haptic('light');
   ensureAdminClientDetailSection();
   selectedAdminClientLogin = String(login || '').trim();
-  renderAdminClientDetail();
+  ClientDetail();
   switchTab('adm-client-detail', null);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -1177,16 +1177,24 @@ function renderAdminSection(res, isBackgroundSync) {
     }
   }
 
-  const debtBox = document.getElementById('admDebtorsList');
+    const debtBox = document.getElementById('admDebtorsList');
   if (res.admin.debtors && res.admin.debtors.length > 0) {
     debtBox.innerHTML = res.admin.debtors.map(function(d) {
-      return '<div class="cli-row" style="padding:9px 0;">' +
-        '<span style="font-size:13px; font-weight:600; color:var(--text);">💳 ' + escapeHtmlAdm(d) + '</span>' +
+      // Убираем сырые теги <b> / </b> из строки сервера и красиво подсвечиваем сумму
+      const cleanStr = String(d || '').replace(/<\/?b>/gi, '');
+      const safeStr = escapeHtmlAdm(cleanStr).replace(
+        /(\d+(?:[.,]\d+)?\s*(?:BYN|руб\.?|р\.?))/gi,
+        '<b style="color:var(--danger); font-weight:800;">$1</b>'
+      );
+
+      return '<div class="cli-row" style="padding:10px 0;">' +
+        '<span style="font-size:13px; font-weight:600; color:var(--text);">💳 ' + safeStr + '</span>' +
       '</div>';
     }).join('');
   } else {
     debtBox.innerHTML = '<div style="text-align:center; color:var(--text-sec); padding:16px 0;">Должников нет 🎉</div>';
   }
+
 
   renderAdminClients();
   updateBroadcastAudienceCount();
