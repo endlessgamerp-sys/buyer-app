@@ -1046,7 +1046,6 @@ function compressImageToBase64(file) {
     reader.readAsDataURL(file);
   });
 }
-
 function submitPaymentReceiptFromApp() {
   const amt = parseFloat(String((document.getElementById('rcptAmountInput').value) || '0').replace(',', '.')) || 0;
   const fileInp = document.getElementById('rcptFileInput');
@@ -1065,15 +1064,25 @@ function submitPaymentReceiptFromApp() {
   const btn = document.getElementById('btnSubmitReceipt');
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<span>Загрузка и OCR-проверка...</span>';
+    btn.innerHTML = '<span>Сжатие файла...</span>';
   }
 
   compressImageToBase64(file)
     .then(function(encoded) {
+      // Мгновенно закрываем окно для пользователя, отправка идёт в фоне
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Отправить чек на проверку</span><span>→</span>';
+      }
+      haptic('success');
+      closeReceiptUploadModal();
+      showNotice('✅ Чек отправлен на проверку (' + amt.toFixed(2) + ' BYN)!');
+
       const tg = window.Telegram && window.Telegram.WebApp;
       const rawInitData = (tg && tg.initData) ? tg.initData : '';
       return fetch(getGasUrl(), {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'submitPaymentReceipt',
@@ -1085,16 +1094,8 @@ function submitPaymentReceiptFromApp() {
       }).then(function(r) { return r.json(); });
     })
     .then(function(res) {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Отправить чек на проверку</span><span>→</span>';
-      }
-      if (res && res.ok) {
-        haptic('success');
-        closeReceiptUploadModal();
-        showNotice('✅ Чек отправлен! После подтверждения ' + amt.toFixed(2) + ' BYN зачислятся на баланс.');
-      } else {
-        showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось отправить чек'));
+      if (res && !res.ok) {
+        showNotice('❌ Ошибка приёма чека: ' + (res.error || 'попробуйте снова'));
       }
     })
     .catch(function() {
