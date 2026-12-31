@@ -1560,7 +1560,6 @@ function formatShortReceiptDate(raw, dateOnly) {
 }
 
 function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
-  imgEl.src = receiptThumbCache[targetUrl] || previewUrl || '';
   haptic('light');
   const titleEl = document.getElementById('receiptFullModalTitle');
   const imgEl = document.getElementById('receiptFullPreviewImg');
@@ -1579,7 +1578,7 @@ function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
     return;
   }
 
-    if (pdfEl) pdfEl.style.display = 'none';
+  if (pdfEl) pdfEl.style.display = 'none';
   if (imgEl) {
     const targetUrl = driveUrl || previewUrl || '';
     const cachedFull = receiptThumbCache[targetUrl] || '';
@@ -1857,6 +1856,16 @@ function renderAdminReceipts() {
     : (activeReceiptsSubMode === 'APPROVED' ? approvedList : rejectedList);
 
   renderGroupedReceiptsTab(activeReceiptsSubMode, targetList, hintBox, contentBox);
+}
+
+function submitReceiptFactDecision(receiptId) {
+  const inp = document.getElementById('rcptFactInp_' + receiptId);
+  const amt = parseFloat(String((inp && inp.value) || '0').replace(',', '.')) || 0;
+  if (amt <= 0) {
+    showNotice('⚠️ Укажите фактическую сумму больше 0 BYN');
+    return;
+  }
+  submitReceiptDecision(receiptId, 'APPROVE', amt);
 }
 
 function submitReceiptDecision(receiptId, decision, amount) {
