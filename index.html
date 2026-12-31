@@ -167,6 +167,13 @@
           <div>
             <label class="field-label">Примерный вес (кг)</label>
             <input type="number" step="0.01" id="weightInput" placeholder="0.00 (необяз.)" oninput="recalc()">
+            <div id="weightPresetsBar" style="display:flex; gap:6px; overflow-x:auto; padding:6px 0 10px; scrollbar-width:none;">
+  <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(1.2)">👟 Кроссовки ~1.2 кг</button>
+  <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(1.1)">🧥 Куртка ~1.1 кг</button>
+  <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(0.7)">👕 Худи ~0.7 кг</button>
+  <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(0.6)">👖 Джинсы ~0.6 кг</button>
+  <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(0.3)">🎧 Мелочь ~0.3 кг</button>
+</div>
           </div>
         </div>
 
@@ -303,8 +310,11 @@
         </button>
       </div>
       <button type="button" class="btn-primary" style="margin-bottom:12px;" onclick="openReceiptUploadModal()">
+        <div id="clientPaySmartHintBox" style="margin-bottom:10px;"></div>
+<div id="clientRecentReceiptsBox" style="margin-bottom:12px;"></div>
   <span>🧾 Прикрепить чек об оплате</span>
 </button>
+      
 
 <div id="receiptUploadModal" class="modal-backdrop" onclick="if(event.target===this) closeReceiptUploadModal()">
   <div class="modal-sheet">
@@ -855,7 +865,62 @@
         <button type="button" class="btn-primary" id="btnSaveSet" onclick="saveSettings()">Сохранить изменения в таблицу</button>
       </div>
     </section>
+    <section id="tab-guide" class="tab">
+  <div class="card" style="background: linear-gradient(155deg, var(--surface) 0%, var(--brand-soft) 100%);">
+    <div style="font-size:18px; font-weight:800; margin-bottom:4px;">🧭 Гид по «Карманному байеру»</div>
+    <div style="font-size:12.5px; color:var(--text-sec); line-height:1.45;">
+      Краткая инструкция по всем разделам приложения — от расчёта вещи в Китае до получения посылки в Минске.
+    </div>
+  </div>
 
+  <div class="sub-tabs" id="guideFilterTabs" style="margin-bottom:12px; overflow-x:auto;">
+    <button type="button" class="sub-tab-btn active" onclick="filterGuideSection('ALL', this)">Всё сразу</button>
+    <button type="button" class="sub-tab-btn" onclick="filterGuideSection('ORDER', this)">🧮 Заказ</button>
+    <button type="button" class="sub-tab-btn" onclick="filterGuideSection('PAY', this)">💳 Оплата</button>
+    <button type="button" class="sub-tab-btn" onclick="filterGuideSection('TRACK', this)">📦 Посылки</button>
+    <button type="button" class="sub-tab-btn" onclick="filterGuideSection('PROF', this)">👤 Профиль</button>
+  </div>
+
+  <div class="card guide-block" data-gcat="ORDER">
+    <div style="font-size:15px; font-weight:800; margin-bottom:8px;">1. Вкладка «Заказать» — как оформить товар</div>
+    <div class="det-line" style="align-items:flex-start;"><span>🔗 <b>Ссылка «Поделиться»:</b></span><span style="text-align:right; max-width:62%;">Вставляйте текст целиком из Poizon, 1688, Taobao или Pinduoduo — приложение само вырежет ссылку и название.</span></div>
+    <div class="det-line" style="align-items:flex-start;"><span>⚖️ <b>Примерный вес:</b></span><span style="text-align:right; max-width:62%;">Выберите пресет под полем веса для расчёта. Точная доставка считается после взвешивания на складе.</span></div>
+    <div class="det-line" style="align-items:flex-start;"><span>🛒 <b>Корзина:</b></span><span style="text-align:right; max-width:62%;">Добавьте нужные позиции и нажмите «Отправить заказ байеру» — деньги сразу не списываются.</span></div>
+  </div>
+
+  <div class="card guide-block" data-gcat="PAY">
+    <div style="font-size:15px; font-weight:800; margin-bottom:8px;">2. Вкладка «Оплата» — одобрение и карта Pay</div>
+    <div class="det-line" style="align-items:flex-start;"><span>✅ <b>Заказы на одобрение:</b></span><span style="text-align:right; max-width:62%;">Байер проверит наличие и точную цену в ¥. Нажмите «Одобрить», чтобы позиция ушла в выкуп.</span></div>
+    <div class="det-line" style="align-items:flex-start;"><span>💳 <b>Карта Pay и чеки:</b></span><span style="text-align:right; max-width:62%;">Переведите сумму по реквизитам и нажмите «Прикрепить чек об оплате» — баланс пополнится после проверки.</span></div>
+    <div class="det-line" style="align-items:flex-start;"><span>👑 <b>Уровни карты:</b></span><span style="text-align:right; max-width:62%;">🥉 Старт → 💎 Платина (от 500 BYN) → 👑 Золото (от 1500 BYN выкупленных заказов).</span></div>
+  </div>
+
+  <div class="card guide-block" data-gcat="TRACK">
+    <div style="font-size:15px; font-weight:800; margin-bottom:8px;">3. Вкладка «Посылки» — этапы доставки</div>
+    <div class="det-line"><span>⏳ <b>Ожидает выкупа:</b></span><b>Заказ принят, ждёт оплаты выкупа</b></div>
+    <div class="det-line"><span>🛍 <b>Выкуплен:</b></span><b>Товар куплен, едет на склад в КНР</b></div>
+    <div class="det-line"><span>📦 <b>На складе КНР:</b></span><b>Принят, взвешен и упакован в партию</b></div>
+    <div class="det-line"><span>✈️ <b>Едет в РБ:</b></span><b>Карго-партия в пути в Беларусь</b></div>
+    <div class="det-line"><span>🇧🇾 <b>В Минске:</b></span><b>Готов к выдаче или отправке по РБ</b></div>
+  </div>
+
+  <div class="card guide-block" data-gcat="PROF">
+    <div style="font-size:15px; font-weight:800; margin-bottom:8px;">4. «Профиль» и «События»</div>
+    <div class="det-line" style="align-items:flex-start;"><span>📏 <b>Размеры и адрес:</b></span><span style="text-align:right; max-width:62%;">Укажите стопу, рост и вес — таблицы автоматически подсветят ваш размер EU/US и одежду.</span></div>
+    <div class="det-line" style="align-items:flex-start;"><span>🤍 <b>Вишлист:</b></span><span style="text-align:right; max-width:62%;">Сохраняйте товары из калькулятора — цена в BYN пересчитывается каждый день по актуальному курсу.</span></div>
+    <div class="det-line" style="align-items:flex-start;"><span>🔔 <b>События:</b></span><span style="text-align:right; max-width:62%;">Вся история уведомлений о выкупе, прибытии в Минск и пополнении баланса.</span></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:14.5px; font-weight:800; margin-bottom:6px;">💬 Остались вопросы?</div>
+    <div style="font-size:12.5px; color:var(--text-sec); margin-bottom:10px;">
+      Напишите байеру напрямую в Telegram — поможем подобрать размер, найти товар на Poizon или уточнить статус.
+    </div>
+    <button type="button" class="btn-primary" onclick="openBuyerSupportChat()">
+      <span>💬 Написать байеру в Telegram</span><span>→</span>
+    </button>
+  </div>
+</section>
   </main>
 
   <!-- НИЖНИЙ ДОК-БАР С 3D-ИКОНКАМИ БЕЗ ФОНА -->
@@ -949,6 +1014,23 @@
         </span>
         <span>Оплата</span>
       </div>
+      <button type="button" class="dock-item" onclick="switchTab('guide', this)">
+  <span class="dock-icon">
+    <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+      <defs>
+        <linearGradient id="g3dCompass" x1="4" y1="4" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="100%" stop-color="#6366f1"/>
+        </linearGradient>
+      </defs>
+      <circle cx="14" cy="14" r="10.5" fill="url(#g3dCompass)" stroke="rgba(255,255,255,0.65)" stroke-width="1.3"/>
+      <polygon points="18.5,9.5 15.6,15.6 9.5,18.5 12.4,12.4" fill="#ffffff"/>
+      <circle cx="14" cy="14" r="1.4" fill="#4f46e5"/>
+    </svg>
+  </span>
+  <span class="dock-label">Гид</span>
+</button>
+
 
       <div class="dock-item" id="navAdmin" style="display:none;" onclick="switchTab('admin', this)">
         <span class="dock-icon" aria-hidden="true">
