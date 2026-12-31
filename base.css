@@ -975,3 +975,24 @@ body:not(.dark) .boot-loader-overlay {
   font-size: 9.5px;
   letter-spacing: -0.2px;
 }
+.weight-presets-scroll {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 10px;
+  scrollbar-width: none;
+}
+
+.weight-presets-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.weight-presets-scroll button {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
