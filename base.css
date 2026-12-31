@@ -966,3 +966,12 @@ body:not(.dark) .boot-loader-overlay {
   0% { transform: translateX(-110%); }
   100% { transform: translateX(240%); }
 }
+.bottom-dock .dock-item {
+  padding: 6px 2px;
+  min-width: 0;
+}
+
+.bottom-dock .dock-label {
+  font-size: 9.5px;
+  letter-spacing: -0.2px;
+}
