@@ -599,6 +599,12 @@
           <span class="hub-title">Клиенты</span>
           <span class="hub-desc">Доступ, досье и права</span>
         </div>
+        <div class="hub-tile" onclick="openAdminSubTab('adm-receipts')">
+        <span class="hub-badge warn" id="hubReceiptsBadge" style="display:none;">0</span>
+        <div class="hub-icon">🧾</div>
+        <div class="hub-title">Чеки</div>
+        <div class="hub-desc">Модерация и история</div>
+        </div>
         <div class="hub-tile" onclick="openAdminSubTab('adm-debtors')">
           <span class="hub-badge" id="hubDebtBadge">0</span>
           <span class="hub-icon">💳</span>
@@ -1004,5 +1010,22 @@
       document.body.appendChild(s);
     });
   </script>
+  <div id="receiptFullModal" class="modal-backdrop" onclick="if(event.target===this) closeReceiptFullModal()">
+  <div class="modal-sheet" style="max-width:500px; max-height:90vh; display:flex; flex-direction:column;">
+    <div class="modal-head">
+      <div id="receiptFullModalTitle" style="font-size:14.5px; font-weight:800;">🧾 Просмотр чека</div>
+      <div style="display:flex; gap:6px;">
+        <a id="receiptFullDriveLink" href="#" target="_blank" class="btn-secondary" style="text-decoration:none;">↗ Диск</a>
+        <button type="button" class="btn-secondary" onclick="closeReceiptFullModal()">✕</button>
+      </div>
+    </div>
+    <div style="overflow-y:auto; border-radius:16px; border:1px solid var(--border); background:#000; text-align:center;">
+      <img id="receiptFullPreviewImg" src="" alt="Чек" style="width:100%; height:auto; display:block;">
+      <div id="receiptFullPdfHint" style="display:none; padding:32px 16px; color:#fff; font-size:13px;">
+        📄 Это PDF-документ. Нажмите кнопку <b>«↗ Диск»</b> сверху, чтобы открыть файл полностью.
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
