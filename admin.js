@@ -1569,6 +1569,27 @@ function updateReceiptFactBtnLabel(receiptId) {
   btn.innerText = '💳 Зачислить факт (' + val.toFixed(2) + ' BYN)';
 }
 
+function formatShortReceiptDate(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '—';
+  // Если строка уже в формате ДД.ММ.ГГГГ ...
+  const ruMatch = s.match(/^(\d{2}\.\d{2}\.\d{4})(?:[,\s]+(\d{2}:\d{2}))?/);
+  if (ruMatch) {
+    return ruMatch[1] + (ruMatch[2] ? (' ' + ruMatch[2]) : '');
+  }
+  // Если пришёл длинный Date.toString() с GMT / Москва
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return dd + '.' + mm + '.' + yyyy + ' ' + hh + ':' + min;
+  }
+  return s.replace(/\s*GMT.*$/i, '').slice(0, 18);
+}
+
 function buildReceiptCardHtml(rc, showModerationControls) {
   const isPdf = Boolean(rc.isPdf);
   const thumbHtml = isPdf
@@ -1634,10 +1655,12 @@ function buildReceiptCardHtml(rc, showModerationControls) {
       '</div>';
   }
 
-  return '<div class="req-card">' +
+    return '<div class="req-card">' +
     '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
-      '<div style="font-size:13.5px; font-weight:800;">' + escapeHtmlAdm(rc.fullName) + ' <span style="color:var(--text-sec); font-weight:500;">(' + escapeHtmlAdm(rc.login) + ')</span></div>' +
-      '<span class="pill pill-status">' + escapeHtmlAdm(rc.date) + '</span>' +
+      '<div style="font-size:13.5px; font-weight:800; min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' +
+        escapeHtmlAdm(rc.fullName) + ' <span style="color:var(--text-sec); font-weight:500;">(' + escapeHtmlAdm(rc.login) + ')</span>' +
+      '</div>' +
+      '<span class="pill pill-status" style="flex-shrink:0; font-size:10.5px;">' + escapeHtmlAdm(formatShortReceiptDate(rc.date)) + '</span>' +
     '</div>' +
     thumbHtml +
     '<div class="det-line"><span>Сумма заявленная клиентом:</span><b>' + Number(rc.declaredSum).toFixed(2) + ' BYN</b></div>' +
