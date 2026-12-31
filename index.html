@@ -1040,7 +1040,7 @@
       <button type="button" class="btn-secondary" onclick="closeCreateBatchModal()">✕</button>
     </div>
     <label class="field-label">Название / код партии (например: Карго #15)</label>
-    <input type="text" id="newBatchCodeInp" placeholder="Карго #...">
+    <input type="text" id="newBatchCodeInp" placeholder="Партия #...">
 
     <div class="grid-2">
       <div>
@@ -1055,10 +1055,13 @@
 
     <label class="field-label">Начальный этап партии</label>
     <select id="newBatchStatusInp" style="margin-bottom:14px;">
-      <option value="Сбор" selected>Сбор (открыта для новых заказов)</option>
-      <option value="В пути">В пути</option>
-      <option value="Закрыт">Закрыт</option>
-    </select>
+  <option value="Сбор" selected>Сбор</option>
+  <option value="Подготовка к Доставке">Подготовка к Доставке</option>
+  <option value="Доставка">Доставка</option>
+  <option value="В Минске">В Минске</option>
+  <option value="Закрыт">Закрыт</option>
+</select>
+
 
     <button type="button" class="btn-primary" onclick="submitCreateNewBatch()">
       <span>✨ Создать партию</span><span>→</span>
