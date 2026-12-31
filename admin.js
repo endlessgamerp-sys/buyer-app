@@ -1479,7 +1479,11 @@ function saveSettings() {
   });
 }
 let activeReceiptsSubMode = 'PENDING'; // 'PENDING' | 'APPROVED' | 'REJECTED'
-let selectedApprovedReceiptClient = null;
+let selectedReceiptClientByMode = {
+  PENDING: null,
+  APPROVED: null,
+  REJECTED: null
+};
 
 function ensureAdminReceiptsSection() {
   if (document.getElementById('tab-adm-receipts')) return;
@@ -1494,7 +1498,7 @@ function ensureAdminReceiptsSection() {
       '<button type="button" class="btn-secondary" onclick="openAdminSubTab(\'admin\')">← В меню Админа</button>' +
       '<button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>' +
     '</div>' +
-       '<div class="sub-tabs rcpt-sub-tabs" style="margin-bottom:10px; gap:5px;">' +
+    '<div class="sub-tabs rcpt-sub-tabs" style="margin-bottom:10px; gap:5px;">' +
       '<button type="button" class="sub-tab-btn active" id="rcptTabBtn_PENDING" onclick="switchAdminReceiptsMode(\'PENDING\')">' +
         '<span>⏳ Ожидают</span><span class="sub-tab-badge" id="rcptBadge_PENDING">0</span>' +
       '</button>' +
@@ -1514,21 +1518,45 @@ function ensureAdminReceiptsSection() {
 function switchAdminReceiptsMode(mode) {
   haptic('light');
   activeReceiptsSubMode = mode;
-  selectedApprovedReceiptClient = null;
+  selectedReceiptClientByMode[mode] = null;
   renderAdminReceipts();
 }
 
-function openApprovedReceiptClient(login) {
+function openReceiptClientGroup(mode, login) {
   haptic('light');
-  selectedApprovedReceiptClient = String(login || '').trim();
+  selectedReceiptClientByMode[mode] = String(login || '').trim();
   renderAdminReceipts();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function backToApprovedReceiptClients() {
+function backToReceiptClientGroups(mode) {
   haptic('light');
-  selectedApprovedReceiptClient = null;
+  selectedReceiptClientByMode[mode] = null;
   renderAdminReceipts();
+}
+
+function formatShortReceiptDate(raw, dateOnly) {
+  const s = String(raw || '').trim();
+  if (!s || s === 'не распознана') return s || '—';
+
+  const ruMatch = s.match(/^(\d{2}\.\d{2}\.\d{4})(?:[,\s]+(\d{2}:\d{2}))?/);
+  if (ruMatch) {
+    if (dateOnly) return ruMatch[1];
+    return ruMatch[1] + (ruMatch[2] ? (' ' + ruMatch[2]) : '');
+  }
+
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    if (dateOnly) return dd + '.' + mm + '.' + yyyy;
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return dd + '.' + mm + '.' + yyyy + ' ' + hh + ':' + min;
+  }
+
+  return s.replace(/\s*GMT.*$/i, '').slice(0, 18);
 }
 
 function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
@@ -1569,27 +1597,6 @@ function updateReceiptFactBtnLabel(receiptId) {
   btn.innerText = '💳 Зачислить факт (' + val.toFixed(2) + ' BYN)';
 }
 
-function formatShortReceiptDate(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '—';
-  // Если строка уже в формате ДД.ММ.ГГГГ ...
-  const ruMatch = s.match(/^(\d{2}\.\d{2}\.\d{4})(?:[,\s]+(\d{2}:\d{2}))?/);
-  if (ruMatch) {
-    return ruMatch[1] + (ruMatch[2] ? (' ' + ruMatch[2]) : '');
-  }
-  // Если пришёл длинный Date.toString() с GMT / Москва
-  const d = new Date(s);
-  if (!isNaN(d.getTime())) {
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const min = String(d.getMinutes()).padStart(2, '0');
-    return dd + '.' + mm + '.' + yyyy + ' ' + hh + ':' + min;
-  }
-  return s.replace(/\s*GMT.*$/i, '').slice(0, 18);
-}
-
 function buildReceiptCardHtml(rc, showModerationControls) {
   const isPdf = Boolean(rc.isPdf);
   const thumbHtml = isPdf
@@ -1610,6 +1617,7 @@ function buildReceiptCardHtml(rc, showModerationControls) {
     ? ('<b style="color:' + (ocrMatch ? 'var(--brand)' : 'var(--warn)') + ';">' + Number(rc.ocrSum).toFixed(2) + ' BYN' + (ocrMatch ? ' (совпадает)' : ' (отличается)') + '</b>')
     : '<span style="color:var(--text-sec);">' + escapeHtmlAdm(rc.ocrRaw || 'не распознана') + '</span>';
 
+  const cleanOcrDate = rc.ocrDate ? formatShortReceiptDate(rc.ocrDate, true) : 'не распознана';
   const recipOk = (rc.recipientStatus === 'Подтверждён');
   const dateOk = (rc.dateStatus === 'Актуальна');
 
@@ -1655,20 +1663,111 @@ function buildReceiptCardHtml(rc, showModerationControls) {
       '</div>';
   }
 
-    return '<div class="req-card">' +
-    '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">' +
-      '<div style="font-size:13.5px; font-weight:800; min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' +
-        escapeHtmlAdm(rc.fullName) + ' <span style="color:var(--text-sec); font-weight:500;">(' + escapeHtmlAdm(rc.login) + ')</span>' +
+  return '<div class="req-card">' +
+    '<div style="margin-bottom:8px;">' +
+      '<div style="font-size:14.5px; font-weight:800; line-height:1.3; word-break:break-word;">' + escapeHtmlAdm(rc.fullName) + '</div>' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:4px;">' +
+        '<span style="font-size:11.5px; color:var(--text-sec);">' + escapeHtmlAdm(rc.login) + '</span>' +
+        '<span class="pill pill-status" style="font-size:10.5px;">' + escapeHtmlAdm(formatShortReceiptDate(rc.date, false)) + '</span>' +
       '</div>' +
-      '<span class="pill pill-status" style="flex-shrink:0; font-size:10.5px;">' + escapeHtmlAdm(formatShortReceiptDate(rc.date)) + '</span>' +
     '</div>' +
     thumbHtml +
     '<div class="det-line"><span>Сумма заявленная клиентом:</span><b>' + Number(rc.declaredSum).toFixed(2) + ' BYN</b></div>' +
     '<div class="det-line"><span>Сумма по OCR:</span>' + ocrSumText + '</div>' +
-    '<div class="det-line"><span>Дата по OCR:</span><b>' + escapeHtmlAdm(rc.ocrDate || 'не распознана') + '</b></div>' +
+    '<div class="det-line"><span>Дата по OCR:</span><b>' + escapeHtmlAdm(cleanOcrDate) + '</b></div>' +
     checksHtml +
     controlsHtml +
   '</div>';
+}
+
+function renderGroupedReceiptsTab(mode, list, hintBox, contentBox) {
+  const allClients = (appData && appData.admin && Array.isArray(appData.admin.clients)) ? appData.admin.clients : [];
+  const cliMap = {};
+
+  list.forEach(function(rc) {
+    if (!cliMap[rc.login]) {
+      const foundCli = allClients.find(function(c) { return c.login === rc.login; });
+      cliMap[rc.login] = {
+        login: rc.login,
+        fullName: rc.fullName || (foundCli && foundCli.fullName) || rc.login,
+        avatarUrl: (foundCli && foundCli.avatarUrl) || '',
+        items: [],
+        totalSum: 0
+      };
+    }
+    cliMap[rc.login].items.push(rc);
+    const val = mode === 'APPROVED'
+      ? (Number(rc.creditedSum) > 0 ? Number(rc.creditedSum) : Number(rc.declaredSum))
+      : Number(rc.declaredSum);
+    cliMap[rc.login].totalSum += val;
+  });
+
+  const selectedLogin = selectedReceiptClientByMode[mode];
+  if (selectedLogin && cliMap[selectedLogin]) {
+    const grp = cliMap[selectedLogin];
+    if (hintBox) {
+      const icon = mode === 'PENDING' ? '⏳' : (mode === 'APPROVED' ? '✅' : '❌');
+      hintBox.innerHTML =
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
+          '<span style="min-width:0; flex:1; word-break:break-word;">' + icon + ' <b>' + escapeHtmlAdm(grp.fullName) + '</b> (' + grp.items.length + ' шт.)</span>' +
+          '<button type="button" class="btn-secondary" style="padding:4px 9px; font-size:11px; flex-shrink:0;" onclick="backToReceiptClientGroups(\'' + mode + '\')">← Все клиенты</button>' +
+        '</div>';
+    }
+    contentBox.innerHTML = grp.items.map(function(rc) {
+      return buildReceiptCardHtml(rc, mode === 'PENDING');
+    }).join('');
+    if (mode === 'PENDING' && typeof restoreGlobalDirtyInputs === 'function') {
+      restoreGlobalDirtyInputs();
+    }
+    return;
+  }
+
+  selectedReceiptClientByMode[mode] = null;
+  if (hintBox) {
+    if (mode === 'PENDING') {
+      hintBox.innerHTML = '💡 <b>Ожидают проверки:</b> выберите клиента, чтобы сверить скриншот с OCR и зачислить пополнение.';
+    } else if (mode === 'APPROVED') {
+      hintBox.innerHTML = '💡 <b>Принятые чеки:</b> нажмите на клиента, чтобы открыть историю всех его зачисленных платежей.';
+    } else {
+      hintBox.innerHTML = '💡 <b>Отменённые чеки:</b> нажмите на клиента, чтобы посмотреть его отклонённые переводы.';
+    }
+  }
+
+  const keys = Object.keys(cliMap);
+  if (keys.length === 0) {
+    const emptyText = mode === 'PENDING'
+      ? 'Новых чеков на проверку нет 🎉'
+      : (mode === 'APPROVED' ? 'Принятых чеков пока нет' : 'Отменённых чеков нет');
+    contentBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' + emptyText + '</div>';
+    return;
+  }
+
+  const sumColor = mode === 'REJECTED' ? 'var(--danger)' : (mode === 'APPROVED' ? 'var(--brand)' : 'var(--warn)');
+  const sumPrefix = mode === 'APPROVED' ? '+' : '';
+
+  contentBox.innerHTML = keys.map(function(login) {
+    const g = cliMap[login];
+    const initial = escapeHtmlAdm(String(g.fullName || login || 'К').charAt(0).toUpperCase());
+    const avHtml = g.avatarUrl
+      ? '<img src="' + escapeHtmlAdm(g.avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
+      : initial;
+
+    return '<div class="req-card" style="cursor:pointer;" data-login="' + escapeHtmlAdm(login) + '" onclick="openReceiptClientGroup(\'' + mode + '\', this.getAttribute(\'data-login\'))">' +
+      '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
+        '<div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">' +
+          '<div class="profile-avatar" style="width:40px; height:40px; border-radius:12px; font-size:15px;">' + avHtml + '</div>' +
+          '<div style="min-width:0; flex:1;">' +
+            '<div style="font-size:14px; font-weight:800; line-height:1.25; word-break:break-word;">' + escapeHtmlAdm(g.fullName) + '</div>' +
+            '<div style="font-size:11.5px; color:var(--text-sec); margin-top:2px;">' + escapeHtmlAdm(g.login) + ' • Чеков: <b>' + g.items.length + ' шт.</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="text-align:right; flex-shrink:0;">' +
+          '<div style="font-size:13px; font-weight:800; color:' + sumColor + ';">' + sumPrefix + g.totalSum.toFixed(2) + ' BYN</div>' +
+          '<div style="font-size:11px; color:var(--text-sec);">Открыть →</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
 }
 
 function renderAdminReceipts() {
@@ -1701,99 +1800,11 @@ function renderAdminReceipts() {
   const contentBox = document.getElementById('admReceiptsContentBox');
   if (!contentBox) return;
 
-  if (activeReceiptsSubMode === 'PENDING') {
-    if (hintBox) hintBox.innerHTML = '💡 <b>На одобрении:</b> проверьте скриншот, сверьте сумму OCR и зачислите по OCR или введите фактическую сумму вручную.';
-    if (pendingList.length === 0) {
-      contentBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">Новых чеков на проверку нет 🎉</div>';
-      return;
-    }
-    contentBox.innerHTML = pendingList.map(function(rc) { return buildReceiptCardHtml(rc, true); }).join('');
-    if (typeof restoreGlobalDirtyInputs === 'function') restoreGlobalDirtyInputs();
-    return;
-  }
+  const targetList = activeReceiptsSubMode === 'PENDING'
+    ? pendingList
+    : (activeReceiptsSubMode === 'APPROVED' ? approvedList : rejectedList);
 
-  if (activeReceiptsSubMode === 'APPROVED') {
-    const cliMap = {};
-    const allClients = Array.isArray(appData.admin.clients) ? appData.admin.clients : [];
-    approvedList.forEach(function(rc) {
-      if (!cliMap[rc.login]) {
-        const foundCli = allClients.find(function(c) { return c.login === rc.login; });
-        cliMap[rc.login] = {
-          login: rc.login,
-          fullName: rc.fullName || (foundCli && foundCli.fullName) || rc.login,
-          avatarUrl: (foundCli && foundCli.avatarUrl) || '',
-          items: [],
-          totalCredited: 0
-        };
-      }
-      cliMap[rc.login].items.push(rc);
-      cliMap[rc.login].totalCredited += (Number(rc.creditedSum) > 0 ? Number(rc.creditedSum) : Number(rc.declaredSum));
-    });
-
-    if (selectedApprovedReceiptClient && cliMap[selectedApprovedReceiptClient]) {
-      const grp = cliMap[selectedApprovedReceiptClient];
-      if (hintBox) {
-        hintBox.innerHTML =
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">' +
-            '<span>✅ Чеки клиента <b>' + escapeHtmlAdm(grp.fullName) + '</b> (' + grp.items.length + ' шт.)</span>' +
-            '<button type="button" class="btn-secondary" style="padding:4px 9px; font-size:11px;" onclick="backToApprovedReceiptClients()">← Все клиенты</button>' +
-          '</div>';
-      }
-      contentBox.innerHTML = grp.items.map(function(rc) { return buildReceiptCardHtml(rc, false); }).join('');
-      return;
-    }
-
-    selectedApprovedReceiptClient = null;
-    if (hintBox) hintBox.innerHTML = '💡 <b>Одобренные чеки:</b> нажмите на клиента, чтобы открыть историю всех его подтверждённых платежей.';
-    const keys = Object.keys(cliMap);
-    if (keys.length === 0) {
-      contentBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">Одобренных чеков пока нет</div>';
-      return;
-    }
-
-    contentBox.innerHTML = keys.map(function(login) {
-      const g = cliMap[login];
-      const initial = escapeHtmlAdm(String(g.fullName || login || 'К').charAt(0).toUpperCase());
-      const avHtml = g.avatarUrl
-        ? '<img src="' + escapeHtmlAdm(g.avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
-        : initial;
-
-      return '<div class="req-card" style="cursor:pointer;" data-login="' + escapeHtmlAdm(login) + '" onclick="openApprovedReceiptClient(this.getAttribute(\'data-login\'))">' +
-        '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
-          '<div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">' +
-            '<div class="profile-avatar" style="width:40px; height:40px; border-radius:12px; font-size:15px;">' + avHtml + '</div>' +
-            '<div style="min-width:0; flex:1;">' +
-              '<div style="font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlAdm(g.fullName) + '</div>' +
-              '<div style="font-size:11.5px; color:var(--text-sec);">' + escapeHtmlAdm(g.login) + ' • Чеков: <b>' + g.items.length + ' шт.</b></div>' +
-            '</div>' +
-          '</div>' +
-          '<div style="text-align:right; flex-shrink:0;">' +
-            '<div style="font-size:13.5px; font-weight:800; color:var(--brand);">+' + g.totalCredited.toFixed(2) + ' BYN</div>' +
-            '<div style="font-size:11px; color:var(--text-sec);">Открыть →</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-    return;
-  }
-
-  // Вкладка REJECTED (Отменённые)
-  if (hintBox) hintBox.innerHTML = '💡 <b>Отменённые чеки:</b> архив отклонённых переводов, которые не были зачислены на баланс.';
-  if (rejectedList.length === 0) {
-    contentBox.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">Отменённых чеков нет</div>';
-    return;
-  }
-  contentBox.innerHTML = rejectedList.map(function(rc) { return buildReceiptCardHtml(rc, false); }).join('');
-}
-
-function submitReceiptFactDecision(receiptId) {
-  const inp = document.getElementById('rcptFactInp_' + receiptId);
-  const amt = parseFloat(String((inp && inp.value) || '0').replace(',', '.')) || 0;
-  if (amt <= 0) {
-    showNotice('⚠️ Укажите фактическую сумму больше 0 BYN');
-    return;
-  }
-  submitReceiptDecision(receiptId, 'APPROVE', amt);
+  renderGroupedReceiptsTab(activeReceiptsSubMode, targetList, hintBox, contentBox);
 }
 
 function submitReceiptDecision(receiptId, decision, amount) {
