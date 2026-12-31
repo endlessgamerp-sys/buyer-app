@@ -1982,7 +1982,7 @@ function openCreateBatchModal() {
   const rateInp = document.getElementById('newBatchRateInp');
   const extraInp = document.getElementById('newBatchExtraInp');
 
-  if (codeInp) codeInp.value = 'Карго #' + nextNum;
+  if (codeInp) codeInp.value = 'Партия #' + nextNum;
   if (rateInp) rateInp.value = (appData && appData.admin && appData.admin.avgCargoCost) ? Number(appData.admin.avgCargoCost).toFixed(2) : '4.30';
   if (extraInp) extraInp.value = '0';
 
