@@ -1494,15 +1494,15 @@ function ensureAdminReceiptsSection() {
       '<button type="button" class="btn-secondary" onclick="openAdminSubTab(\'admin\')">← В меню Админа</button>' +
       '<button type="button" class="btn-secondary" onclick="manualRefresh(this)">↻ Обновить</button>' +
     '</div>' +
-    '<div class="sub-tabs" style="margin-bottom:10px;">' +
+       '<div class="sub-tabs rcpt-sub-tabs" style="margin-bottom:10px; gap:5px;">' +
       '<button type="button" class="sub-tab-btn active" id="rcptTabBtn_PENDING" onclick="switchAdminReceiptsMode(\'PENDING\')">' +
-        '<span>⏳ На одобрении</span><span class="sub-tab-badge" id="rcptBadge_PENDING">0</span>' +
+        '<span>⏳ Ожидают</span><span class="sub-tab-badge" id="rcptBadge_PENDING">0</span>' +
       '</button>' +
       '<button type="button" class="sub-tab-btn" id="rcptTabBtn_APPROVED" onclick="switchAdminReceiptsMode(\'APPROVED\')">' +
-        '<span>✅ Одобренные</span><span class="sub-tab-badge" id="rcptBadge_APPROVED" style="background:var(--brand-grad);">0</span>' +
+        '<span>✅ Принятые</span><span class="sub-tab-badge" id="rcptBadge_APPROVED" style="background:var(--brand-grad);">0</span>' +
       '</button>' +
       '<button type="button" class="sub-tab-btn" id="rcptTabBtn_REJECTED" onclick="switchAdminReceiptsMode(\'REJECTED\')">' +
-        '<span>❌ Отменённые</span><span class="sub-tab-badge" id="rcptBadge_REJECTED" style="background:var(--surface-alt); color:var(--text-sec);">0</span>' +
+        '<span>❌ Отмена</span><span class="sub-tab-badge" id="rcptBadge_REJECTED" style="background:var(--surface-alt); color:var(--text-sec);">0</span>' +
       '</button>' +
     '</div>' +
     '<div id="rcptModeHintBox" style="font-size:12px; color:var(--text-sec); background:var(--surface-alt); border:1px solid var(--border); border-radius:14px; padding:9px 12px; margin-bottom:12px;"></div>' +
