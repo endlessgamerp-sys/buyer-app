@@ -1579,18 +1579,19 @@ function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
     return;
   }
 
-  if (pdfEl) pdfEl.style.display = 'none';
+    if (pdfEl) pdfEl.style.display = 'none';
   if (imgEl) {
+    const targetUrl = driveUrl || previewUrl || '';
+    const cachedFull = receiptThumbCache[targetUrl] || '';
     imgEl.style.display = 'block';
     imgEl.alt = '⏳ Загрузка чека...';
-    imgEl.src = previewUrl || '';
+    imgEl.src = cachedFull || previewUrl || '';
 
-    // Подгружаем гарантированно читаемый оригинал через Google Apps Script
-    const targetUrl = driveUrl || previewUrl || '';
-    if (targetUrl && typeof callGasJsonp === 'function') {
+    if (!cachedFull && targetUrl && typeof callGasJsonp === 'function') {
       callGasJsonp({ action: 'getReceiptImage', fileUrl: targetUrl })
         .then(function(res) {
           if (res && res.ok && res.dataUrl && imgEl) {
+            receiptThumbCache[targetUrl] = res.dataUrl;
             imgEl.src = res.dataUrl;
             imgEl.alt = 'Чек';
           }
@@ -1646,19 +1647,19 @@ function hydrateReceiptThumbnails() {
 
 function buildReceiptCardHtml(rc, showModerationControls) {
   const isPdf = Boolean(rc.isPdf);
-   const cachedSrc = receiptThumbCache[rc.fileUrl] || '';
-    const thumbHtml = isPdf
+    const cachedSrc = receiptThumbCache[rc.fileUrl] || '';
+  const thumbHtml = isPdf
     ? '<div onclick="openReceiptFullModal(\'' + escapeHtmlAdm(rc.fullName + ' • ' + rc.id) + '\', \'\', \'' + escapeHtmlAdm(rc.fileUrl) + '\', true)" ' +
         'style="height:110px; border-radius:14px; background:var(--surface-alt); border:1px dashed var(--border); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; margin-bottom:10px;">' +
         '<span style="font-size:28px;">📄</span>' +
         '<span style="font-size:12px; font-weight:700; color:var(--brand);">PDF-чек • Нажмите, чтобы открыть</span>' +
       '</div>'
-    : '<div onclick="openReceiptFullModal(\'' + escapeHtmlAdm(rc.fullName + ' • ' + rc.id) + '\', \'' + escapeHtmlAdm(cachedSrc || rc.previewUrl) + '\', \'' + escapeHtmlAdm(rc.fileUrl) + '\', false)" ' +
+    : '<div onclick="openReceiptFullModal(\'' + escapeHtmlAdm(rc.fullName + ' • ' + rc.id) + '\', \'' + escapeHtmlAdm(rc.previewUrl) + '\', \'' + escapeHtmlAdm(rc.fileUrl) + '\', false)" ' +
         'style="position:relative; height:145px; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:var(--surface-alt); cursor:pointer; margin-bottom:10px; display:flex; align-items:center; justify-content:center;">' +
-        '<span style="font-size:12px; color:var(--text-sec); font-weight:600;">🧾 Нажмите, чтобы открыть чек</span>' +
+        '<span style="font-size:12px; color:var(--text-sec); font-weight:600; pointer-events:none;">🧾 Нажмите, чтобы открыть чек</span>' +
         '<img class="rcpt-lazy-thumb" data-drive-url="' + escapeHtmlAdm(rc.fileUrl) + '" src="' + escapeHtmlAdm(cachedSrc) + '" alt="Чек" ' +
-          'style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:' + (cachedSrc ? 'block' : 'none') + ';" onerror="this.style.display=\'none\';">' +
-        '<div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.68); backdrop-filter:blur(8px); color:#fff; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.25); z-index:2;">🔍 Открыть полностью</div>' +
+          'style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; display:' + (cachedSrc ? 'block' : 'none') + ';" onerror="this.style.display=\'none\';">' +
+        '<div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.68); backdrop-filter:blur(8px); color:#fff; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.25); z-index:2; pointer-events:none;">🔍 Открыть полностью</div>' +
       '</div>';
 
   const hasOcrSum = Number(rc.ocrSum) > 0;
