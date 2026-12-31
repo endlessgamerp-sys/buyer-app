@@ -2079,7 +2079,7 @@ function renderAdminBatchesManager() {
     const itemsInBatch = activeOrders.filter(function(o) { return o.batchId === b.code; });
     const stagePillCls = b.status === 'Закрыт' ? 'pill-status' : (b.status === 'В пути' ? 'pill-transit' : 'pill-paid');
 
-    const stageOpts = ['Сбор', 'В пути', 'Закрыт'].map(function(st) {
+    const stageOpts = ['Сбор','Подготовка к Доставке', 'Доставка', 'В Минске', 'Закрыт'].map(function(st) {
       return '<option value="' + st + '"' + (b.status === st ? ' selected' : '') + '>' + st + '</option>';
     }).join('');
 
