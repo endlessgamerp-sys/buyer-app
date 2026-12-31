@@ -167,16 +167,15 @@
           <div>
             <label class="field-label">Примерный вес (кг)</label>
             <input type="number" step="0.01" id="weightInput" placeholder="0.00 (необяз.)" oninput="recalc()">
-            <div id="weightPresetsBar" style="display:flex; gap:6px; overflow-x:auto; padding:6px 0 10px; scrollbar-width:none;">
+          </div>
+        </div>
+        <div id="weightPresetsBar" style="display:flex; gap:6px; overflow-x:auto; padding:6px 0 10px; scrollbar-width:none;">
   <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(1.2)">👟 Кроссовки ~1.2 кг</button>
   <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(1.1)">🧥 Куртка ~1.1 кг</button>
   <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(0.7)">👕 Худи ~0.7 кг</button>
   <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(0.6)">👖 Джинсы ~0.6 кг</button>
   <button type="button" class="btn-secondary" style="padding:5px 9px; font-size:11px; white-space:nowrap;" onclick="applyWeightPreset(0.3)">🎧 Мелочь ~0.3 кг</button>
 </div>
-          </div>
-        </div>
-
         <label class="field-label">Комментарий байеру (необязательно)</label>
         <input type="text" id="itemCommentInput" placeholder="Пожелания по выкупу или проверке">
 
