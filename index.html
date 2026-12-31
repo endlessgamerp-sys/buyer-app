@@ -586,6 +586,12 @@
           <span class="hub-title">Заказы</span>
           <span class="hub-desc">Партии, выкуп и доставка</span>
         </div>
+        <div class="hub-tile" onclick="openAdminSubTab('adm-batches')">
+          <span class="hub-badge" id="hubBatchesBadge">0</span>
+          <div class="hub-icon">🚚</div>
+          <div class="hub-title">Партии (Карго)</div>
+          <div class="hub-desc">Создание, вес и статусы</div>
+        </div>
         <div class="hub-tile" onclick="openAdminSubTab('adm-requests')">
           <span class="hub-badge" id="hubReqBadge">0</span>
           <span class="hub-icon">📥</span>
@@ -1025,6 +1031,38 @@
         📄 Это PDF-документ. Нажмите кнопку <b>«↗ Диск»</b> сверху, чтобы открыть файл полностью.
       </div>
     </div>
+  </div>
+</div>
+  <div id="createBatchModal" class="modal-backdrop" onclick="if(event.target===this) closeCreateBatchModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div style="font-size:15.5px; font-weight:800;">📦 Новая карго-партия</div>
+      <button type="button" class="btn-secondary" onclick="closeCreateBatchModal()">✕</button>
+    </div>
+    <label class="field-label">Название / код партии (например: Карго #15)</label>
+    <input type="text" id="newBatchCodeInp" placeholder="Карго #...">
+
+    <div class="grid-2">
+      <div>
+        <label class="field-label">Тариф карго ($/кг)</label>
+        <input type="number" step="0.01" id="newBatchRateInp" value="4.30">
+      </div>
+      <div>
+        <label class="field-label">Доп. расходы ($)</label>
+        <input type="number" step="0.01" id="newBatchExtraInp" value="0">
+      </div>
+    </div>
+
+    <label class="field-label">Начальный этап партии</label>
+    <select id="newBatchStatusInp" style="margin-bottom:14px;">
+      <option value="Сбор" selected>Сбор (открыта для новых заказов)</option>
+      <option value="В пути">В пути</option>
+      <option value="Закрыт">Закрыт</option>
+    </select>
+
+    <button type="button" class="btn-primary" onclick="submitCreateNewBatch()">
+      <span>✨ Создать партию</span><span>→</span>
+    </button>
   </div>
 </div>
 </body>
