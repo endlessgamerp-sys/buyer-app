@@ -92,6 +92,9 @@ document.addEventListener('input', function(e) {
     el.id.indexOf('admSize_') === 0 ||
     el.id.indexOf('admBComment_') === 0 ||
     el.id.indexOf('rcptFactInp_') === 0 ||
+    el.id.indexOf('batFactW_') === 0 ||
+    el.id.indexOf('batRate_') === 0 ||
+    el.id.indexOf('batExtra_') === 0 ||
     el.id === 'bcMessageInput'
   ) {
     globalDirtyInputs[el.id] = el.value;
