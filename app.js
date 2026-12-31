@@ -85,12 +85,13 @@ function isUiBusyWithEdits() {
 document.addEventListener('input', function(e) {
   const el = e.target;
   if (!el || !el.id) return;
-  if (
+    if (
     el.id.indexOf('admPayBuy_') === 0 ||
     el.id.indexOf('admPayDel_') === 0 ||
     el.id.indexOf('admPrice_') === 0 ||
     el.id.indexOf('admSize_') === 0 ||
     el.id.indexOf('admBComment_') === 0 ||
+    el.id.indexOf('rcptFactInp_') === 0 ||
     el.id === 'bcMessageInput'
   ) {
     globalDirtyInputs[el.id] = el.value;
