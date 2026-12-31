@@ -2077,7 +2077,14 @@ function renderAdminBatchesManager() {
   listEl.innerHTML = batches.map(function(b) {
     const safeCode = escapeHtmlAdm(b.code);
     const itemsInBatch = activeOrders.filter(function(o) { return o.batchId === b.code; });
-    const stagePillCls = b.status === 'Закрыт' ? 'pill-status' : (b.status === 'В пути' ? 'pill-transit' : 'pill-paid');
+   const stagePillCls = b.status === 'Закрыт'
+  ? 'pill-status'
+  : (b.status === 'В Минске'
+    ? 'pill-minsk'
+    : (b.status === 'Доставка'
+      ? 'pill-transit'
+      : (b.status === 'Подготовка к Доставке' ? 'pill-wait' : 'pill-paid')));
+
 
     const stageOpts = ['Сбор','Подготовка к Доставке', 'Доставка', 'В Минске', 'Закрыт'].map(function(st) {
       return '<option value="' + st + '"' + (b.status === st ? ' selected' : '') + '>' + st + '</option>';
