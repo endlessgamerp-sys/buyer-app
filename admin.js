@@ -1560,6 +1560,7 @@ function formatShortReceiptDate(raw, dateOnly) {
 }
 
 function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
+  imgEl.src = receiptThumbCache[targetUrl] || previewUrl || '';
   haptic('light');
   const titleEl = document.getElementById('receiptFullModalTitle');
   const imgEl = document.getElementById('receiptFullPreviewImg');
@@ -1765,6 +1766,7 @@ function renderGroupedReceiptsTab(mode, list, hintBox, contentBox) {
     contentBox.innerHTML = grp.items.map(function(rc) {
       return buildReceiptCardHtml(rc, mode === 'PENDING');
     }).join('');
+        hydrateReceiptThumbnails();
     if (mode === 'PENDING' && typeof restoreGlobalDirtyInputs === 'function') {
       restoreGlobalDirtyInputs();
     }
@@ -1854,9 +1856,6 @@ function renderAdminReceipts() {
     : (activeReceiptsSubMode === 'APPROVED' ? approvedList : rejectedList);
 
   renderGroupedReceiptsTab(activeReceiptsSubMode, targetList, hintBox, contentBox);
-      contentBox.innerHTML = grp.items.map(function(rc) {
-      return buildReceiptCardHtml(rc, mode === 'PENDING');
-    }).join('');
 }
 
 function submitReceiptDecision(receiptId, decision, amount) {
