@@ -311,3 +311,16 @@
   object-fit: cover;
   display: block;
 }
+.rcpt-sub-tabs .sub-tab-btn {
+  padding: 8px 5px;
+  font-size: 11px;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.rcpt-sub-tabs .sub-tab-badge {
+  padding: 1px 5px;
+  font-size: 9.5px;
+}
+
