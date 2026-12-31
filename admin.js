@@ -1419,6 +1419,7 @@ function renderAdminSection(res, isBackgroundSync) {
 
   renderAdminClients();
   renderAdminReceipts();
+  renderAdminBatchesManager();
   updateBroadcastAudienceCount();
 
   if (isOwner && res.admin.analytics) {
@@ -1941,6 +1942,304 @@ function submitReceiptDecision(receiptId, decision, amount) {
         : '❌ Чек отклонён и перенесён в «Отменённые»');
     } else {
       showNotice('❌ ' + (res && res.error ? res.error : 'Ошибка обработки чека'));
+      syncData(false);
+    }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
+  })
+  .catch(function() {
+    showNotice('❌ Ошибка сети');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
+  });
+}
+function ensureAdminBatchesManagerSection() {
+  if (document.getElementById('tab-adm-batches')) return;
+  const admHub = document.getElementById('tab-admin');
+  if (!admHub || !admHub.parentNode) return;
+
+  const sec = document.createElement('section');
+  sec.id = 'tab-adm-batches';
+  sec.className = 'tab';
+  sec.innerHTML =
+    '<div class="section-head">' +
+      '<button type="button" class="btn-secondary" onclick="openAdminSubTab(\'admin\')">← В меню Админа</button>' +
+      '<button type="button" class="btn-primary" style="width:auto; padding:8px 13px; font-size:12.5px;" onclick="openCreateBatchModal()">+ Новая партия</button>' +
+    '</div>' +
+    '<div class="card-title-row" style="margin:6px 4px 10px;">' +
+      '<span style="font-size:16px; font-weight:800;">🚚 Управление партиями (Карго)</span>' +
+      '<span class="pill pill-minsk" id="admBatchesMgrCount">0</span>' +
+    '</div>' +
+    '<div id="admBatchesMgrList"></div>';
+
+  admHub.parentNode.insertBefore(sec, admHub.nextSibling);
+}
+
+function openCreateBatchModal() {
+  haptic('light');
+  const batches = (appData && appData.admin && Array.isArray(appData.admin.batches)) ? appData.admin.batches : [];
+  const nextNum = batches.length + 1;
+  const codeInp = document.getElementById('newBatchCodeInp');
+  const rateInp = document.getElementById('newBatchRateInp');
+  const extraInp = document.getElementById('newBatchExtraInp');
+
+  if (codeInp) codeInp.value = 'Карго #' + nextNum;
+  if (rateInp) rateInp.value = (appData && appData.admin && appData.admin.avgCargoCost) ? Number(appData.admin.avgCargoCost).toFixed(2) : '4.30';
+  if (extraInp) extraInp.value = '0';
+
+  const modal = document.getElementById('createBatchModal');
+  if (modal) modal.classList.add('show');
+}
+
+function closeCreateBatchModal() {
+  const modal = document.getElementById('createBatchModal');
+  if (modal) modal.classList.remove('show');
+}
+
+function submitCreateNewBatch() {
+  const code = (document.getElementById('newBatchCodeInp').value || '').trim();
+  const rate = parseFloat(String(document.getElementById('newBatchRateInp').value || '4.30').replace(',', '.')) || 4.30;
+  const extra = parseFloat(String(document.getElementById('newBatchExtraInp').value || '0').replace(',', '.')) || 0;
+  const status = document.getElementById('newBatchStatusInp').value || 'Сбор';
+
+  if (!code) {
+    showNotice('⚠️ Введите название или номер партии');
+    return;
+  }
+
+  haptic('medium');
+  closeCreateBatchModal();
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  // Мгновенно добавляем карточку новой партии в список (Optimistic UI)
+  if (appData && appData.admin) {
+    if (!Array.isArray(appData.admin.batches)) appData.admin.batches = [];
+    const todayStr = new Date().toLocaleDateString('ru-RU');
+    appData.admin.batches.unshift({
+      rowIdx: 999,
+      code: code,
+      date: todayStr,
+      estWeight: 0,
+      factWeight: 0,
+      cargoRateUsd: rate,
+      extraUsd: extra,
+      status: status
+    });
+    renderAdminBatchesManager();
+  }
+
+  callGasJsonp({
+    action: 'adminCreateBatch',
+    code: code,
+    cargoRateUsd: rate.toFixed(2),
+    extraUsd: extra.toFixed(2),
+    status: status
+  })
+  .then(function(res) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      haptic('success');
+      showNotice('✅ Партия «' + code + '» создана и открыта для заказов!');
+    } else {
+      showNotice('❌ ' + (res && res.error ? res.error : 'Не удалось создать партию'));
+      syncData(false);
+    }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
+  })
+  .catch(function() {
+    showNotice('❌ Ошибка сети при создании партии');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
+  });
+}
+
+function renderAdminBatchesManager() {
+  ensureAdminBatchesManagerSection();
+  const batches = (appData && appData.admin && Array.isArray(appData.admin.batches)) ? appData.admin.batches : [];
+  const activeOrders = (appData && appData.admin && Array.isArray(appData.admin.activeOrders)) ? appData.admin.activeOrders : [];
+
+  const hubBadge = document.getElementById('hubBatchesBadge');
+  const countBadge = document.getElementById('admBatchesMgrCount');
+  if (hubBadge) hubBadge.innerText = batches.length;
+  if (countBadge) countBadge.innerText = batches.length;
+
+  const listEl = document.getElementById('admBatchesMgrList');
+  if (!listEl) return;
+
+  if (batches.length === 0) {
+    listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:32px 16px;">' +
+      '<div style="font-size:30px; margin-bottom:8px;">🚚</div>' +
+      '<div style="font-weight:700; color:var(--text); margin-bottom:6px;">Партий пока нет</div>' +
+      '<button type="button" class="btn-primary" onclick="openCreateBatchModal()">+ Создать первую партию</button>' +
+    '</div>';
+    return;
+  }
+
+  listEl.innerHTML = batches.map(function(b) {
+    const safeCode = escapeHtmlAdm(b.code);
+    const itemsInBatch = activeOrders.filter(function(o) { return o.batchId === b.code; });
+    const stagePillCls = b.status === 'Закрыт' ? 'pill-status' : (b.status === 'В пути' ? 'pill-transit' : 'pill-paid');
+
+    const stageOpts = ['Сбор', 'В пути', 'Закрыт'].map(function(st) {
+      return '<option value="' + st + '"' + (b.status === st ? ' selected' : '') + '>' + st + '</option>';
+    }).join('');
+
+    const itemStatusOpts = [
+      { val: '', label: '— Не менять статус товаров —' },
+      { val: 'Выкуплен', label: '🛍 Выкуплен' },
+      { val: 'На складе КНР', label: '📦 На складе КНР' },
+      { val: 'Едет в РБ', label: '✈️ Едет в РБ' },
+      { val: 'В Минске', label: '🇧🇾 В Минске' },
+      { val: 'Выдан', label: '✅ Выдан (в архив)' }
+    ].map(function(opt) {
+      return '<option value="' + opt.val + '">' + opt.label + '</option>';
+    }).join('');
+
+    return '<div class="req-card">' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">' +
+        '<div>' +
+          '<div style="font-size:16px; font-weight:800;">📦 ' + safeCode + '</div>' +
+          '<div style="font-size:11.5px; color:var(--text-sec); margin-top:2px;">Создана: ' + escapeHtmlAdm(b.date || '—') + ' • Позиций: <b>' + itemsInBatch.length + ' шт.</b></div>' +
+        '</div>' +
+        '<span class="pill ' + stagePillCls + '">' + escapeHtmlAdm(b.status) + '</span>' +
+      '</div>' +
+
+      '<div class="grid-3" style="margin-top:8px;">' +
+        '<div>' +
+          '<label class="field-label">Факт. вес (кг)</label>' +
+          '<input type="number" step="0.001" id="batFactW_' + safeCode + '" value="' + Number(b.factWeight || 0) + '" style="margin-bottom:0;">' +
+        '</div>' +
+        '<div>' +
+          '<label class="field-label">Карго ($/кг)</label>' +
+          '<input type="number" step="0.01" id="batRate_' + safeCode + '" value="' + Number(b.cargoRateUsd || 4.30).toFixed(2) + '" style="margin-bottom:0;">' +
+        '</div>' +
+        '<div>' +
+          '<label class="field-label">Доп. ($)</label>' +
+          '<input type="number" step="0.01" id="batExtra_' + safeCode + '" value="' + Number(b.extraUsd || 0).toFixed(2) + '" style="margin-bottom:0;">' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="grid-2" style="margin-top:8px;">' +
+        '<div>' +
+          '<label class="field-label">Этап партии (Карго)</label>' +
+          '<select id="batStage_' + safeCode + '" style="margin-bottom:0;">' + stageOpts + '</select>' +
+        '</div>' +
+        '<div>' +
+          '<label class="field-label">Массовый статус товаров</label>' +
+          '<select id="batItemsSt_' + safeCode + '" style="margin-bottom:0;">' + itemStatusOpts + '</select>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="approval-actions" style="margin-top:10px;">' +
+        '<button type="button" class="btn-secondary" style="padding:10px; font-weight:700;" data-code="' + safeCode + '" onclick="saveAdminBatchSettings(this.getAttribute(\'data-code\'))">⚖️ Сохранить вес и тариф</button>' +
+        '<button type="button" class="btn-primary" style="padding:10px;" data-code="' + safeCode + '" onclick="applyAdminBatchStatuses(this.getAttribute(\'data-code\'))">🚚 Обновить статусы</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  if (typeof restoreGlobalDirtyInputs === 'function') restoreGlobalDirtyInputs();
+}
+
+function saveAdminBatchSettings(code) {
+  const wInp = document.getElementById('batFactW_' + code);
+  const rInp = document.getElementById('batRate_' + code);
+  const eInp = document.getElementById('batExtra_' + code);
+  const sInp = document.getElementById('batStage_' + code);
+
+  const factW = parseFloat(String((wInp && wInp.value) || '0').replace(',', '.')) || 0;
+  const rateUsd = parseFloat(String((rInp && rInp.value) || '4.30').replace(',', '.')) || 4.30;
+  const extraUsd = parseFloat(String((eInp && eInp.value) || '0').replace(',', '.')) || 0;
+  const stage = sInp ? sInp.value : 'Сбор';
+
+  haptic('medium');
+  if (typeof clearDirtyByPrefix === 'function') {
+    clearDirtyByPrefix('batFactW_' + code);
+    clearDirtyByPrefix('batRate_' + code);
+    clearDirtyByPrefix('batExtra_' + code);
+  }
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  if (appData && appData.admin && Array.isArray(appData.admin.batches)) {
+    appData.admin.batches.forEach(function(b) {
+      if (b.code === code) {
+        b.factWeight = factW;
+        b.cargoRateUsd = rateUsd;
+        b.extraUsd = extraUsd;
+        b.status = stage;
+      }
+    });
+    renderAdminBatchesManager();
+  }
+
+  callGasJsonp({
+    action: 'adminUpdateBatchSettings',
+    code: code,
+    factWeight: factW.toFixed(3),
+    cargoRateUsd: rateUsd.toFixed(2),
+    extraUsd: extraUsd.toFixed(2),
+    batchStatus: stage
+  })
+  .then(function(res) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      haptic('success');
+      showNotice('✅ Параметры «' + code + '» сохранены, доставка по позициям пересчитана!');
+    } else {
+      showNotice('❌ ' + (res && res.error ? res.error : 'Ошибка сохранения'));
+      syncData(false);
+    }
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
+  })
+  .catch(function() {
+    showNotice('❌ Ошибка сети');
+    syncData(false);
+    if (typeof endOptimisticMutation === 'function') endOptimisticMutation(false);
+  });
+}
+
+function applyAdminBatchStatuses(code) {
+  const stageEl = document.getElementById('batStage_' + code);
+  const itemsStEl = document.getElementById('batItemsSt_' + code);
+  const batchStage = stageEl ? stageEl.value : '';
+  const itemsStatus = itemsStEl ? itemsStEl.value : '';
+
+  if (itemsStatus === 'Выдан' && !confirm('Перевести все позиции партии «' + code + '» в статус «Выдан» и перенести в архив?')) {
+    return;
+  }
+
+  haptic('medium');
+  if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
+
+  if (appData && appData.admin) {
+    if (Array.isArray(appData.admin.batches) && batchStage) {
+      appData.admin.batches.forEach(function(b) {
+        if (b.code === code) b.status = batchStage;
+      });
+    }
+    if (Array.isArray(appData.admin.activeOrders) && itemsStatus) {
+      if (itemsStatus === 'Выдан') {
+        appData.admin.activeOrders = appData.admin.activeOrders.filter(function(o) { return o.batchId !== code; });
+      } else {
+        appData.admin.activeOrders.forEach(function(o) {
+          if (o.batchId === code) o.status = itemsStatus;
+        });
+      }
+    }
+    renderAdminBatchesManager();
+  }
+
+  callGasJsonp({
+    action: 'adminChangeBatchStatus',
+    code: code,
+    batchStage: batchStage,
+    itemsStatus: itemsStatus
+  })
+  .then(function(res) {
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      haptic('success');
+      showNotice(res.message || ('✅ Статусы партии «' + code + '» обновлены!'));
+    } else {
+      showNotice('❌ ' + (res && res.error ? res.error : 'Ошибка обновления статусов'));
       syncData(false);
     }
     if (typeof endOptimisticMutation === 'function') endOptimisticMutation(ok);
