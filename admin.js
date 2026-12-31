@@ -1569,19 +1569,34 @@ function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
   if (titleEl) titleEl.innerText = '🧾 ' + (title || 'Просмотр чека');
   if (linkEl) linkEl.href = driveUrl || previewUrl || '#';
 
+  const modal = document.getElementById('receiptFullModal');
+  if (modal) modal.classList.add('show');
+
   if (isPdf) {
     if (imgEl) imgEl.style.display = 'none';
     if (pdfEl) pdfEl.style.display = 'block';
-  } else {
-    if (pdfEl) pdfEl.style.display = 'none';
-    if (imgEl) {
-      imgEl.style.display = 'block';
-      imgEl.src = previewUrl || driveUrl || '';
-    }
+    return;
   }
 
-  const modal = document.getElementById('receiptFullModal');
-  if (modal) modal.classList.add('show');
+  if (pdfEl) pdfEl.style.display = 'none';
+  if (imgEl) {
+    imgEl.style.display = 'block';
+    imgEl.alt = '⏳ Загрузка чека...';
+    imgEl.src = previewUrl || '';
+
+    // Подгружаем гарантированно читаемый оригинал через Google Apps Script
+    const targetUrl = driveUrl || previewUrl || '';
+    if (targetUrl && typeof callGasJsonp === 'function') {
+      callGasJsonp({ action: 'getReceiptImage', fileUrl: targetUrl })
+        .then(function(res) {
+          if (res && res.ok && res.dataUrl && imgEl) {
+            imgEl.src = res.dataUrl;
+            imgEl.alt = 'Чек';
+          }
+        })
+        .catch(function() {});
+    }
+  }
 }
 
 function closeReceiptFullModal() {
