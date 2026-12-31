@@ -1572,7 +1572,10 @@ function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
   const modal = document.getElementById('receiptFullModal');
   if (modal) modal.classList.add('show');
 
-  if (isPdf) {
+  const targetUrl = driveUrl || previewUrl || '';
+  const cachedVal = receiptThumbCache[targetUrl] || '';
+
+  if (isPdf || cachedVal === 'PDF') {
     if (imgEl) imgEl.style.display = 'none';
     if (pdfEl) pdfEl.style.display = 'block';
     return;
@@ -1580,19 +1583,23 @@ function openReceiptFullModal(title, previewUrl, driveUrl, isPdf) {
 
   if (pdfEl) pdfEl.style.display = 'none';
   if (imgEl) {
-    const targetUrl = driveUrl || previewUrl || '';
-    const cachedFull = receiptThumbCache[targetUrl] || '';
     imgEl.style.display = 'block';
     imgEl.alt = '⏳ Загрузка чека...';
-    imgEl.src = cachedFull || previewUrl || '';
+    imgEl.src = cachedVal || previewUrl || '';
 
-    if (!cachedFull && targetUrl && typeof callGasJsonp === 'function') {
+    if (!cachedVal && targetUrl && typeof callGasJsonp === 'function') {
       callGasJsonp({ action: 'getReceiptImage', fileUrl: targetUrl })
         .then(function(res) {
-          if (res && res.ok && res.dataUrl && imgEl) {
-            receiptThumbCache[targetUrl] = res.dataUrl;
-            imgEl.src = res.dataUrl;
-            imgEl.alt = 'Чек';
+          if (res && res.ok) {
+            if (res.isPdf) {
+              receiptThumbCache[targetUrl] = 'PDF';
+              if (imgEl) imgEl.style.display = 'none';
+              if (pdfEl) pdfEl.style.display = 'block';
+            } else if (res.dataUrl && imgEl) {
+              receiptThumbCache[targetUrl] = res.dataUrl;
+              imgEl.src = res.dataUrl;
+              imgEl.alt = 'Чек';
+            }
           }
         })
         .catch(function() {});
