@@ -266,7 +266,7 @@ function showNotice(msg) {
 
   textEl.innerText = text;
 
-  const durationMs = text.length > 75 ? 4200 : 3000;
+  const durationMs = text.length > 75 ? 1500 : 1000;
   if (barEl) {
     barEl.style.animation = 'none';
     void barEl.offsetWidth;
@@ -859,11 +859,12 @@ function renderClientApprovals(reqs) {
     const isCheckedByBuyer = (r.status === 'Обработан');
     const isApprovedByClient = (r.status === 'Одобрена');
 
-    const statusBadge = isCheckedByBuyer
-      ? '<span class="pill pill-wait">💬 Требует вашего одобрения</span>'
+        const statusBadge = isCheckedByBuyer
+      ? '<span class="pill pill-wait" style="white-space:nowrap;">💬 Ждёт одобрения</span>'
       : (isApprovedByClient
-        ? '<span class="pill pill-paid">✅ Одобрено вами (передаётся в работу)</span>'
-        : '<span class="pill pill-status">⏳ На проверке у байера</span>');
+        ? '<span class="pill pill-paid" style="white-space:nowrap;">✅ Одобрено вами</span>'
+        : '<span class="pill pill-status" style="white-space:nowrap;">⏳ На проверке</span>');
+
 
     const sizeChanged = (r.actualSize && r.actualSize !== r.size);
     const sizeDisplay = sizeChanged
@@ -881,9 +882,12 @@ function renderClientApprovals(reqs) {
         '</div>'
       : '';
 
-    return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
-      '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">' +
-        '<div style="font-size:14.5px; font-weight:700;">' + escapeHtmlApp(r.title) + '</div>' +
+        return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
+        '<div style="font-size:14.5px; font-weight:700; min-width:0; flex:1 1 180px; word-break:break-word;">' + escapeHtmlApp(r.title) + '</div>' +
+        statusBadge +
+      '</div>' +
+
         statusBadge +
       '</div>' +
       (r.link ? ('<a class="cart-link" href="' + escapeHtmlApp(r.link) + '" target="_blank">🔗 Ссылка на товар (' + escapeHtmlApp(r.platform) + ')</a>') : '') +
@@ -1512,15 +1516,15 @@ function renderClientPaymentHelpers(res) {
       rcptBox.innerHTML = '';
       return;
     }
-    if (latest.status === 'Ожидает') {
+        if (latest.status === 'Ожидает') {
       rcptBox.innerHTML =
-        '<div style="padding:9px 12px; border-radius:13px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:700;">' +
+        '<div style="padding:10px 13px; border-radius:13px; background:linear-gradient(135deg, rgba(245,158,11,0.88), rgba(217,119,6,0.92)); border:1px solid rgba(255,255,255,0.35); color:#ffffff; font-size:12.5px; font-weight:700; box-shadow:0 6px 16px rgba(217,119,6,0.28);">' +
           '⏳ Ваш чек на <b>' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> находится на проверке у байера' +
         '</div>';
     } else if (latest.status === 'Зачислен') {
       const credited = Number(latest.creditedSum) > 0 ? Number(latest.creditedSum) : Number(latest.declaredSum);
       rcptBox.innerHTML =
-        '<div style="padding:9px 12px; border-radius:13px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">' +
+        '<div style="padding:10px 13px; border-radius:13px; background:linear-gradient(135deg, rgba(16,185,129,0.88), rgba(5,150,105,0.92)); border:1px solid rgba(255,255,255,0.35); color:#ffffff; font-size:12.5px; font-weight:700; box-shadow:0 6px 16px rgba(5,150,105,0.28);">' +
           '✅ Последний чек зачислен на карту Pay: <b>+' + credited.toFixed(2) + ' BYN</b>' +
         '</div>';
     } else {
