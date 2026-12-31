@@ -389,29 +389,99 @@ function calculateItemCost(cny, weightKg, qty) {
 }
 
 function detectPlatformFromLink() {
-  const linkVal = (document.getElementById('itemLinkInput').value || '').trim().toLowerCase();
+  const linkInp = document.getElementById('itemLinkInput');
+  const titleInp = document.getElementById('itemTitleInput');
   const badge = document.getElementById('detectedPlatformBadge');
+  if (!linkInp) return;
+
+  const rawText = String(linkInp.value || '').trim();
+  let cleanUrl = rawText;
+
+  // Если вставлен текст "Поделиться" с иероглифами и ссылкой внутри — вырезаем чистый URL
+  const urlMatch = rawText.match(/https?:\/\/[^\s"'<>]+/i);
+  if (urlMatch) {
+    cleanUrl = urlMatch[0].replace(/[),.!?;:]+$/, '');
+    if (cleanUrl !== rawText) {
+      linkInp.value = cleanUrl;
+      // Вытаскиваем название товара из текста вокруг ссылки, если поле названия пустое
+      if (titleInp && !titleInp.value.trim()) {
+        const extractedTitle = rawText
+          .replace(urlMatch[0], '')
+          .replace(/【[^】]*】/g, '')
+          .replace(/\[[^\]]*\]/g, '')
+          .replace(/(?:复制打开|打开|得物|淘宝|拼多多|阿里巴巴|分享给你|快来看看).*$/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (extractedTitle.length >= 3 && extractedTitle.length <= 90) {
+          titleInp.value = extractedTitle;
+        }
+      }
+      showNotice('✨ Ссылка и название распознаны из текста!');
+    }
+  }
+
+  const lower = cleanUrl.toLowerCase();
   let label = '';
   detectedPlatform = '';
 
-  if (linkVal.indexOf('poizon') !== -1 || linkVal.indexOf('dewu') !== -1 || linkVal.indexOf('dw4.co') !== -1) {
+  if (lower.indexOf('poizon') !== -1 || lower.indexOf('dewu') !== -1 || lower.indexOf('dw4.co') !== -1) {
     detectedPlatform = 'Poizon';
     label = '<span class="platform-chip">👟 Poizon (Dewu)</span>';
-  } else if (linkVal.indexOf('1688.com') !== -1) {
+  } else if (lower.indexOf('1688.com') !== -1) {
     detectedPlatform = '1688';
     label = '<span class="platform-chip">🏭 1688.com</span>';
-  } else if (linkVal.indexOf('taobao.com') !== -1 || linkVal.indexOf('tmall.com') !== -1 || linkVal.indexOf('tb.cn') !== -1) {
+  } else if (lower.indexOf('taobao.com') !== -1 || lower.indexOf('tmall.com') !== -1 || lower.indexOf('tb.cn') !== -1) {
     detectedPlatform = 'Taobao';
     label = '<span class="platform-chip">🛍 Taobao / Tmall</span>';
-  } else if (linkVal.indexOf('pinduoduo') !== -1 || linkVal.indexOf('yangkeduo') !== -1) {
+  } else if (lower.indexOf('pinduoduo') !== -1 || lower.indexOf('yangkeduo') !== -1) {
     detectedPlatform = 'Pinduoduo';
     label = '<span class="platform-chip">🍊 Pinduoduo</span>';
-  } else if (linkVal.indexOf('http') === 0) {
+  } else if (lower.indexOf('http') === 0) {
     detectedPlatform = 'Другое';
     label = '<span class="platform-chip">🌐 Ссылка распознана</span>';
   }
 
   if (badge) badge.innerHTML = label;
+}
+
+function applyWeightPreset(kg) {
+  haptic('light');
+  const wInp = document.getElementById('weightInput');
+  if (wInp) {
+    wInp.value = Number(kg).toFixed(1);
+    recalc();
+    showNotice('⚖️ Подставлен примерный вес: ' + Number(kg).toFixed(1) + ' кг');
+  }
+}
+
+function filterGuideSection(cat, btnEl) {
+  haptic('light');
+  document.querySelectorAll('#guideFilterTabs .sub-tab-btn').forEach(function(b) {
+    b.classList.remove('active');
+  });
+  if (btnEl) btnEl.classList.add('active');
+
+  document.querySelectorAll('.guide-block').forEach(function(card) {
+    if (cat === 'ALL' || card.getAttribute('data-gcat') === cat) {
+      card.style.display = 'block';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+function openBuyerSupportChat() {
+  haptic('light');
+  const botUser = String(appData.botUsername || '').replace(/^@/, '').trim();
+  const url = botUser ? ['https:', '', 't.me', botUser].join('/') : '';
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (url && tg && tg.openTelegramLink) {
+    tg.openTelegramLink(url);
+  } else if (url) {
+    window.open(url, '_blank');
+  } else {
+    showNotice('Напишите в чат бота, из которого открыто приложение');
+  }
 }
 
 function adjustCalcQty(delta) {
@@ -1174,7 +1244,7 @@ function applyDataToUI(res, isBackground) {
   const payBalanceEl = document.getElementById('payBalance');
   const payTotalEl = document.getElementById('payTotal');
   const payDebtEl = document.getElementById('payDebt');
-
+  renderClientPaymentHelpers(res);
   if (payBalanceEl) payBalanceEl.innerText = balVal.toFixed(2) + ' BYN';
   if (payTotalEl) payTotalEl.innerText = activeTotalVal.toFixed(2) + ' BYN';
   if (payDebtEl) {
@@ -1412,3 +1482,49 @@ const BRAND_3D_ICONS = [
     active.blur();
   }, { passive: true });
 })();
+function renderClientPaymentHelpers(res) {
+  const hintBox = document.getElementById('clientPaySmartHintBox');
+  const rcptBox = document.getElementById('clientRecentReceiptsBox');
+  const bal = Number(res.balance) || 0;
+  const debt = Number(res.fin && res.fin.debt) || 0;
+  const netToPay = Math.max(0, Math.round((debt - bal) * 100) / 100);
+
+  if (hintBox) {
+    if (debt > 0.01 && bal > 0.01 && netToPay > 0.01) {
+      hintBox.innerHTML =
+        '<div style="padding:9px 12px; border-radius:13px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">' +
+          '💡 С учётом вашего баланса (' + bal.toFixed(2) + ' BYN) к доплате остаётся: <b>' + netToPay.toFixed(2) + ' BYN</b>' +
+        '</div>';
+    } else if (debt > 0.01 && bal >= debt - 0.01) {
+      hintBox.innerHTML =
+        '<div style="padding:9px 12px; border-radius:13px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">' +
+          '✅ Баланса карты Pay (' + bal.toFixed(2) + ' BYN) полностью хватает для закрытия текущего долга!' +
+        '</div>';
+    } else {
+      hintBox.innerHTML = '';
+    }
+  }
+
+  if (rcptBox) {
+    const list = Array.isArray(res.clientReceipts) ? res.clientReceipts : [];
+    const latest = list[0];
+    if (!latest) {
+      rcptBox.innerHTML = '';
+      return;
+    }
+    if (latest.status === 'Ожидает') {
+      rcptBox.innerHTML =
+        '<div style="padding:9px 12px; border-radius:13px; background:var(--warn-soft); color:var(--warn); font-size:12px; font-weight:700;">' +
+          '⏳ Ваш чек на <b>' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> находится на проверке у байера' +
+        '</div>';
+    } else if (latest.status === 'Зачислен') {
+      const credited = Number(latest.creditedSum) > 0 ? Number(latest.creditedSum) : Number(latest.declaredSum);
+      rcptBox.innerHTML =
+        '<div style="padding:9px 12px; border-radius:13px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">' +
+          '✅ Последний чек зачислен на карту Pay: <b>+' + credited.toFixed(2) + ' BYN</b>' +
+        '</div>';
+    } else {
+      rcptBox.innerHTML = '';
+    }
+  }
+}
