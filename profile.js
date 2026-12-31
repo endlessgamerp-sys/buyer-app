@@ -1006,8 +1006,11 @@ function openReceiptUploadModal() {
   haptic('light');
   const inpAmt = document.getElementById('rcptAmountInput');
   const inpFile = document.getElementById('rcptFileInput');
+  
   const curDebt = Number(appData.fin && appData.fin.debt) || 0;
-  if (inpAmt) inpAmt.value = curDebt > 0.01 ? curDebt.toFixed(2) : '';
+const curBal = Number(appData.balance) || 0;
+const netToPay = Math.max(0, Math.round((curDebt - curBal) * 100) / 100);
+if (inpAmt) inpAmt.value = netToPay > 0.01 ? netToPay.toFixed(2) : (curDebt > 0.01 ? curDebt.toFixed(2) : '');
   if (inpFile) inpFile.value = '';
   const modal = document.getElementById('receiptUploadModal');
   if (modal) modal.classList.add('show');
@@ -1076,6 +1079,10 @@ function submitPaymentReceiptFromApp() {
       }
       haptic('success');
       closeReceiptUploadModal();
+      if (!Array.isArray(appData.clientReceipts)) appData.clientReceipts = [];
+appData.clientReceipts.unshift({ id: 'NEW', declaredSum: amt, status: 'Ожидает', creditedSum: 0 });
+if (typeof renderClientPaymentHelpers === 'function') renderClientPaymentHelpers(appData);
+
       showNotice('✅ Чек отправлен на проверку (' + amt.toFixed(2) + ' BYN)!');
 
       const tg = window.Telegram && window.Telegram.WebApp;
