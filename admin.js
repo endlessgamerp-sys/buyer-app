@@ -1616,7 +1616,9 @@ function updateReceiptFactBtnLabel(receiptId) {
 const receiptThumbCache = {};
 
 function hydrateReceiptThumbnails() {
-  const imgs = document.querySelectorAll('img.rcpt-lazy-thumb[data-drive-url]');
+  const imgs = Array.prototype.slice.call(document.querySelectorAll('img.rcpt-lazy-thumb[data-drive-url]'));
+  const queue = [];
+
   imgs.forEach(function(img) {
     const url = img.getAttribute('data-drive-url');
     if (!url) return;
@@ -1627,21 +1629,43 @@ function hydrateReceiptThumbnails() {
       return;
     }
 
-    if (img.dataset.loading === '1') return;
-    img.dataset.loading = '1';
-
-    if (typeof callGasJsonp === 'function') {
-      callGasJsonp({ action: 'getReceiptImage', fileUrl: url })
-        .then(function(res) {
-          if (res && res.ok && res.dataUrl) {
-            receiptThumbCache[url] = res.dataUrl;
-            img.src = res.dataUrl;
-            img.style.display = 'block';
-          }
-        })
-        .catch(function() {});
+    if (img.dataset.loading !== '1') {
+      img.dataset.loading = '1';
+      queue.push({ img: img, url: url });
     }
   });
+
+  function loadNext(idx) {
+    if (idx >= queue.length) return;
+    const item = queue[idx];
+
+    if (receiptThumbCache[item.url]) {
+      item.img.src = receiptThumbCache[item.url];
+      item.img.style.display = 'block';
+      item.img.dataset.loading = '0';
+      loadNext(idx + 1);
+      return;
+    }
+
+    if (typeof callGasJsonp !== 'function') return;
+    callGasJsonp({ action: 'getReceiptImage', fileUrl: item.url })
+      .then(function(res) {
+        item.img.dataset.loading = '0';
+        if (res && res.ok && res.dataUrl && res.dataUrl.indexOf('data:image/') === 0) {
+          receiptThumbCache[item.url] = res.dataUrl;
+          item.img.src = res.dataUrl;
+          item.img.style.display = 'block';
+        }
+      })
+      .catch(function() {
+        item.img.dataset.loading = '0';
+      })
+      .finally(function() {
+        setTimeout(function() { loadNext(idx + 1); }, 120);
+      });
+  }
+
+  loadNext(0);
 }
 
 function buildReceiptCardHtml(rc, showModerationControls) {
