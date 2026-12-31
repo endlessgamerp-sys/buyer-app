@@ -1612,18 +1612,52 @@ function updateReceiptFactBtnLabel(receiptId) {
   btn.innerText = '💳 Зачислить факт (' + val.toFixed(2) + ' BYN)';
 }
 
+const receiptThumbCache = {};
+
+function hydrateReceiptThumbnails() {
+  const imgs = document.querySelectorAll('img.rcpt-lazy-thumb[data-drive-url]');
+  imgs.forEach(function(img) {
+    const url = img.getAttribute('data-drive-url');
+    if (!url) return;
+
+    if (receiptThumbCache[url]) {
+      img.src = receiptThumbCache[url];
+      img.style.display = 'block';
+      return;
+    }
+
+    if (img.dataset.loading === '1') return;
+    img.dataset.loading = '1';
+
+    if (typeof callGasJsonp === 'function') {
+      callGasJsonp({ action: 'getReceiptImage', fileUrl: url })
+        .then(function(res) {
+          if (res && res.ok && res.dataUrl) {
+            receiptThumbCache[url] = res.dataUrl;
+            img.src = res.dataUrl;
+            img.style.display = 'block';
+          }
+        })
+        .catch(function() {});
+    }
+  });
+}
+
 function buildReceiptCardHtml(rc, showModerationControls) {
   const isPdf = Boolean(rc.isPdf);
-  const thumbHtml = isPdf
+   const cachedSrc = receiptThumbCache[rc.fileUrl] || '';
+    const thumbHtml = isPdf
     ? '<div onclick="openReceiptFullModal(\'' + escapeHtmlAdm(rc.fullName + ' • ' + rc.id) + '\', \'\', \'' + escapeHtmlAdm(rc.fileUrl) + '\', true)" ' +
         'style="height:110px; border-radius:14px; background:var(--surface-alt); border:1px dashed var(--border); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; margin-bottom:10px;">' +
         '<span style="font-size:28px;">📄</span>' +
         '<span style="font-size:12px; font-weight:700; color:var(--brand);">PDF-чек • Нажмите, чтобы открыть</span>' +
       '</div>'
-    : '<div onclick="openReceiptFullModal(\'' + escapeHtmlAdm(rc.fullName + ' • ' + rc.id) + '\', \'' + escapeHtmlAdm(rc.previewUrl) + '\', \'' + escapeHtmlAdm(rc.fileUrl) + '\', false)" ' +
-        'style="position:relative; height:145px; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:#090b10; cursor:pointer; margin-bottom:10px;">' +
-        '<img src="' + escapeHtmlAdm(rc.previewUrl) + '" alt="Чек" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display=\'none\';">' +
-        '<div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.68); backdrop-filter:blur(8px); color:#fff; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.25);">🔍 Открыть полностью</div>' +
+    : '<div onclick="openReceiptFullModal(\'' + escapeHtmlAdm(rc.fullName + ' • ' + rc.id) + '\', \'' + escapeHtmlAdm(cachedSrc || rc.previewUrl) + '\', \'' + escapeHtmlAdm(rc.fileUrl) + '\', false)" ' +
+        'style="position:relative; height:145px; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:var(--surface-alt); cursor:pointer; margin-bottom:10px; display:flex; align-items:center; justify-content:center;">' +
+        '<span style="font-size:12px; color:var(--text-sec); font-weight:600;">🧾 Нажмите, чтобы открыть чек</span>' +
+        '<img class="rcpt-lazy-thumb" data-drive-url="' + escapeHtmlAdm(rc.fileUrl) + '" src="' + escapeHtmlAdm(cachedSrc) + '" alt="Чек" ' +
+          'style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:' + (cachedSrc ? 'block' : 'none') + ';" onerror="this.style.display=\'none\';">' +
+        '<div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.68); backdrop-filter:blur(8px); color:#fff; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; border:1px solid rgba(255,255,255,0.25); z-index:2;">🔍 Открыть полностью</div>' +
       '</div>';
 
   const hasOcrSum = Number(rc.ocrSum) > 0;
@@ -1820,6 +1854,9 @@ function renderAdminReceipts() {
     : (activeReceiptsSubMode === 'APPROVED' ? approvedList : rejectedList);
 
   renderGroupedReceiptsTab(activeReceiptsSubMode, targetList, hintBox, contentBox);
+      contentBox.innerHTML = grp.items.map(function(rc) {
+      return buildReceiptCardHtml(rc, mode === 'PENDING');
+    }).join('');
 }
 
 function submitReceiptDecision(receiptId, decision, amount) {
