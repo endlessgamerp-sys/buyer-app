@@ -1,11 +1,3 @@
-window.onerror = function(msg, url, line) {
-  const sub = document.querySelector('.boot-loader-sub');
-  if (sub) {
-    sub.style.color = '#fb7185';
-    sub.innerText = 'JS ERR: ' + msg + ' (стр. ' + line + ')';
-  }
-};
-//отрисовка ошибки
 let appData = {
   rateCny: 0.48,
   rateUsd: 3.25,
@@ -35,6 +27,7 @@ let appData = {
   issuedTotalByn: 0,
   orders: [],
   clientRequests: [],
+  clientReceipts: [],
   notifications: [],
   unreadCount: 0,
   fin: { total: 0, paid: 0, debt: 0 },
@@ -69,12 +62,9 @@ function beginOptimisticMutation() {
 function endOptimisticMutation(shouldFinalSync) {
   activeMutationsCount = Math.max(0, activeMutationsCount - 1);
   postMutationCooldownUntil = Date.now() + 3500;
-  // Запускаем контрольную синхронизацию ТОЛЬКО когда завершились ВСЕ параллельные операции
   if (activeMutationsCount === 0 && shouldFinalSync && typeof syncData === 'function') {
     setTimeout(function() {
-      if (activeMutationsCount === 0) {
-        syncData(true);
-      }
+      if (activeMutationsCount === 0) syncData(true);
     }, 800);
   }
 }
@@ -82,7 +72,6 @@ function endOptimisticMutation(shouldFinalSync) {
 function isUiBusyWithEdits() {
   if (activeMutationsCount > 0 || Date.now() < postMutationCooldownUntil) return true;
   if (Object.keys(globalDirtyInputs).length > 0) return true;
-
   const active = document.activeElement;
   if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) {
     return true;
@@ -90,11 +79,10 @@ function isUiBusyWithEdits() {
   return false;
 }
 
-// Автоматически запоминаем любые несохранённые вводы в формах админки и профиля
 document.addEventListener('input', function(e) {
   const el = e.target;
   if (!el || !el.id) return;
-    if (
+  if (
     el.id.indexOf('admPayBuy_') === 0 ||
     el.id.indexOf('admPayDel_') === 0 ||
     el.id.indexOf('admPrice_') === 0 ||
@@ -140,6 +128,9 @@ function escapeHtmlApp(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+// === ПОДКЛЮЧЕНИЕ, ТЕМА И УВЕДОМЛЕНИЯ ===
+
 function saveManualGasUrl() {
   const inp = document.getElementById('manualGasUrlInput');
   const val = inp ? inp.value.trim() : '';
@@ -202,14 +193,10 @@ function updateThemeButtonIcon(isDark) {
     btn.innerHTML =
       '<svg class="theme-anim-icon sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<circle cx="12" cy="12" r="4.2"/>' +
-        '<line x1="12" y1="2" x2="12" y2="4.2"/>' +
-        '<line x1="12" y1="19.8" x2="12" y2="22"/>' +
-        '<line x1="4.93" y1="4.93" x2="6.49" y2="6.49"/>' +
-        '<line x1="17.51" y1="17.51" x2="19.07" y2="19.07"/>' +
-        '<line x1="2" y1="12" x2="4.2" y2="12"/>' +
-        '<line x1="19.8" y1="12" x2="22" y2="12"/>' +
-        '<line x1="4.93" y1="19.07" x2="6.49" y2="17.51"/>' +
-        '<line x1="17.51" y1="6.49" x2="19.07" y2="4.93"/>' +
+        '<line x1="12" y1="2" x2="12" y2="4.2"/><line x1="12" y1="19.8" x2="12" y2="22"/>' +
+        '<line x1="4.93" y1="4.93" x2="6.49" y2="6.49"/><line x1="17.51" y1="17.51" x2="19.07" y2="19.07"/>' +
+        '<line x1="2" y1="12" x2="4.2" y2="12"/><line x1="19.8" y1="12" x2="22" y2="12"/>' +
+        '<line x1="4.93" y1="19.07" x2="6.49" y2="17.51"/><line x1="17.51" y1="6.49" x2="19.07" y2="4.93"/>' +
       '</svg>';
   } else {
     btn.innerHTML =
@@ -264,7 +251,6 @@ function showNotice(msg) {
   const barEl = document.getElementById('appNoticeToastBar');
 
   toast.classList.remove('toast-success', 'toast-error', 'toast-warn', 'show');
-
   if (text.indexOf('❌') !== -1 || text.indexOf('⛔') !== -1 || text.indexOf('Ошибка') !== -1) {
     toast.classList.add('toast-error');
   } else if (text.indexOf('⚠️') !== -1 || text.indexOf('Укажите') !== -1 || text.indexOf('Сначала') !== -1) {
@@ -274,7 +260,6 @@ function showNotice(msg) {
   }
 
   textEl.innerText = text;
-
   const durationMs = text.length > 75 ? 1500 : 1000;
   if (barEl) {
     barEl.style.animation = 'none';
@@ -285,11 +270,66 @@ function showNotice(msg) {
   if (noticeToastTimer) clearTimeout(noticeToastTimer);
   void toast.offsetWidth;
   toast.classList.add('show');
-
-  noticeToastTimer = setTimeout(function() {
-    hideNoticeToast();
-  }, durationMs);
+  noticeToastTimer = setTimeout(hideNoticeToast, durationMs);
 }
+
+// === ДВИЖОК ПРАЗДНИЧНЫХ ТЕМ ===
+
+function resolveActiveHolidayTheme(overrideMode) {
+  const mode = String(overrideMode || 'AUTO').trim().toUpperCase();
+  if (mode === 'OFF') return 'NONE';
+  if (['NEWYEAR', 'LOVE', 'SPRING', 'SALE'].indexOf(mode) !== -1) return mode;
+
+  const now = new Date();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+
+  if ((m === 12 && d >= 20) || (m === 1 && d <= 14)) return 'NEWYEAR';
+  if (m === 2 && d >= 11 && d <= 15) return 'LOVE';
+  if (m === 3 && d >= 1 && d <= 10) return 'SPRING';
+  if (m === 11 && ((d >= 8 && d <= 13) || (d >= 24 && d <= 30))) return 'SALE';
+
+  return 'NONE';
+}
+
+function applyHolidayTheme(overrideMode) {
+  const theme = resolveActiveHolidayTheme(overrideMode);
+  if (theme === currentAppliedHoliday) return;
+  currentAppliedHoliday = theme;
+
+  document.body.classList.remove('holiday-newyear', 'holiday-love', 'holiday-spring', 'holiday-sale');
+  let layer = document.getElementById('holidayParticlesLayer');
+  if (layer) layer.remove();
+  if (theme === 'NONE') return;
+
+  const classMap = { NEWYEAR: 'holiday-newyear', LOVE: 'holiday-love', SPRING: 'holiday-spring', SALE: 'holiday-sale' };
+  const symbolsMap = { NEWYEAR: ['❄️', '✨', '❅'], LOVE: ['💖', '✨', '🤍'], SPRING: ['🌸', '🌷', '✨'], SALE: ['🔥', '⚡', '✨'] };
+
+  document.body.classList.add(classMap[theme]);
+
+  layer = document.createElement('div');
+  layer.id = 'holidayParticlesLayer';
+  layer.className = 'holiday-particles-layer';
+
+  const icons = symbolsMap[theme] || ['✨'];
+  const count = 12;
+  let html = '';
+
+  for (let i = 0; i < count; i++) {
+    const sym = icons[i % icons.length];
+    const leftPct = Math.round((i / count) * 94 + Math.random() * 5);
+    const durationSec = (7 + Math.random() * 6).toFixed(1);
+    const delaySec = (Math.random() * 6).toFixed(1);
+    const sizePx = Math.round(11 + Math.random() * 6);
+    const driftPx = Math.round(-22 + Math.random() * 44);
+    html += '<span class="holiday-particle" style="left:' + leftPct + '%; font-size:' + sizePx + 'px; animation-duration:' + durationSec + 's; animation-delay:-' + delaySec + 's; --drift-x:' + driftPx + 'px;">' + sym + '</span>';
+  }
+
+  layer.innerHTML = html;
+  document.body.appendChild(layer);
+}
+
+// === СЕТЕВОЙ ЗАПРОС И НАВИГАЦИЯ ===
 
 function callGasJsonp(paramsObj) {
   return new Promise(function(resolve, reject) {
@@ -377,6 +417,8 @@ function switchPaySubTab(subName, btnEl) {
   document.getElementById('paySub-approvals').style.display = subName === 'approvals' ? 'block' : 'none';
 }
 
+// === КАЛЬКУЛЯТОР, ПАРСЕР ССЫЛОК И КОРЗИНА ===
+
 function calculateItemCost(cny, weightKg, qty) {
   const q = Math.max(1, parseInt(qty, 10) || 1);
   const totalCny = (parseFloat(cny) || 0) * q;
@@ -406,7 +448,6 @@ function detectPlatformFromLink() {
   const rawText = String(linkInp.value || '').trim();
   let cleanUrl = rawText;
 
-  // 1. Вырезаем чистую ссылку https://...
   const urlMatch = rawText.match(/https?:\/\/[^\s"'<>]+/i);
   if (urlMatch) {
     cleanUrl = urlMatch[0].replace(/[),.!?;:]+$/, '');
@@ -415,8 +456,6 @@ function detectPlatformFromLink() {
 
       if (titleInp && !titleInp.value.trim()) {
         let extractedTitle = '';
-
-        // Приоритет 1: для 1688 и Taobao название товара лежит в ПЕРВЫХ скобках 【...】
         const bracketMatches = rawText.match(/【([^】]{4,})】/g);
         if (bracketMatches && bracketMatches.length > 0) {
           const firstInside = bracketMatches[0].replace(/^【|】$/g, '').trim();
@@ -425,7 +464,6 @@ function detectPlatformFromLink() {
           }
         }
 
-        // Приоритет 2: если скобок 【...】 не было (например, ссылка из Poizon / Pinduoduo)
         if (!extractedTitle) {
           extractedTitle = rawText
             .replace(urlMatch[0], '')
@@ -440,7 +478,6 @@ function detectPlatformFromLink() {
             .trim();
         }
 
-        // Интуитивно обрезаем до 140 символов по последнему пробелу (по словам)
         if (extractedTitle.length >= 3) {
           if (extractedTitle.length > 140) {
             const cut = extractedTitle.slice(0, 140);
@@ -491,17 +528,11 @@ function applyWeightPreset(kg) {
 
 function filterGuideSection(cat, btnEl) {
   haptic('light');
-  document.querySelectorAll('#guideFilterTabs .sub-tab-btn').forEach(function(b) {
-    b.classList.remove('active');
-  });
+  document.querySelectorAll('#guideFilterTabs .sub-tab-btn').forEach(function(b) { b.classList.remove('active'); });
   if (btnEl) btnEl.classList.add('active');
 
   document.querySelectorAll('.guide-block').forEach(function(card) {
-    if (cat === 'ALL' || card.getAttribute('data-gcat') === cat) {
-      card.style.display = 'block';
-    } else {
-      card.style.display = 'none';
-    }
+    card.style.display = (cat === 'ALL' || card.getAttribute('data-gcat') === cat) ? 'block' : 'none';
   });
 }
 
@@ -510,13 +541,9 @@ function openBuyerSupportChat() {
   const botUser = String(appData.botUsername || '').replace(/^@/, '').trim();
   const url = botUser ? ['https:', '', 't.me', botUser].join('/') : '';
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (url && tg && tg.openTelegramLink) {
-    tg.openTelegramLink(url);
-  } else if (url) {
-    window.open(url, '_blank');
-  } else {
-    showNotice('Напишите в чат бота, из которого открыто приложение');
-  }
+  if (url && tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  else if (url) window.open(url, '_blank');
+  else showNotice('Напишите в чат бота, из которого открыто приложение');
 }
 
 function adjustCalcQty(delta) {
@@ -539,9 +566,7 @@ function recalc() {
   document.getElementById('resTotal').innerText = calc.totalAll.toFixed(2) + ' BYN';
 
   const delivHint = document.getElementById('resDelivHint');
-  if (delivHint) {
-    delivHint.style.display = (cny > 0 && w <= 0) ? 'block' : 'none';
-  }
+  if (delivHint) delivHint.style.display = (cny > 0 && w <= 0) ? 'block' : 'none';
 }
 
 function copyCalc() {
@@ -719,6 +744,8 @@ function submitCartOrder() {
     showNotice('❌ Ошибка сети. Проверьте подключение.');
   });
 }
+// === ПОСЫЛКИ, ОДОБРЕНИЯ, УВЕДОМЛЕНИЯ И КАРТА PAY ===
+
 function toggleOrderDetails(el) {
   haptic('light');
   el.classList.toggle('open');
@@ -894,12 +921,11 @@ function renderClientApprovals(reqs) {
     const isCheckedByBuyer = (r.status === 'Обработан');
     const isApprovedByClient = (r.status === 'Одобрена');
 
-        const statusBadge = isCheckedByBuyer
+    const statusBadge = isCheckedByBuyer
       ? '<span class="pill pill-wait" style="white-space:nowrap;">💬 Ждёт одобрения</span>'
       : (isApprovedByClient
         ? '<span class="pill pill-paid" style="white-space:nowrap;">✅ Одобрено вами</span>'
         : '<span class="pill pill-status" style="white-space:nowrap;">⏳ На проверке</span>');
-
 
     const sizeChanged = (r.actualSize && r.actualSize !== r.size);
     const sizeDisplay = sizeChanged
@@ -917,12 +943,11 @@ function renderClientApprovals(reqs) {
         '</div>'
       : '';
 
-            return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
+    return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
         '<div style="font-size:14.5px; font-weight:700; min-width:0; flex:1 1 180px; word-break:break-word;">' + escapeHtmlApp(r.title) + '</div>' +
         statusBadge +
       '</div>' +
-
       (r.link ? ('<a class="cart-link" href="' + escapeHtmlApp(r.link) + '" target="_blank">🔗 Ссылка на товар (' + escapeHtmlApp(r.platform) + ')</a>') : '') +
       '<div class="det-line" style="margin-top:6px;"><span>Размер / модель:</span><span>' + sizeDisplay + ' (' + r.qty + ' шт.)</span></div>' +
       '<div class="det-line"><span>Итоговая цена выкупа:</span><span>' + priceDisplay + '</span></div>' +
@@ -933,13 +958,10 @@ function renderClientApprovals(reqs) {
 }
 
 function respondClientRequest(rowIdx, decision, btn) {
-  if (decision === 'REJECT' && !confirm('Вы уверены, что хотите отказаться от этой позиции? Она будет удалена.')) {
-    return;
-  }
+  if (decision === 'REJECT' && !confirm('Вы уверены, что хотите отказаться от этой позиции? Она будет удалена.')) return;
   haptic('medium');
   beginOptimisticMutation();
 
-  // Мгновенно обновляем или убираем карточку заявки на экране клиента
   if (Array.isArray(appData.clientRequests)) {
     if (decision === 'APPROVE') {
       appData.clientRequests.forEach(function(r) {
@@ -957,26 +979,21 @@ function respondClientRequest(rowIdx, decision, btn) {
     ? '✅ Заказ одобрен! Байер получил уведомление.'
     : '❌ Позиция отменена и удалена.');
 
-  callGasJsonp({
-    action: 'respondRequest',
-    rowIdx: rowIdx,
-    decision: decision
-  })
-  .then(function(res) {
-    const ok = Boolean(res && res.ok);
-    if (ok) {
-      haptic('success');
-    } else {
-      showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+  callGasJsonp({ action: 'respondRequest', rowIdx: rowIdx, decision: decision })
+    .then(function(res) {
+      const ok = Boolean(res && res.ok);
+      if (ok) haptic('success');
+      else {
+        showNotice('❌ Ошибка: ' + (res ? res.error : 'попробуйте позже'));
+        syncData(false);
+      }
+      endOptimisticMutation(ok);
+    })
+    .catch(function() {
+      showNotice('❌ Ошибка сети.');
       syncData(false);
-    }
-    endOptimisticMutation(ok);
-  })
-  .catch(function() {
-    showNotice('❌ Ошибка сети.');
-    syncData(false);
-    endOptimisticMutation(false);
-  });
+      endOptimisticMutation(false);
+    });
 }
 
 function deleteNotificationItem(rowIdx, mode, btnEl) {
@@ -984,7 +1001,6 @@ function deleteNotificationItem(rowIdx, mode, btnEl) {
   haptic('light');
   beginOptimisticMutation();
 
-  // Мгновенно убираем уведомление(я) с экрана
   if (mode === 'ALL') {
     appData.notifications = [];
     showNotice('🗑 История событий очищена');
@@ -995,23 +1011,19 @@ function deleteNotificationItem(rowIdx, mode, btnEl) {
   }
   renderNotifsTab(appData.notifications);
 
-  callGasJsonp({
-    action: 'deleteNotification',
-    rowIdx: rowIdx || 0,
-    mode: mode || 'ONE'
-  })
-  .then(function(res) {
-    const ok = Boolean(res && res.ok);
-    if (!ok) {
-      showNotice('❌ Не удалось удалить событие');
+  callGasJsonp({ action: 'deleteNotification', rowIdx: rowIdx || 0, mode: mode || 'ONE' })
+    .then(function(res) {
+      const ok = Boolean(res && res.ok);
+      if (!ok) {
+        showNotice('❌ Не удалось удалить событие');
+        syncData(false);
+      }
+      endOptimisticMutation(ok);
+    })
+    .catch(function() {
       syncData(false);
-    }
-    endOptimisticMutation(ok);
-  })
-  .catch(function() {
-    syncData(false);
-    endOptimisticMutation(false);
-  });
+      endOptimisticMutation(false);
+    });
 }
 
 function renderNotifsTab(notifs) {
@@ -1019,9 +1031,7 @@ function renderNotifsTab(notifs) {
   const clearBtn = document.getElementById('btnClearAllNotifs');
   const items = Array.isArray(notifs) ? notifs : [];
 
-  if (clearBtn) {
-    clearBtn.style.display = items.length > 0 ? 'inline-block' : 'none';
-  }
+  if (clearBtn) clearBtn.style.display = items.length > 0 ? 'inline-block' : 'none';
 
   if (items.length === 0) {
     listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:36px 16px;">' +
@@ -1089,28 +1099,24 @@ function submitDeliveryRequest() {
   btn.innerHTML = '<span>Отправка адреса...</span>';
 
   const details = 'Способ доставки: ' + method + '\nПолучатель и адрес: ' + addr;
-  callGasJsonp({
-    action: 'submitForm',
-    formType: 'DELIVERY',
-    details: details
-  })
-  .then(function(res) {
-    btn.disabled = false;
-    btn.innerHTML = '<span>Отправить адрес для посылки</span><span>→</span>';
-    if (res && res.ok) {
-      haptic('success');
-      document.getElementById('delivAddress').value = '';
-      showNotice('✅ Адрес доставки передан байеру!');
-      syncData(true);
-    } else {
-      showNotice('❌ Ошибка отправки: ' + (res ? res.error : 'попробуйте позже'));
-    }
-  })
-  .catch(function() {
-    btn.disabled = false;
-    btn.innerHTML = '<span>Отправить адрес для посылки</span><span>→</span>';
-    showNotice('❌ Ошибка сети.');
-  });
+  callGasJsonp({ action: 'submitForm', formType: 'DELIVERY', details: details })
+    .then(function(res) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Отправить адрес для посылки</span><span>→</span>';
+      if (res && res.ok) {
+        haptic('success');
+        document.getElementById('delivAddress').value = '';
+        showNotice('✅ Адрес доставки передан байеру!');
+        syncData(true);
+      } else {
+        showNotice('❌ Ошибка отправки: ' + (res ? res.error : 'попробуйте позже'));
+      }
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Отправить адрес для посылки</span><span>→</span>';
+      showNotice('❌ Ошибка сети.');
+    });
 }
 
 function openFullChatIdModal() {
@@ -1149,10 +1155,9 @@ function applyVirtualCardTierTheme(issuedTotalByn) {
   const vCard = document.getElementById('virtualPayCard');
   const statusPill = document.getElementById('vCardStatusPill');
   const total = Number(issuedTotalByn) || 0;
-
   if (!vCard) return;
-  vCard.classList.remove('tier-start', 'tier-platinum', 'tier-gold');
 
+  vCard.classList.remove('tier-start', 'tier-platinum', 'tier-gold');
   if (total >= 1500) {
     vCard.classList.add('tier-gold');
     if (statusPill) statusPill.innerText = '👑 ЗОЛОТО';
@@ -1164,6 +1169,89 @@ function applyVirtualCardTierTheme(issuedTotalByn) {
     if (statusPill) statusPill.innerText = '🥉 СТАРТ';
   }
 }
+
+function renderClientPaymentHelpers(res) {
+  const hintBox = document.getElementById('clientPaySmartHintBox');
+  const rcptBox = document.getElementById('clientRecentReceiptsBox');
+  const bal = Number(res.balance) || 0;
+  const debt = Number(res.fin && res.fin.debt) || 0;
+  const netToPay = Math.max(0, Math.round((debt - bal) * 100) / 100);
+
+  if (hintBox) {
+    if (debt > 0.01 && bal > 0.01 && netToPay > 0.01) {
+      hintBox.innerHTML =
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">💳 Расчёт к доплате</span>' +
+            '<span class="pill pill-wait">Остаток: ' + netToPay.toFixed(2) + ' BYN</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'С учётом вашего баланса (<b style="color:var(--text);">' + bal.toFixed(2) + ' BYN</b>) осталось перевести <b style="color:var(--brand);">' + netToPay.toFixed(2) + ' BYN</b>.' +
+          '</div>' +
+        '</div>';
+    } else if (debt > 0.01 && bal >= debt - 0.01) {
+      hintBox.innerHTML =
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">💳 Баланс карты Pay</span>' +
+            '<span class="pill pill-paid">✅ Достаточно средств</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'Средств на карте (<b style="color:var(--brand);">' + bal.toFixed(2) + ' BYN</b>) полностью хватает для закрытия текущего долга.' +
+          '</div>' +
+        '</div>';
+    } else {
+      hintBox.innerHTML = '';
+    }
+  }
+
+  if (rcptBox) {
+    const list = Array.isArray(res.clientReceipts) ? res.clientReceipts : [];
+    const latest = list[0];
+    if (!latest) {
+      rcptBox.innerHTML = '';
+      return;
+    }
+
+    if (latest.status === 'Ожидает') {
+      rcptBox.innerHTML =
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
+            '<span class="pill pill-wait">⏳ На проверке</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'Чек на сумму <b style="color:var(--text);">' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> отправлен байеру и ожидает подтверждения.' +
+          '</div>' +
+        '</div>';
+    } else if (latest.status === 'Зачислен') {
+      const credited = Number(latest.creditedSum) > 0 ? Number(latest.creditedSum) : Number(latest.declaredSum);
+      rcptBox.innerHTML =
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
+            '<span class="pill pill-paid">✅ Зачислен</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'На баланс карты Pay зачислено <b style="color:var(--brand);">+' + credited.toFixed(2) + ' BYN</b>.' +
+          '</div>' +
+        '</div>';
+    } else {
+      rcptBox.innerHTML =
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
+            '<span class="pill pill-debt">❌ Отклонён</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'Чек на <b style="color:var(--text);">' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> не подтверждён. Уточните детали у байера.' +
+          '</div>' +
+        '</div>';
+    }
+  }
+}
+
+// === СИНХРОНИЗАЦИЯ И ИНИЦИАЛИЗАЦИЯ ===
 
 function showAccessScreen(reason, res) {
   const screen = document.getElementById('accessScreen');
@@ -1224,12 +1312,13 @@ function hideBootLoader() {
   if (!loader || loader.classList.contains('hide')) return;
   loader.classList.add('hide');
   setTimeout(function() {
-    if (loader.parentNode) loader.parentNode.removeChild(loader);
+    if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
   }, 600);
 }
 
 function applyDataToUI(res, isBackground) {
   if (!res || res.accessDenied || res.ok === false) {
+    hideBootLoader();
     showAccessScreen((res && res.denyReason) || 'NOT_TELEGRAM', {
       denyDetail: (res && (res.denyDetail || res.error)) || 'EMPTY_RESPONSE'
     });
@@ -1242,26 +1331,26 @@ function applyDataToUI(res, isBackground) {
   appData = Object.assign({}, appData, res);
   document.title = appData.brandTitle || 'Карманный байер';
 
+  applyHolidayTheme(res.holidayTheme || 'AUTO');
+
   const headerTitleEl = document.getElementById('headerTitle');
   const headerSubEl = document.getElementById('headerSub');
-  applyHolidayTheme(res.holidayTheme || 'AUTO');
   if (headerTitleEl) headerTitleEl.innerText = appData.brandTitle || 'Карманный байер';
   if (headerSubEl) headerSubEl.innerText = appData.brandSub || 'Китай → Минск';
 
   const greetEl = document.getElementById('heroGreeting');
-if (greetEl) {
-  const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
-  const isNy = currentAppliedHoliday === 'NEWYEAR';
-  if (isNy) {
-    greetEl.innerText = firstWord
-      ? ('🎄 С Новым годом, ' + firstWord + '! Готовы к выгодным заказам из Китая?')
-      : '🎄 С Новым годом! Рассчитайте заказ или добавьте в корзину';
-  } else {
-    greetEl.innerText = firstWord
-      ? ('👋 Привет, ' + firstWord + '! Готовы к новым покупкам из Китая?')
-      : '👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину';
+  if (greetEl) {
+    const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
+    if (currentAppliedHoliday === 'NEWYEAR') {
+      greetEl.innerText = firstWord
+        ? ('🎄 С Новым годом, ' + firstWord + '! Готовы к выгодным заказам из Китая?')
+        : '🎄 С Новым годом! Рассчитайте заказ или добавьте в корзину';
+    } else {
+      greetEl.innerText = firstWord
+        ? ('👋 Привет, ' + firstWord + '! Готовы к новым покупкам из Китая?')
+        : '👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину';
+    }
   }
-}
 
   const vCardBrandEl = document.getElementById('vCardBrand');
   if (vCardBrandEl) {
@@ -1326,25 +1415,17 @@ if (greetEl) {
       renderAdminSection(res, isBackground);
     }
   }
+
   hideBootLoader();
 }
 
 function syncData(isBackgroundSync) {
-  if (isBackgroundSync && isUiBusyWithEdits()) {
-    return Promise.resolve();
-  }
-  const sub = document.querySelector('.boot-loader-sub');
-  if (!isBackgroundSync && sub) sub.innerText = 'Запрос данных с сервера...';
-
+  if (isBackgroundSync && isUiBusyWithEdits()) return Promise.resolve();
   return callGasJsonp({ action: 'getData' })
     .then(function(res) {
-      if (isBackgroundSync && (activeMutationsCount > 0 || Date.now() < postMutationCooldownUntil)) {
-        return;
-      }
-      if (!isBackgroundSync && sub) sub.innerText = 'Ответ получен, отрисовка...';
+      if (isBackgroundSync && (activeMutationsCount > 0 || Date.now() < postMutationCooldownUntil)) return;
       applyDataToUI(res, Boolean(isBackgroundSync));
       restoreGlobalDirtyInputs();
-      hideBootLoader();
     })
     .catch(function(err) {
       hideBootLoader();
@@ -1357,7 +1438,6 @@ function syncData(isBackgroundSync) {
     });
 }
 
-
 function manualRefresh(btn) {
   haptic('light');
   const orig = btn.innerText;
@@ -1368,13 +1448,18 @@ function manualRefresh(btn) {
     btn.disabled = false;
   });
 }
+
 function startMiniAppBoot() {
   initTheme();
   applyHolidayTheme('AUTO');
   loadCart();
   renderCart();
 
+  // Страховочный таймер закрытия заставки
+  setTimeout(hideBootLoader, 6500);
+
   if (!getGasUrl()) {
+    hideBootLoader();
     showAccessScreen('NO_URL', null);
     return;
   }
@@ -1388,19 +1473,14 @@ function startMiniAppBoot() {
       if (tg.initData || attempts >= 15) {
         syncData(false);
         setInterval(function() {
-          if (document.visibilityState === 'visible') {
-            syncData(true);
-          }
+          if (document.visibilityState === 'visible') syncData(true);
         }, 25000);
         return;
       }
     }
     attempts++;
-    if (attempts <= 15) {
-      setTimeout(bootWithTelegram, 100);
-    } else {
-      syncData(false);
-    }
+    if (attempts <= 15) setTimeout(bootWithTelegram, 100);
+    else syncData(false);
   }
 
   bootWithTelegram();
@@ -1411,6 +1491,8 @@ if (document.readyState === 'loading') {
 } else {
   startMiniAppBoot();
 }
+
+// === ДЕКОРАТИВНЫЕ ЭФФЕКТЫ И UX ===
 
 const BRAND_3D_ICONS = [
   '<svg viewBox="0 0 32 32" width="30" height="30" fill="none"><defs><linearGradient id="b3d1" x1="4" y1="8" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><path d="M11.5 10V8C11.5 5.5 13.5 3.5 16 3.5C18.5 3.5 20.5 5.5 20.5 8V10" stroke="#10b981" stroke-width="2.6" stroke-linecap="round"/><path d="M6 10.5C6.1 9.5 7 8.8 8 8.8H24C25 8.8 25.9 9.5 26 10.5L27.5 25C27.7 26.8 26.3 28.4 24.5 28.4H7.5C5.7 28.4 4.3 26.8 4.5 25L6 10.5Z" fill="url(#b3d1)"/><path d="M12.5 14.5C12.5 16.4 14.1 18 16 18C17.9 18 19.5 16.4 19.5 14.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
@@ -1435,6 +1517,7 @@ const BRAND_3D_ICONS = [
   renderStep();
   setInterval(renderStep, 3400);
 })();
+
 (function initInteractivePayCard() {
   const card = document.getElementById('virtualPayCard');
   if (!card) return;
@@ -1443,9 +1526,7 @@ const BRAND_3D_ICONS = [
     const rect = card.getBoundingClientRect();
     const x = (clientX - rect.left) / rect.width - 0.5;
     const y = (clientY - rect.top) / rect.height - 0.5;
-    const rotY = (x * 12).toFixed(2);
-    const rotX = (-y * 10).toFixed(2);
-    card.style.transform = 'perspective(700px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) scale(0.985)';
+    card.style.transform = 'perspective(700px) rotateX(' + (-y * 10).toFixed(2) + 'deg) rotateY(' + (x * 12).toFixed(2) + 'deg) scale(0.985)';
   }
 
   function resetCard() {
@@ -1456,15 +1537,11 @@ const BRAND_3D_ICONS = [
   card.addEventListener('touchstart', function(e) {
     card.classList.add('is-pressed');
     haptic('light');
-    if (e.touches && e.touches[0]) {
-      handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
-    }
+    if (e.touches && e.touches[0]) handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
 
   card.addEventListener('touchmove', function(e) {
-    if (e.touches && e.touches[0]) {
-      handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
-    }
+    if (e.touches && e.touches[0]) handleTouchMove(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
 
   card.addEventListener('touchend', resetCard);
@@ -1476,212 +1553,20 @@ const BRAND_3D_ICONS = [
   card.addEventListener('mouseup', resetCard);
   card.addEventListener('mouseleave', resetCard);
 })();
-(function initAutoHideBootLoader() {
-  function dismissLoader() {
-    const loader = document.getElementById('bootLoaderOverlay');
-    if (!loader || loader.classList.contains('hide')) return;
-    loader.classList.add('hide');
-    setTimeout(function() {
-      if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-    }, 600);
-  }
 
-  // 1. Следим за появлением актуального курса в шапке
-  const rateEl = document.getElementById('headerRate') || document.querySelector('.rate-pill');
-  if (rateEl) {
-    const isRateReady = function(txt) {
-      const t = (txt || '').trim();
-      return t.length > 0 && !t.includes('...') && !t.includes('—') && !t.includes('Загрузка');
-    };
-
-    if (isRateReady(rateEl.textContent)) {
-      setTimeout(dismissLoader, 350);
-    } else {
-      const obs = new MutationObserver(function() {
-        if (isRateReady(rateEl.textContent)) {
-          obs.disconnect();
-          setTimeout(dismissLoader, 350);
-        }
-      });
-      obs.observe(rateEl, { childList: true, subtree: true, characterData: true });
-    }
-  }
-
-  // 2. Резервный страховочный таймер (на случай, если сеть зависла или курс в кэше)
-  setTimeout(dismissLoader, 6500);
-})();
 (function initIosKeyboardDismiss() {
-  // 1. Закрытие клавиатуры при нажатии "Ввод" (Enter) в любом <input>
   document.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter' || e.keyCode === 13) {
-      const el = e.target;
-      if (el && el.tagName === 'INPUT') {
-        e.preventDefault();
-        el.blur();
-      }
+    if ((e.key === 'Enter' || e.keyCode === 13) && e.target && e.target.tagName === 'INPUT') {
+      e.preventDefault();
+      e.target.blur();
     }
   });
 
-  // 2. Закрытие клавиатуры при тапе по пустой области экрана вне полей ввода (для iOS)
   document.addEventListener('touchstart', function(e) {
     const active = document.activeElement;
-    if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA' && active.tagName !== 'SELECT')) {
-      return;
-    }
+    if (!active || (active.tagName !== 'INPUT' && active.tagName !== 'TEXTAREA' && active.tagName !== 'SELECT')) return;
     const target = e.target;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.closest('label'))) {
-      return;
-    }
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.closest('label'))) return;
     active.blur();
   }, { passive: true });
 })();
-function renderClientPaymentHelpers(res) {
-  const hintBox = document.getElementById('clientPaySmartHintBox');
-  const rcptBox = document.getElementById('clientRecentReceiptsBox');
-  const bal = Number(res.balance) || 0;
-  const debt = Number(res.fin && res.fin.debt) || 0;
-  const netToPay = Math.max(0, Math.round((debt - bal) * 100) / 100);
-
-    if (hintBox) {
-    if (debt > 0.01 && bal > 0.01 && netToPay > 0.01) {
-      hintBox.innerHTML =
-        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-            '<span style="font-size:13px; font-weight:800; color:var(--text);">💳 Расчёт к доплате</span>' +
-            '<span class="pill pill-wait">Остаток: ' + netToPay.toFixed(2) + ' BYN</span>' +
-          '</div>' +
-          '<div style="font-size:12.5px; color:var(--text-sec);">' +
-            'С учётом вашего баланса (<b style="color:var(--text);">' + bal.toFixed(2) + ' BYN</b>) осталось перевести <b style="color:var(--brand);">' + netToPay.toFixed(2) + ' BYN</b>.' +
-          '</div>' +
-        '</div>';
-    } else if (debt > 0.01 && bal >= debt - 0.01) {
-      hintBox.innerHTML =
-        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-            '<span style="font-size:13px; font-weight:800; color:var(--text);">💳 Баланс карты Pay</span>' +
-            '<span class="pill pill-paid">✅ Достаточно средств</span>' +
-          '</div>' +
-          '<div style="font-size:12.5px; color:var(--text-sec);">' +
-            'Средств на карте (<b style="color:var(--brand);">' + bal.toFixed(2) + ' BYN</b>) полностью хватает для закрытия текущего долга.' +
-          '</div>' +
-        '</div>';
-    } else {
-      hintBox.innerHTML = '';
-    }
-  }
-   if (rcptBox) {
-    const list = Array.isArray(res.clientReceipts) ? res.clientReceipts : [];
-    const latest = list[0];
-    if (!latest) {
-      rcptBox.innerHTML = '';
-      return;
-    }
-
-    if (latest.status === 'Ожидает') {
-      rcptBox.innerHTML =
-        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
-            '<span class="pill pill-wait">⏳ На проверке</span>' +
-          '</div>' +
-          '<div style="font-size:12.5px; color:var(--text-sec);">' +
-            'Чек на сумму <b style="color:var(--text);">' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> отправлен байеру и ожидает подтверждения.' +
-          '</div>' +
-        '</div>';
-    } else if (latest.status === 'Зачислен') {
-      const credited = Number(latest.creditedSum) > 0 ? Number(latest.creditedSum) : Number(latest.declaredSum);
-      rcptBox.innerHTML =
-        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
-            '<span class="pill pill-paid">✅ Зачислен</span>' +
-          '</div>' +
-          '<div style="font-size:12.5px; color:var(--text-sec);">' +
-            'На баланс карты Pay зачислено <b style="color:var(--brand);">+' + credited.toFixed(2) + ' BYN</b>.' +
-          '</div>' +
-        '</div>';
-    } else {
-      rcptBox.innerHTML =
-        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
-            '<span class="pill pill-debt">❌ Отклонён</span>' +
-          '</div>' +
-          '<div style="font-size:12.5px; color:var(--text-sec);">' +
-            'Чек на <b style="color:var(--text);">' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> не подтверждён. Уточните детали у байера.' +
-          '</div>' +
-        '</div>';
-    }
-  }
-}
-// === ДВИЖОК ПРАЗДНИЧНЫХ ТЕМ ===
-function resolveActiveHolidayTheme(overrideMode) {
-  const mode = String(overrideMode || 'AUTO').trim().toUpperCase();
-  if (mode === 'OFF') return 'NONE';
-  if (['NEWYEAR', 'LOVE', 'SPRING', 'SALE'].indexOf(mode) !== -1) return mode;
-
-  const now = new Date();
-  const m = now.getMonth() + 1; // 1..12
-  const d = now.getDate();      // 1..31
-
-  // 20 декабря — 14 января: Новый год и Рождество
-  if ((m === 12 && d >= 20) || (m === 1 && d <= 14)) return 'NEWYEAR';
-  // 11 — 15 февраля: День влюблённых
-  if (m === 2 && d >= 11 && d <= 15) return 'LOVE';
-  // 1 — 10 марта: Весна / 8 Марта
-  if (m === 3 && d >= 1 && d <= 10) return 'SPRING';
-  // 8 — 13 ноября и 24 — 30 ноября: 11.11 и Black Friday в Китае
-  if (m === 11 && ((d >= 8 && d <= 13) || (d >= 24 && d <= 30))) return 'SALE';
-
-  return 'NONE';
-}
-
-function applyHolidayTheme(overrideMode) {
-  const theme = resolveActiveHolidayTheme(overrideMode);
-  if (theme === currentAppliedHoliday) return;
-  currentAppliedHoliday = theme;
-
-  document.body.classList.remove('holiday-newyear', 'holiday-love', 'holiday-spring', 'holiday-sale');
-
-  let layer = document.getElementById('holidayParticlesLayer');
-  if (layer) layer.remove();
-
-  if (theme === 'NONE') return;
-
-  const classMap = {
-    NEWYEAR: 'holiday-newyear',
-    LOVE: 'holiday-love',
-    SPRING: 'holiday-spring',
-    SALE: 'holiday-sale'
-  };
-  const symbolsMap = {
-    NEWYEAR: ['❄️', '✨', '❅'],
-    LOVE: ['💖', '✨', '🤍'],
-    SPRING: ['🌸', '🌷', '✨'],
-    SALE: ['🔥', '⚡', '✨']
-  };
-
-  document.body.classList.add(classMap[theme]);
-
-  layer = document.createElement('div');
-  layer.id = 'holidayParticlesLayer';
-  layer.className = 'holiday-particles-layer';
-
-  const icons = symbolsMap[theme] || ['✨'];
-  const count = 12; // Оптимальное количество частиц без нагрузки на батарею
-  let html = '';
-
-  for (let i = 0; i < count; i++) {
-    const sym = icons[i % icons.length];
-    const leftPct = Math.round((i / count) * 94 + Math.random() * 5);
-    const durationSec = (7 + Math.random() * 6).toFixed(1);
-    const delaySec = (Math.random() * 6).toFixed(1);
-    const sizePx = Math.round(11 + Math.random() * 6);
-    const driftPx = Math.round(-22 + Math.random() * 44);
-
-    html += '<span class="holiday-particle" style="left:' + leftPct + '%; font-size:' + sizePx + 'px; animation-duration:' + durationSec + 's; animation-delay:-' + delaySec + 's; --drift-x:' + driftPx + 'px;">' + sym + '</span>';
-  }
-
-  layer.innerHTML = html;
-  document.body.appendChild(layer);
-}
