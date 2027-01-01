@@ -996,3 +996,70 @@ body:not(.dark) .boot-loader-overlay {
   font-size: 11px;
   white-space: nowrap;
 }
+/* === СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ ТЕМЫ (3D LIQUID GLASS) === */
+.holiday-particles-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  overflow: hidden;
+}
+
+.holiday-particle {
+  position: absolute;
+  top: -24px;
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.72;
+  animation: holidayFall linear infinite;
+}
+
+@keyframes holidayFall {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.78;
+  }
+  88% {
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 18px), 104vh, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* 1. Новый год и Рождество (20 декабря — 14 января) */
+body.holiday-newyear .v-pay-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.85), rgba(186,230,253,0.95), rgba(255,255,255,0.85));
+  box-shadow: 0 2px 10px rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+body.holiday-newyear .brand-icon-wrap {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+/* 2. День всех влюблённых (11 — 15 февраля) */
+body.holiday-love .v-pay-card {
+  box-shadow: 0 16px 36px -10px rgba(244, 63, 94, 0.42);
+}
+
+/* 3. Весна / 8 Марта (1 — 10 марта) */
+body.holiday-spring .v-pay-card {
+  box-shadow: 0 16px 36px -10px rgba(236, 72, 153, 0.35);
+}
+
+/* 4. Распродажи в Китае 11.11 / Black Friday */
+body.holiday-sale .rate-pill {
+  border-color: rgba(245, 158, 11, 0.65);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+}
