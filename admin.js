@@ -2,6 +2,10 @@ let clientRoleFilter = 'ALL';
 let selectedAdminClientLogin = null;
 let selectedAdminOrderBatch = null;
 let selectedAdminOrderClientLogin = null;
+let activeReceiptsSubMode = 'PENDING';
+let selectedReceiptClientByMode = { PENDING: null, APPROVED: null, REJECTED: null };
+const receiptThumbCache = {};
+
 
 function escapeHtmlAdm(str) {
   return String(str == null ? '' : str)
@@ -1483,7 +1487,6 @@ function saveSettings() {
     showNotice('❌ Ошибка сохранения.');
   });
 }
-let activeReceiptsSubMode = 'PENDING'; // 'PENDING' | 'APPROVED' | 'REJECTED'
 let selectedReceiptClientByMode = {
   PENDING: null,
   APPROVED: null,
@@ -1624,8 +1627,6 @@ function updateReceiptFactBtnLabel(receiptId) {
   const val = parseFloat(String(inp.value || '0').replace(',', '.')) || 0;
   btn.innerText = '💳 Зачислить факт (' + val.toFixed(2) + ' BYN)';
 }
-
-const receiptThumbCache = {};
 
 function hydrateReceiptThumbnails() {
   const imgs = Array.prototype.slice.call(document.querySelectorAll('img.rcpt-lazy-thumb[data-drive-url]'));
