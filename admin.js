@@ -1430,9 +1430,9 @@ function renderAdminSection(res, isBackgroundSync) {
   const activeEl = document.activeElement;
   const isEditingSettings = Boolean(settingsTab && activeEl && settingsTab.contains(activeEl));
   if (isOwner && res.admin.settings && !isEditingSettings) {
+    const s = res.admin.settings;
     const holSel = document.getElementById('setHolidayTheme');
     if (holSel) holSel.value = s.holidayTheme || 'AUTO';
-    const s = res.admin.settings;
     document.getElementById('setBotMode').value = s.botMode || 'Работает';
     document.getElementById('setCnyCost').value = s.rateCnyCost;
     document.getElementById('setCnyClient').value = s.rateCnyClient;
