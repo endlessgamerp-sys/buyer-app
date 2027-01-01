@@ -1236,16 +1236,24 @@ function applyDataToUI(res, isBackground) {
 
   const headerTitleEl = document.getElementById('headerTitle');
   const headerSubEl = document.getElementById('headerSub');
+  applyHolidayTheme(res.holidayTheme || 'AUTO');
   if (headerTitleEl) headerTitleEl.innerText = appData.brandTitle || 'Карманный байер';
   if (headerSubEl) headerSubEl.innerText = appData.brandSub || 'Китай → Минск';
 
   const greetEl = document.getElementById('heroGreeting');
-  if (greetEl) {
-    const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
+if (greetEl) {
+  const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
+  const isNy = currentAppliedHoliday === 'NEWYEAR';
+  if (isNy) {
+    greetEl.innerText = firstWord
+      ? ('🎄 С Новым годом, ' + firstWord + '! Готовы к выгодным заказам из Китая?')
+      : '🎄 С Новым годом! Рассчитайте заказ или добавьте в корзину';
+  } else {
     greetEl.innerText = firstWord
       ? ('👋 Привет, ' + firstWord + '! Готовы к новым покупкам из Китая?')
       : '👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину';
   }
+}
 
   const vCardBrandEl = document.getElementById('vCardBrand');
   if (vCardBrandEl) {
@@ -1346,6 +1354,7 @@ function manualRefresh(btn) {
 }
 function startMiniAppBoot() {
   initTheme();
+  applyHolidayTheme('AUTO');
   loadCart();
   renderCart();
 
@@ -1588,4 +1597,77 @@ function renderClientPaymentHelpers(res) {
         '</div>';
     }
   }
+}
+// === ДВИЖОК ПРАЗДНИЧНЫХ ТЕМ ===
+function resolveActiveHolidayTheme(overrideMode) {
+  const mode = String(overrideMode || 'AUTO').trim().toUpperCase();
+  if (mode === 'OFF') return 'NONE';
+  if (['NEWYEAR', 'LOVE', 'SPRING', 'SALE'].indexOf(mode) !== -1) return mode;
+
+  const now = new Date();
+  const m = now.getMonth() + 1; // 1..12
+  const d = now.getDate();      // 1..31
+
+  // 20 декабря — 14 января: Новый год и Рождество
+  if ((m === 12 && d >= 20) || (m === 1 && d <= 14)) return 'NEWYEAR';
+  // 11 — 15 февраля: День влюблённых
+  if (m === 2 && d >= 11 && d <= 15) return 'LOVE';
+  // 1 — 10 марта: Весна / 8 Марта
+  if (m === 3 && d >= 1 && d <= 10) return 'SPRING';
+  // 8 — 13 ноября и 24 — 30 ноября: 11.11 и Black Friday в Китае
+  if (m === 11 && ((d >= 8 && d <= 13) || (d >= 24 && d <= 30))) return 'SALE';
+
+  return 'NONE';
+}
+
+let currentAppliedHoliday = '';
+
+function applyHolidayTheme(overrideMode) {
+  const theme = resolveActiveHolidayTheme(overrideMode);
+  if (theme === currentAppliedHoliday) return;
+  currentAppliedHoliday = theme;
+
+  document.body.classList.remove('holiday-newyear', 'holiday-love', 'holiday-spring', 'holiday-sale');
+
+  let layer = document.getElementById('holidayParticlesLayer');
+  if (layer) layer.remove();
+
+  if (theme === 'NONE') return;
+
+  const classMap = {
+    NEWYEAR: 'holiday-newyear',
+    LOVE: 'holiday-love',
+    SPRING: 'holiday-spring',
+    SALE: 'holiday-sale'
+  };
+  const symbolsMap = {
+    NEWYEAR: ['❄️', '✨', '❅'],
+    LOVE: ['💖', '✨', '🤍'],
+    SPRING: ['🌸', '🌷', '✨'],
+    SALE: ['🔥', '⚡', '✨']
+  };
+
+  document.body.classList.add(classMap[theme]);
+
+  layer = document.createElement('div');
+  layer.id = 'holidayParticlesLayer';
+  layer.className = 'holiday-particles-layer';
+
+  const icons = symbolsMap[theme] || ['✨'];
+  const count = 12; // Оптимальное количество частиц без нагрузки на батарею
+  let html = '';
+
+  for (let i = 0; i < count; i++) {
+    const sym = icons[i % icons.length];
+    const leftPct = Math.round((i / count) * 94 + Math.random() * 5);
+    const durationSec = (7 + Math.random() * 6).toFixed(1);
+    const delaySec = (Math.random() * 6).toFixed(1);
+    const sizePx = Math.round(11 + Math.random() * 6);
+    const driftPx = Math.round(-22 + Math.random() * 44);
+
+    html += '<span class="holiday-particle" style="left:' + leftPct + '%; font-size:' + sizePx + 'px; animation-duration:' + durationSec + 's; animation-delay:-' + delaySec + 's; --drift-x:' + driftPx + 'px;">' + sym + '</span>';
+  }
+
+  layer.innerHTML = html;
+  document.body.appendChild(layer);
 }
