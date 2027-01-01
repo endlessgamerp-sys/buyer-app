@@ -397,22 +397,42 @@ function detectPlatformFromLink() {
   const rawText = String(linkInp.value || '').trim();
   let cleanUrl = rawText;
 
-  // Если вставлен текст "Поделиться" с иероглифами и ссылкой внутри — вырезаем чистый URL
+  // 1. Вырезаем чистую ссылку https://...
   const urlMatch = rawText.match(/https?:\/\/[^\s"'<>]+/i);
   if (urlMatch) {
     cleanUrl = urlMatch[0].replace(/[),.!?;:]+$/, '');
     if (cleanUrl !== rawText) {
       linkInp.value = cleanUrl;
-      // Вытаскиваем название товара из текста вокруг ссылки, если поле названия пустое
+
       if (titleInp && !titleInp.value.trim()) {
-        const extractedTitle = rawText
-          .replace(urlMatch[0], '')
-          .replace(/【[^】]*】/g, '')
-          .replace(/\[[^\]]*\]/g, '')
-          .replace(/(?:复制打开|打开|得物|淘宝|拼多多|阿里巴巴|分享给你|快来看看).*$/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (extractedTitle.length >= 3 && extractedTitle.length <= 90) {
+        let extractedTitle = '';
+
+        // Приоритет 1: для 1688 и Taobao название товара лежит в ПЕРВЫХ скобках 【...】
+        const bracketMatches = rawText.match(/【([^】]{4,})】/g);
+        if (bracketMatches && bracketMatches.length > 0) {
+          const firstInside = bracketMatches[0].replace(/^【|】$/g, '').trim();
+          // Исключаем служебные скобки самого приложения ("手机阿里", "得物", "淘宝", "拼多多")
+          if (!/^(?:手机阿里|得物|淘宝|天猫|拼多多|支付宝)$/i.test(firstInside)) {
+            extractedTitle = firstInside;
+          }
+        }
+
+        // Приоритет 2: если скобок 【...】 не было (например, ссылка из Poizon / Pinduoduo)
+        if (!extractedTitle) {
+          extractedTitle = rawText
+            .replace(urlMatch[0], '')
+            .replace(/【[^】]*】/g, '')
+            .replace(/\[[^\]]*\]/g, '')
+            .replace(/￥[^￥]*￥/g, '')
+            .replace(/\$[^$]*\$/g, '')
+            .replace(/\b[A-Za-z0-9]{4,8}\b\s*$/g, '') // убираем хвосты вроде CZ1235
+            .replace(/(?:复制|打开|或|进行搜索|查看|分享给你|快来看看).*$/gi, '')
+            .replace(/[，,：:]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        if (extractedTitle.length >= 3 && extractedTitle.length <= 140) {
           titleInp.value = extractedTitle;
         }
       }
@@ -443,6 +463,7 @@ function detectPlatformFromLink() {
 
   if (badge) badge.innerHTML = label;
 }
+
 
 function applyWeightPreset(kg) {
   haptic('light');
