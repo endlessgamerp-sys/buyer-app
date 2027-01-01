@@ -1,3 +1,11 @@
+window.onerror = function(msg, url, line) {
+  const sub = document.querySelector('.boot-loader-sub');
+  if (sub) {
+    sub.style.color = '#fb7185';
+    sub.innerText = 'JS ERR: ' + msg + ' (стр. ' + line + ')';
+  }
+};
+//отрисовка ошибки
 let appData = {
   rateCny: 0.48,
   rateUsd: 3.25,
@@ -1324,15 +1332,21 @@ function syncData(isBackgroundSync) {
   if (isBackgroundSync && isUiBusyWithEdits()) {
     return Promise.resolve();
   }
+  const sub = document.querySelector('.boot-loader-sub');
+  if (!isBackgroundSync && sub) sub.innerText = 'Запрос данных с сервера...';
+
   return callGasJsonp({ action: 'getData' })
     .then(function(res) {
       if (isBackgroundSync && (activeMutationsCount > 0 || Date.now() < postMutationCooldownUntil)) {
         return;
       }
+      if (!isBackgroundSync && sub) sub.innerText = 'Ответ получен, отрисовка...';
       applyDataToUI(res, Boolean(isBackgroundSync));
       restoreGlobalDirtyInputs();
+      hideBootLoader();
     })
     .catch(function(err) {
+      hideBootLoader();
       if (!isBackgroundSync) {
         const msg = (err && err.message) ? err.message : 'UNKNOWN';
         showAccessScreen(msg === 'NO_GAS_URL' ? 'NO_URL' : 'NOT_TELEGRAM', {
@@ -1341,6 +1355,7 @@ function syncData(isBackgroundSync) {
       }
     });
 }
+
 
 function manualRefresh(btn) {
   haptic('light');
