@@ -1493,22 +1493,33 @@ function renderClientPaymentHelpers(res) {
   const debt = Number(res.fin && res.fin.debt) || 0;
   const netToPay = Math.max(0, Math.round((debt - bal) * 100) / 100);
 
-  if (hintBox) {
+    if (hintBox) {
     if (debt > 0.01 && bal > 0.01 && netToPay > 0.01) {
       hintBox.innerHTML =
-        '<div style="padding:9px 12px; border-radius:13px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">' +
-          '💡 С учётом вашего баланса (' + bal.toFixed(2) + ' BYN) к доплате остаётся: <b>' + netToPay.toFixed(2) + ' BYN</b>' +
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">💳 Расчёт к доплате</span>' +
+            '<span class="pill pill-wait">Остаток: ' + netToPay.toFixed(2) + ' BYN</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'С учётом вашего баланса (<b style="color:var(--text);">' + bal.toFixed(2) + ' BYN</b>) осталось перевести <b style="color:var(--brand);">' + netToPay.toFixed(2) + ' BYN</b>.' +
+          '</div>' +
         '</div>';
     } else if (debt > 0.01 && bal >= debt - 0.01) {
       hintBox.innerHTML =
-        '<div style="padding:9px 12px; border-radius:13px; background:var(--brand-soft); color:var(--brand); font-size:12px; font-weight:700;">' +
-          '✅ Баланса карты Pay (' + bal.toFixed(2) + ' BYN) полностью хватает для закрытия текущего долга!' +
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">💳 Баланс карты Pay</span>' +
+            '<span class="pill pill-paid">✅ Достаточно средств</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'Средств на карте (<b style="color:var(--brand);">' + bal.toFixed(2) + ' BYN</b>) полностью хватает для закрытия текущего долга.' +
+          '</div>' +
         '</div>';
     } else {
       hintBox.innerHTML = '';
     }
   }
-
    if (rcptBox) {
     const list = Array.isArray(res.clientReceipts) ? res.clientReceipts : [];
     const latest = list[0];
