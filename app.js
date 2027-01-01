@@ -404,18 +404,15 @@ function detectPlatformFromLink() {
     if (cleanUrl !== rawText) {
       linkInp.value = cleanUrl;
 
-      if (titleInp && !titleInp.value.trim()) {
-        let extractedTitle = '';
-
-        // Приоритет 1: для 1688 и Taobao название товара лежит в ПЕРВЫХ скобках 【...】
-        const bracketMatches = rawText.match(/【([^】]{4,})】/g);
-        if (bracketMatches && bracketMatches.length > 0) {
-          const firstInside = bracketMatches[0].replace(/^【|】$/g, '').trim();
-          // Исключаем служебные скобки самого приложения ("手机阿里", "得物", "淘宝", "拼多多")
-          if (!/^(?:手机阿里|得物|淘宝|天猫|拼多多|支付宝)$/i.test(firstInside)) {
-            extractedTitle = firstInside;
-          }
-        }
+      iif (extractedTitle.length >= 3) {
+  if (extractedTitle.length > 140) {
+    const cut = extractedTitle.slice(0, 140);
+    const lastSpace = cut.lastIndexOf(' ');
+    titleInp.value = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
+  } else {
+    titleInp.value = extractedTitle;
+  }
+}
 
         // Приоритет 2: если скобок 【...】 не было (например, ссылка из Poizon / Pinduoduo)
         if (!extractedTitle) {
