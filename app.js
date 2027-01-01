@@ -1221,7 +1221,6 @@ function hideBootLoader() {
 
 function applyDataToUI(res, isBackground) {
   if (!res || res.accessDenied || res.ok === false) {
-    hideBootLoader();
     showAccessScreen((res && res.denyReason) || 'NOT_TELEGRAM', {
       denyDetail: (res && (res.denyDetail || res.error)) || 'EMPTY_RESPONSE'
     });
@@ -1318,6 +1317,7 @@ if (greetEl) {
       renderAdminSection(res, isBackground);
     }
   }
+  hideBootLoader();
 }
 
 function syncData(isBackgroundSync) {
