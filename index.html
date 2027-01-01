@@ -1099,14 +1099,7 @@
       </button>
     </div>
   </div>
-    <script>
-    ['app.js', 'profile.js', 'admin.js'].forEach(function(file) {
-      var s = document.createElement('script');
-      s.src = file + '?v=' + window.__APP_BUILD_VER__;
-      s.async = false;
-      document.body.appendChild(s);
-    });
-  </script>
+    
   <div id="receiptFullModal" class="modal-backdrop" onclick="if(event.target===this) closeReceiptFullModal()">
   <div class="modal-sheet" style="max-width:500px; max-height:90vh; display:flex; flex-direction:column;">
     <div class="modal-head">
@@ -1159,5 +1152,13 @@
     </button>
   </div>
 </div>
+  <script>
+    ['app.js', 'profile.js', 'admin.js'].forEach(function(file) {
+      var s = document.createElement('script');
+      s.src = file + '?v=' + window.__APP_BUILD_VER__;
+      s.async = false;
+      document.body.appendChild(s);
+    });
+  </script>
 </body>
 </html>
