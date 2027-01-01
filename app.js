@@ -1509,26 +1509,48 @@ function renderClientPaymentHelpers(res) {
     }
   }
 
-  if (rcptBox) {
+   if (rcptBox) {
     const list = Array.isArray(res.clientReceipts) ? res.clientReceipts : [];
     const latest = list[0];
     if (!latest) {
       rcptBox.innerHTML = '';
       return;
     }
-        if (latest.status === 'Ожидает') {
+
+    if (latest.status === 'Ожидает') {
       rcptBox.innerHTML =
-        '<div style="padding:10px 13px; border-radius:13px; background:linear-gradient(135deg, rgba(245,158,11,0.88), rgba(217,119,6,0.92)); border:1px solid rgba(255,255,255,0.35); color:#ffffff; font-size:12.5px; font-weight:700; box-shadow:0 6px 16px rgba(217,119,6,0.28);">' +
-          '⏳ Ваш чек на <b>' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> находится на проверке у байера' +
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
+            '<span class="pill pill-wait">⏳ На проверке</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'Чек на сумму <b style="color:var(--text);">' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> отправлен байеру и ожидает подтверждения.' +
+          '</div>' +
         '</div>';
     } else if (latest.status === 'Зачислен') {
       const credited = Number(latest.creditedSum) > 0 ? Number(latest.creditedSum) : Number(latest.declaredSum);
       rcptBox.innerHTML =
-        '<div style="padding:10px 13px; border-radius:13px; background:linear-gradient(135deg, rgba(16,185,129,0.88), rgba(5,150,105,0.92)); border:1px solid rgba(255,255,255,0.35); color:#ffffff; font-size:12.5px; font-weight:700; box-shadow:0 6px 16px rgba(5,150,105,0.28);">' +
-          '✅ Последний чек зачислен на карту Pay: <b>+' + credited.toFixed(2) + ' BYN</b>' +
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
+            '<span class="pill pill-paid">✅ Зачислен</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'На баланс карты Pay зачислено <b style="color:var(--brand);">+' + credited.toFixed(2) + ' BYN</b>.' +
+          '</div>' +
         '</div>';
     } else {
-      rcptBox.innerHTML = '';
+      rcptBox.innerHTML =
+        '<div class="card" style="padding:13px 15px; margin-bottom:12px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+            '<span style="font-size:13px; font-weight:800; color:var(--text);">🧾 Статус последнего чека</span>' +
+            '<span class="pill pill-debt">❌ Отклонён</span>' +
+          '</div>' +
+          '<div style="font-size:12.5px; color:var(--text-sec);">' +
+            'Чек на <b style="color:var(--text);">' + Number(latest.declaredSum).toFixed(2) + ' BYN</b> не подтверждён. Уточните детали у байера.' +
+          '</div>' +
+        '</div>';
     }
   }
 }
