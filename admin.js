@@ -1430,6 +1430,8 @@ function renderAdminSection(res, isBackgroundSync) {
   const activeEl = document.activeElement;
   const isEditingSettings = Boolean(settingsTab && activeEl && settingsTab.contains(activeEl));
   if (isOwner && res.admin.settings && !isEditingSettings) {
+    const holSel = document.getElementById('setHolidayTheme');
+    if (holSel) holSel.value = s.holidayTheme || 'AUTO';
     const s = res.admin.settings;
     document.getElementById('setBotMode').value = s.botMode || 'Работает';
     document.getElementById('setCnyCost').value = s.rateCnyCost;
@@ -1450,6 +1452,7 @@ function saveSettings() {
 
   const payload = {
     botMode: document.getElementById('setBotMode').value,
+    holidayTheme: document.getElementById('setHolidayTheme') ? document.getElementById('setHolidayTheme').value : 'AUTO',
     rateCnyCost: document.getElementById('setCnyCost').value,
     rateCnyClient: document.getElementById('setCnyClient').value,
     rateUsd: document.getElementById('setUsd').value,
@@ -1469,6 +1472,7 @@ function saveSettings() {
     if (res && res.ok) {
       haptic('success');
       showNotice('✅ Настройки и режим доступа сохранены в таблицу!');
+      applyHolidayTheme(payload.holidayTheme);
       syncData(true);
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'нет прав'));
