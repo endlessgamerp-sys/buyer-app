@@ -50,6 +50,7 @@ let lastAdminHash = '';
 let detectedPlatform = '';
 let lastActiveTabBeforeProfile = 'calc';
 let selectedReviewRating = 5;
+let currentAppliedHoliday = '';
 
 const STORAGE_CART_KEY = 'buyer_cart_v2';
 const STORAGE_URL_KEY = 'buyer_gas_url_v1';
@@ -1634,8 +1635,6 @@ function resolveActiveHolidayTheme(overrideMode) {
 
   return 'NONE';
 }
-
-let currentAppliedHoliday = '';
 
 function applyHolidayTheme(overrideMode) {
   const theme = resolveActiveHolidayTheme(overrideMode);
