@@ -404,15 +404,17 @@ function detectPlatformFromLink() {
     if (cleanUrl !== rawText) {
       linkInp.value = cleanUrl;
 
-      iif (extractedTitle.length >= 3) {
-  if (extractedTitle.length > 140) {
-    const cut = extractedTitle.slice(0, 140);
-    const lastSpace = cut.lastIndexOf(' ');
-    titleInp.value = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
-  } else {
-    titleInp.value = extractedTitle;
-  }
-}
+      if (titleInp && !titleInp.value.trim()) {
+        let extractedTitle = '';
+
+        // Приоритет 1: для 1688 и Taobao название товара лежит в ПЕРВЫХ скобках 【...】
+        const bracketMatches = rawText.match(/【([^】]{4,})】/g);
+        if (bracketMatches && bracketMatches.length > 0) {
+          const firstInside = bracketMatches[0].replace(/^【|】$/g, '').trim();
+          if (!/^(?:手机阿里|得物|淘宝|天猫|拼多多|支付宝)$/i.test(firstInside)) {
+            extractedTitle = firstInside;
+          }
+        }
 
         // Приоритет 2: если скобок 【...】 не было (например, ссылка из Poizon / Pinduoduo)
         if (!extractedTitle) {
@@ -422,15 +424,22 @@ function detectPlatformFromLink() {
             .replace(/\[[^\]]*\]/g, '')
             .replace(/￥[^￥]*￥/g, '')
             .replace(/\$[^$]*\$/g, '')
-            .replace(/\b[A-Za-z0-9]{4,8}\b\s*$/g, '') // убираем хвосты вроде CZ1235
+            .replace(/\b[A-Za-z0-9]{4,8}\b\s*$/g, '')
             .replace(/(?:复制|打开|或|进行搜索|查看|分享给你|快来看看).*$/gi, '')
             .replace(/[，,：:]+/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
         }
 
-        if (extractedTitle.length >= 3 && extractedTitle.length <= 140) {
-          titleInp.value = extractedTitle;
+        // Интуитивно обрезаем до 140 символов по последнему пробелу (по словам)
+        if (extractedTitle.length >= 3) {
+          if (extractedTitle.length > 140) {
+            const cut = extractedTitle.slice(0, 140);
+            const lastSpace = cut.lastIndexOf(' ');
+            titleInp.value = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
+          } else {
+            titleInp.value = extractedTitle;
+          }
         }
       }
       showNotice('✨ Ссылка и название распознаны из текста!');
@@ -460,7 +469,6 @@ function detectPlatformFromLink() {
 
   if (badge) badge.innerHTML = label;
 }
-
 
 function applyWeightPreset(kg) {
   haptic('light');
@@ -900,14 +908,12 @@ function renderClientApprovals(reqs) {
         '</div>'
       : '';
 
-        return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
+            return '<div class="req-card" style="' + (isCheckedByBuyer ? 'border:1.5px solid var(--warn);' : (isApprovedByClient ? 'border:1.5px solid var(--brand);' : '')) + '">' +
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
         '<div style="font-size:14.5px; font-weight:700; min-width:0; flex:1 1 180px; word-break:break-word;">' + escapeHtmlApp(r.title) + '</div>' +
         statusBadge +
       '</div>' +
 
-        statusBadge +
-      '</div>' +
       (r.link ? ('<a class="cart-link" href="' + escapeHtmlApp(r.link) + '" target="_blank">🔗 Ссылка на товар (' + escapeHtmlApp(r.platform) + ')</a>') : '') +
       '<div class="det-line" style="margin-top:6px;"><span>Размер / модель:</span><span>' + sizeDisplay + ' (' + r.qty + ' шт.)</span></div>' +
       '<div class="det-line"><span>Итоговая цена выкупа:</span><span>' + priceDisplay + '</span></div>' +
