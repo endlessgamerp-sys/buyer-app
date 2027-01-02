@@ -333,7 +333,6 @@ function saveDeliveryAddressOnly() {
 
   const payload = {
     action: 'saveProfile',
-    avatarUrl: getResolvedAvatarSrc(appData.profile || {}),
     addrFio: document.getElementById('profAddrFio').value.trim(),
     addrPhone: document.getElementById('profAddrPhone').value.trim(),
     addrCity: document.getElementById('profAddrCity').value.trim(),
@@ -486,7 +485,6 @@ function saveSizesOnly() {
 
   const payload = {
     action: 'saveProfile',
-    avatarUrl: getResolvedAvatarSrc(appData.profile || {}),
     addrFio: document.getElementById('profAddrFio').value.trim(),
     addrPhone: document.getElementById('profAddrPhone').value.trim(),
     addrCity: document.getElementById('profAddrCity').value.trim(),
@@ -890,17 +888,20 @@ function handleAvatarFileSelect(event) {
 
       if (typeof beginOptimisticMutation === 'function') beginOptimisticMutation();
 
-      callGasJsonp({
-        action: 'saveProfile',
-        avatarUrl: dataUrl,
-        addrFio: (document.getElementById('profAddrFio') && document.getElementById('profAddrFio').value.trim()) || appData.profile.addrFio || '',
-        addrPhone: (document.getElementById('profAddrPhone') && document.getElementById('profAddrPhone').value.trim()) || appData.profile.addrPhone || '',
-        addrCity: (document.getElementById('profAddrCity') && document.getElementById('profAddrCity').value.trim()) || appData.profile.addrCity || '',
-        addrBranch: (document.getElementById('profAddrBranch') && document.getElementById('profAddrBranch').value.trim()) || appData.profile.addrBranch || '',
-        footCm: (document.getElementById('profFootInput') && document.getElementById('profFootInput').value.trim()) || appData.profile.footCm || '',
-        heightCm: (document.getElementById('profHeightInput') && document.getElementById('profHeightInput').value.trim()) || appData.profile.heightCm || '',
-        weightKg: (document.getElementById('profWeightInput') && document.getElementById('profWeightInput').value.trim()) || appData.profile.weightKg || ''
+      const tg = window.Telegram && window.Telegram.WebApp;
+      const rawInitData = (tg && tg.initData) ? tg.initData : '';
+
+      fetch(getGasUrl(), {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveAvatar',
+          rawInitData: rawInitData,
+          avatarUrl: dataUrl
+        })
       })
+      .then(function(r) { return r.json(); })
       .then(function(res) {
         const ok = Boolean(res && res.ok);
         if (ok) {
@@ -919,7 +920,6 @@ function handleAvatarFileSelect(event) {
   };
   reader.readAsDataURL(file);
 }
-
 
 function openReviewModal() {
   haptic('light');
