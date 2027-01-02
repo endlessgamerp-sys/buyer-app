@@ -1338,20 +1338,6 @@ function applyDataToUI(res, isBackground) {
   if (headerTitleEl) headerTitleEl.innerText = appData.brandTitle || 'Карманный байер';
   if (headerSubEl) headerSubEl.innerText = appData.brandSub || 'Китай → Минск';
 
-  const greetEl = document.getElementById('heroGreeting');
-  if (greetEl) {
-    const firstWord = String(res.clientFullName || res.resolvedUsername || '').trim().split(' ')[0];
-    if (currentAppliedHoliday === 'NEWYEAR') {
-      greetEl.innerText = firstWord
-        ? ('🎄 С Новым годом, ' + firstWord + '! Готовы к выгодным заказам из Китая?')
-        : '🎄 С Новым годом! Рассчитайте заказ или добавьте в корзину';
-    } else {
-      greetEl.innerText = firstWord
-        ? ('👋 Привет, ' + firstWord + '! Готовы к новым покупкам из Китая?')
-        : '👋 Добро пожаловать! Рассчитайте заказ или добавьте в корзину';
-    }
-  }
-
   const vCardBrandEl = document.getElementById('vCardBrand');
   if (vCardBrandEl) {
     vCardBrandEl.innerText = (appData.brandTitle || 'КАРМАННЫЙ БАЙЕР').toUpperCase() + ' • PAY';
