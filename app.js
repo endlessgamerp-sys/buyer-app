@@ -45,9 +45,27 @@ let lastActiveTabBeforeProfile = 'calc';
 let selectedReviewRating = 5;
 let currentAppliedHoliday = '';
 
-const STORAGE_CART_KEY = 'buyer_cart_v2';
-const STORAGE_URL_KEY = 'buyer_gas_url_v1';
-const STORAGE_THEME_KEY = 'buyer_theme_v1';
+let currentAppliedBrandTheme = 'DEFAULT';
+
+function getStorageNamespace() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawUrl = (params.get('gas') || params.get('api') || params.get('url') || localStorage.getItem('buyer_gas_url_v1') || '').trim();
+    const m = rawUrl.match(/\/s\/([a-zA-Z0-9_-]+)/);
+    if (m && m[1]) {
+      return '_' + m[1].slice(-12);
+    }
+  } catch (e) {}
+  return '_default';
+}
+
+function getScopedStorageKey(baseKey) {
+  return baseKey + getStorageNamespace();
+}
+
+const STORAGE_CART_KEY = getScopedStorageKey('buyer_cart_v2');
+const STORAGE_URL_KEY = getScopedStorageKey('buyer_gas_url_v1');
+const STORAGE_THEME_KEY = getScopedStorageKey('buyer_theme_v1');
 
 // === ГЛОБАЛЬНЫЙ ДИСПЕТЧЕР OPTIMISTIC UI И ЗАЩИТЫ ОТ СБРОСА ДАННЫХ ===
 let activeMutationsCount = 0;
@@ -161,6 +179,47 @@ function getGasUrl() {
 
   return '';
 }
+const BRAND_ACCENT_PALETTES = {
+  EMERALD: {
+    light: { brand: '#059669', hover: '#047857', grad: 'linear-gradient(135deg, #34d399 0%, #059669 55%, #047857 100%)', soft: 'rgba(5, 150, 105, 0.12)', cyan: '#10b981', cyanSoft: 'rgba(16, 185, 129, 0.13)' },
+    dark:  { brand: '#10b981', hover: '#059669', grad: 'linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%)', soft: 'rgba(16, 185, 129, 0.16)', cyan: '#34d399', cyanSoft: 'rgba(52, 211, 153, 0.14)' }
+  },
+  CRIMSON: {
+    light: { brand: '#e11d48', hover: '#be123c', grad: 'linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #be123c 100%)', soft: 'rgba(225, 29, 72, 0.11)', cyan: '#f43f5e', cyanSoft: 'rgba(244, 63, 94, 0.12)' },
+    dark:  { brand: '#fb7185', hover: '#f43f5e', grad: 'linear-gradient(135deg, #fda4af 0%, #fb7185 55%, #e11d48 100%)', soft: 'rgba(251, 113, 133, 0.16)', cyan: '#fda4af', cyanSoft: 'rgba(253, 164, 175, 0.14)' }
+  },
+  AMBER: {
+    light: { brand: '#d97706', hover: '#b45309', grad: 'linear-gradient(135deg, #fbbf24 0%, #d97706 55%, #b45309 100%)', soft: 'rgba(217, 119, 6, 0.12)', cyan: '#f59e0b', cyanSoft: 'rgba(245, 158, 11, 0.13)' },
+    dark:  { brand: '#fbbf24', hover: '#f59e0b', grad: 'linear-gradient(135deg, #fde047 0%, #fbbf24 55%, #d97706 100%)', soft: 'rgba(251, 191, 36, 0.16)', cyan: '#fde047', cyanSoft: 'rgba(253, 224, 71, 0.14)' }
+  },
+  OCEAN: {
+    light: { brand: '#2563eb', hover: '#1d4ed8', grad: 'linear-gradient(135deg, #60a5fa 0%, #2563eb 55%, #1e40af 100%)', soft: 'rgba(37, 99, 235, 0.11)', cyan: '#0ea5e9', cyanSoft: 'rgba(14, 165, 233, 0.12)' },
+    dark:  { brand: '#60a5fa', hover: '#3b82f6', grad: 'linear-gradient(135deg, #93c5fd 0%, #3b82f6 55%, #2563eb 100%)', soft: 'rgba(96, 165, 250, 0.16)', cyan: '#38bdf8', cyanSoft: 'rgba(56, 189, 248, 0.14)' }
+  }
+};
+
+function applyBrandAccentTheme(themeCode) {
+  const code = String(themeCode || currentAppliedBrandTheme || 'DEFAULT').trim().toUpperCase();
+  currentAppliedBrandTheme = code;
+
+  const rootStyle = document.documentElement.style;
+  const props = ['--brand', '--brand-hover', '--brand-grad', '--brand-soft', '--cyan', '--cyan-soft'];
+
+  if (!BRAND_ACCENT_PALETTES[code]) {
+    props.forEach(function(p) { rootStyle.removeProperty(p); });
+    return;
+  }
+
+  const isDark = document.body.classList.contains('dark');
+  const pal = isDark ? BRAND_ACCENT_PALETTES[code].dark : BRAND_ACCENT_PALETTES[code].light;
+
+  rootStyle.setProperty('--brand', pal.brand);
+  rootStyle.setProperty('--brand-hover', pal.hover);
+  rootStyle.setProperty('--brand-grad', pal.grad);
+  rootStyle.setProperty('--brand-soft', pal.soft);
+  rootStyle.setProperty('--cyan', pal.cyan);
+  rootStyle.setProperty('--cyan-soft', pal.cyanSoft);
+}
 
 function initTheme() {
   const tg = window.Telegram && window.Telegram.WebApp;
@@ -172,6 +231,7 @@ function initTheme() {
   if (tg && tg.setHeaderColor) {
     try { tg.setHeaderColor(isDark ? '#131a26' : '#ffffff'); } catch (e) {}
   }
+  applyBrandAccentTheme();
 }
 
 function toggleTheme() {
@@ -184,6 +244,7 @@ function toggleTheme() {
   if (tg && tg.setHeaderColor) {
     try { tg.setHeaderColor(isDark ? '#131a26' : '#ffffff'); } catch (e) {}
   }
+  applyBrandAccentTheme();
 }
 
 function updateThemeButtonIcon(isDark) {
@@ -1326,6 +1387,7 @@ function applyDataToUI(res, isBackground) {
   document.title = appData.brandTitle || 'Карманный байер';
 
   applyHolidayTheme(res.holidayTheme || 'AUTO');
+  applyBrandAccentTheme(res.brandTheme || 'DEFAULT');
 
   const headerTitleEl = document.getElementById('headerTitle');
   const headerSubEl = document.getElementById('headerSub');

@@ -1446,6 +1446,9 @@ function renderAdminSection(res, isBackgroundSync) {
     document.getElementById('setRequisites').value = s.requisites;
     const holSel = document.getElementById('setHolidayTheme');
     if (holSel) holSel.value = s.holidayTheme || 'AUTO';
+    const brandSel = document.getElementById('setBrandTheme');
+    if (brandSel) brandSel.value = s.brandTheme || 'DEFAULT';
+
     
   }
 }
@@ -1458,6 +1461,7 @@ function saveSettings() {
   const payload = {
     botMode: document.getElementById('setBotMode').value,
     holidayTheme: document.getElementById('setHolidayTheme') ? document.getElementById('setHolidayTheme').value : 'AUTO',
+    brandTheme: document.getElementById('setBrandTheme') ? document.getElementById('setBrandTheme').value : 'DEFAULT',
     rateCnyCost: document.getElementById('setCnyCost').value,
     rateCnyClient: document.getElementById('setCnyClient').value,
     rateUsd: document.getElementById('setUsd').value,
@@ -1476,17 +1480,18 @@ function saveSettings() {
     btn.disabled = false; btn.innerText = 'Сохранить изменения в таблицу';
     if (res && res.ok) {
       haptic('success');
-      showNotice('✅ Настройки и режим доступа сохранены в таблицу!');
+      showNotice('✅ Настройки и фирменный стиль сохранены в таблицу!');
       applyHolidayTheme(payload.holidayTheme);
+      if (typeof applyBrandAccentTheme === 'function') applyBrandAccentTheme(payload.brandTheme);
       syncData(true);
     } else {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'нет прав'));
     }
   })
   .catch(function(err) {
-  btn.disabled = false; btn.innerText = 'Сохранить изменения в таблицу';
-  showNotice('❌ Ошибка сети: ' + (err && err.message ? err.message : 'TIMEOUT'));
-});
+    btn.disabled = false; btn.innerText = 'Сохранить изменения в таблицу';
+    showNotice('❌ Ошибка сети: ' + (err && err.message ? err.message : 'TIMEOUT'));
+  });
 }
 
 function ensureAdminReceiptsSection() {

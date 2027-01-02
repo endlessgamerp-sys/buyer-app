@@ -33,7 +33,12 @@ let currentArchiveBatchFilter = null;
 let isAddressFormDirty = false;
 let isSizesFormDirty = false;
 let wishlistSyncLockUntil = 0;
-const WISHLIST_DEL_GUARD_KEY = 'buyer_wish_del_guard_v1';
+const WISHLIST_DEL_GUARD_KEY = typeof getScopedStorageKey === 'function'
+  ? getScopedStorageKey('buyer_wish_del_guard_v1')
+  : 'buyer_wish_del_guard_v1';
+const STORAGE_AVATAR_KEY = typeof getScopedStorageKey === 'function'
+  ? getScopedStorageKey('buyer_avatar_v1')
+  : 'buyer_avatar_v1';
 
 function markWishlistIdDeleted(id) {
   if (!id) return;
@@ -88,7 +93,7 @@ function getResolvedAvatarSrc(p) {
     return fromProfile;
   }
   try {
-    const localAv = localStorage.getItem('buyer_avatar_v1') || '';
+    const localAv = localStorage.getItem('STORAGE_AVATAR_KEY') || '';
     if (localAv && (localAv.indexOf('data:image') === 0 || localAv.indexOf('http') === 0)) {
       return localAv;
     }
@@ -1110,7 +1115,7 @@ function handleAvatarFileSelect(event) {
       ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.80);
-      try { localStorage.setItem('buyer_avatar_v1', dataUrl); } catch (err) {}
+      try { localStorage.setItem('STORAGE_AVATAR_KEY', dataUrl); } catch (err) {}
       if (!appData.profile) appData.profile = {};
       appData.profile.avatarUrl = dataUrl;
 
