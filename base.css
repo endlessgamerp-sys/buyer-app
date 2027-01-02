@@ -921,8 +921,8 @@ body:not(.dark) .boot-loader-overlay {
   100% { transform: translateX(240%); }
 }
 
-/* === СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ ТЕМЫ === */
-.-particles-layer {
+/* === СЕЗОННЫЕ И ПРАЗДНИЧНЫЕ ТЕМЫ (3D LIQUID GLASS) === */
+.holiday-particles-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -930,20 +930,30 @@ body:not(.dark) .boot-loader-overlay {
   overflow: hidden;
 }
 
-.-particle {
+.holiday-particle {
   position: absolute;
   top: -24px;
   user-select: none;
   pointer-events: none;
   opacity: 0.72;
-  animation: Fall linear infinite;
+  animation: holidayFall linear infinite;
 }
 
-@keyframes Fall {
-  0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
-  12% { opacity: 0.78; }
-  88% { opacity: 0.68; }
-  100% { transform: translate3d(var(--drift-x, 18px), 104vh, 0) rotate(360deg); opacity: 0; }
+@keyframes holidayFall {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.78;
+  }
+  88% {
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 18px), 104vh, 0) rotate(360deg);
+    opacity: 0;
+  }
 }
 
 /* 1. Новый год и Рождество (20 декабря — 14 января) */
