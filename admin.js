@@ -16,6 +16,16 @@ function escapeHtmlAdm(str) {
     .replace(/'/g, '&#39;');
 }
 
+function buildAdminClientAvatarHtml(avatarUrl, fallbackName) {
+  const initial = escapeHtmlAdm(String(fallbackName || 'К').charAt(0).toUpperCase());
+  const src = String(avatarUrl || '').trim();
+  const isValidImg = /^(?:https?:\/\/|data:image\/(?:jpeg|jpg|png|webp);base64,)/i.test(src);
+  if (isValidImg) {
+    return '<img src="' + escapeHtmlAdm(src) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">';
+  }
+  return initial;
+}
+
 function ensureAdminOrdersSections() {
   const admHub = document.getElementById('tab-admin');
   if (!admHub || !admHub.parentNode) return;
@@ -273,10 +283,7 @@ function renderAdminBatchClients() {
   box.innerHTML = cliKeys.map(function(cLogin) {
     const c = cliMap[cLogin];
     const initial = escapeHtmlAdm(String(c.fullName || c.login || 'К').charAt(0).toUpperCase());
-    const avHtml = (c.avatarUrl && /^https?:\/\//i.test(c.avatarUrl))
-      ? '<img src="' + escapeHtmlAdm(c.avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
-      : initial;
-
+    const avHtml = buildAdminClientAvatarHtml(c.avatarUrl, c.fullName || c.login);
     return '<div class="req-card" style="cursor:pointer;" data-login="' + escapeHtmlAdm(cLogin) + '" onclick="openAdminOrderClient(this.getAttribute(\'data-login\'))">' +
       '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
         '<div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">' +
@@ -327,10 +334,7 @@ function renderAdminClientOrdersInBatch() {
   const clientBal = Number(first.clientBalance) || 0;
   const avatarUrl = first.clientAvatarUrl || (foundCli && (foundCli.avatarUrl || foundCli.photoUrl || foundCli.avatar)) || '';
   const initial = escapeHtmlAdm(String(clientName || first.clientLogin || 'К').charAt(0).toUpperCase());
-  const avHtml = (avatarUrl && /^https?:\/\//i.test(avatarUrl))
-    ? '<img src="' + escapeHtmlAdm(avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
-    : initial;
-
+  const avHtml = buildAdminClientAvatarHtml(avatarUrl, clientName || first.clientLogin);
   let activeBatchTotal = 0;
   let activeBatchDebt = 0;
   let unpaidBuyoutSum = 0;
@@ -786,9 +790,7 @@ function renderAdminClientDetail() {
   const nextStatus = isBlocked ? 'Активен' : 'Заблокирован';
 
   const initial = escapeHtmlAdm(String(c.fullName || c.login || 'К').charAt(0).toUpperCase());
-  const avHtml = c.avatarUrl
-    ? '<img src="' + escapeHtmlAdm(c.avatarUrl) + '" alt="avatar" onerror="this.parentNode.innerText=\'' + initial + '\'">'
-    : initial;
+  const avHtml = buildAdminClientAvatarHtml(c.avatarUrl, c.fullName || c.login);
 
   const roleBadge = c.isManager
     ? '<span class="pill pill-minsk">👑 Менеджер</span>'
@@ -914,9 +916,7 @@ function renderAdminClients() {
     const isPending = (c.status === 'На одобрении');
     const isBlocked = (c.status === 'Заблокирован');
     const initial = escapeHtmlAdm(String(c.fullName || c.login || 'К').charAt(0).toUpperCase());
-    const avHtml = c.avatarUrl
-      ? '<img src="' + escapeHtmlAdm(c.avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
-      : initial;
+    const avHtml = buildAdminClientAvatarHtml(c.avatarUrl, c.fullName || c.login);
 
     const mgrBadge = c.isManager ? ' <span class="pill pill-minsk" style="padding:2px 6px; font-size:10px;">👑 Менеджер</span>' : '';
     const pendBadge = isPending ? ' <span class="pill pill-debt" style="padding:2px 6px; font-size:10px;">⏳ На одобрении</span>' : '';
@@ -1832,9 +1832,7 @@ function renderGroupedReceiptsTab(mode, list, hintBox, contentBox) {
   contentBox.innerHTML = keys.map(function(login) {
     const g = cliMap[login];
     const initial = escapeHtmlAdm(String(g.fullName || login || 'К').charAt(0).toUpperCase());
-    const avHtml = g.avatarUrl
-      ? '<img src="' + escapeHtmlAdm(g.avatarUrl) + '" alt="av" style="width:100%; height:100%; object-fit:cover;" onerror="this.parentNode.innerText=\'' + initial + '\'">'
-      : initial;
+    const avHtml = buildAdminClientAvatarHtml(c.avatarUrl, c.fullName || c.login);
 
     return '<div class="req-card" style="cursor:pointer;" data-login="' + escapeHtmlAdm(login) + '" onclick="openReceiptClientGroup(\'' + mode + '\', this.getAttribute(\'data-login\'))">' +
       '<div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">' +

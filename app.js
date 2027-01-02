@@ -260,7 +260,7 @@ function showNotice(msg) {
   }
 
   textEl.innerText = text;
-  const durationMs = text.length > 75 ? 1500 : 1000;
+  const durationMs = text.length > 75 ? 3800 : 2600;
   if (barEl) {
     barEl.style.animation = 'none';
     void barEl.offsetWidth;
@@ -643,15 +643,9 @@ function addToCart() {
   saveCart();
   renderCart();
 
-  document.getElementById('itemTitleInput').value = '';
-  document.getElementById('itemLinkInput').value = '';
-  document.getElementById('itemSizeInput').value = '';
-  document.getElementById('itemQtyInput').value = '1';
-  document.getElementById('itemCommentInput').value = '';
-  document.getElementById('cnyInput').value = '';
-  document.getElementById('weightInput').value = '';
-  document.getElementById('detectedPlatformBadge').innerHTML = '';
-  detectedPlatform = '';
+   if (typeof clearCalcFormFields === 'function') {
+    clearCalcFormFields();
+  }
   recalc();
 
   showNotice('✅ Позиция добавлена в корзину!');
@@ -1160,10 +1154,10 @@ function applyVirtualCardTierTheme(issuedTotalByn) {
   vCard.classList.remove('tier-start', 'tier-platinum', 'tier-gold');
   if (total >= 1500) {
     vCard.classList.add('tier-gold');
-    if (statusPill) statusPill.innerText = '👑 ЗОЛОТО';
+    if (statusPill) statusPill.innerText = '👑 VIP-КЛИЕНТ';
   } else if (total >= 500) {
     vCard.classList.add('tier-platinum');
-    if (statusPill) statusPill.innerText = '💎 ПЛАТИНА';
+    if (statusPill) statusPill.innerText = '🥈 ПОСТОЯННЫЙ';
   } else {
     vCard.classList.add('tier-start');
     if (statusPill) statusPill.innerText = '🥉 СТАРТ';

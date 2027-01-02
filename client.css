@@ -90,8 +90,10 @@
 .calc-total .val {
   font-size: 18px;
   font-weight: 800;
+  color: var(--brand);
   background: var(--brand-grad);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
