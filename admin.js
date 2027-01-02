@@ -1482,10 +1482,10 @@ function saveSettings() {
       showNotice('❌ Ошибка: ' + (res ? res.error : 'нет прав'));
     }
   })
-  .catch(function() {
-    btn.disabled = false; btn.innerText = 'Сохранить изменения в таблицу';
-    showNotice('❌ Ошибка сохранения.');
-  });
+  .catch(function(err) {
+  btn.disabled = false; btn.innerText = 'Сохранить изменения в таблицу';
+  showNotice('❌ Ошибка сети: ' + (err && err.message ? err.message : 'TIMEOUT'));
+});
 }
 
 function ensureAdminReceiptsSection() {
