@@ -1435,8 +1435,6 @@ function renderAdminSection(res, isBackgroundSync) {
   const isEditingSettings = Boolean(settingsTab && activeEl && settingsTab.contains(activeEl));
   if (isOwner && res.admin.settings && !isEditingSettings) {
     const s = res.admin.settings;
-    const holSel = document.getElementById('setHolidayTheme');
-    if (holSel) holSel.value = s.holidayTheme || 'AUTO';
     document.getElementById('setBotMode').value = s.botMode || 'Работает';
     document.getElementById('setCnyCost').value = s.rateCnyCost;
     document.getElementById('setCnyClient').value = s.rateCnyClient;
@@ -1446,6 +1444,9 @@ function renderAdminSection(res, isBackgroundSync) {
     document.getElementById('setMinFee').value = s.minFee;
     document.getElementById('setInsPct').value = s.insurancePct;
     document.getElementById('setRequisites').value = s.requisites;
+    const holSel = document.getElementById('setHolidayTheme');
+    if (holSel) holSel.value = s.holidayTheme || 'AUTO';
+    
   }
 }
 
