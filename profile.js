@@ -695,9 +695,372 @@ function renderWishlistPage(list) {
   }).join('');
 }
 
+let archiveSearchQuery = '';
+let currentArchiveReceiptText = '';
+
 function getNormalizedBatchKey(item) {
   const raw = String((item && (item.batchId || item.batch || item.part)) || '').trim();
   return raw || 'Архивная поставка';
+}
+
+function handleArchiveSearchInput(val) {
+  archiveSearchQuery = String(val || '').trim().toLowerCase();
+  renderArchiveBatchesList((typeof appData !== 'undefined' && appData.archivedOrders) || [], true);
+}
+
+function renderArchiveBatchesList(archivedOrders, skipInputReset) {
+  const pageCountEl = document.getElementById('archPageCount');
+  const box = document.getElementById('archOrdersContainer');
+  const list = Array.isArray(archivedOrders) ? archivedOrders : [];
+
+  if (pageCountEl) pageCountEl.innerText = list.length;
+  if (!box) return;
+
+  if (list.length === 0) {
+    currentArchiveBatchFilter = null;
+    archiveSearchQuery = '';
+    box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:36px 16px;">' +
+      '<div style="font-size:32px; margin-bottom:8px;">📦</div>' +
+      '<div style="font-weight:700; color:var(--text); margin-bottom:4px;">Выданных заказов пока нет</div>' +
+      '<div style="font-size:12.5px;">Здесь будут сохраняться все ваши завершённые поставки с чеками</div>' +
+    '</div>';
+    return;
+  }
+
+  let allWeight = 0;
+  const platCounter = {};
+  list.forEach(function(item) {
+    allWeight += Number(item.weight) || 0;
+    const p = String(item.platform || '').trim();
+    if (p && p !== 'Другое') {
+      platCounter[p] = (platCounter[p] || 0) + 1;
+    }
+  });
+
+  let topPlatform = '—';
+  let topPlatformCnt = 0;
+  Object.keys(platCounter).forEach(function(p) {
+    if (platCounter[p] > topPlatformCnt) {
+      topPlatformCnt = platCounter[p];
+      topPlatform = p;
+    }
+  });
+
+  const statsAndSearchHtml =
+    '<div class="card" style="padding:12px 14px; margin-bottom:10px;">' +
+      '<div class="batch-stats" style="margin-top:0; padding-top:0; border-top:none;">' +
+        '<div>' +
+          '<div style="font-size:10.5px; color:var(--text-sec);">Всего вещей</div>' +
+          '<div style="font-size:14px; font-weight:800;">' + list.length + ' шт.</div>' +
+        '</div>' +
+        '<div>' +
+          '<div style="font-size:10.5px; color:var(--text-sec);">Общий вес</div>' +
+          '<div style="font-size:14px; font-weight:800;">' + (allWeight > 0 ? (allWeight.toFixed(2) + ' кг') : '—') + '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div style="font-size:10.5px; color:var(--text-sec);">Топ площадка</div>' +
+          '<div style="font-size:14px; font-weight:800; color:var(--brand);">' + escapeHtmlSafe(topPlatform) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<input type="text" id="archSearchInput" value="' + escapeHtmlSafe(archiveSearchQuery) + '" placeholder="🔍 Поиск по товару, площадке или партии..." oninput="handleArchiveSearchInput(this.value)" style="margin-top:10px; margin-bottom:0;">' +
+    '</div>';
+
+  const groups = {};
+  list.forEach(function(item) {
+    const bKey = getNormalizedBatchKey(item);
+    if (!groups[bKey]) groups[bKey] = [];
+    groups[bKey].push(item);
+  });
+
+  const q = archiveSearchQuery;
+  const batchNames = Object.keys(groups).filter(function(bName) {
+    if (!q) return true;
+    if (bName.toLowerCase().indexOf(q) !== -1) return true;
+    return groups[bName].some(function(o) {
+      return String(o.name || '').toLowerCase().indexOf(q) !== -1 ||
+             String(o.platform || '').toLowerCase().indexOf(q) !== -1;
+    });
+  });
+
+  let cardsHtml = '';
+  if (batchNames.length === 0) {
+    cardsHtml = '<div class="card" style="text-align:center; color:var(--text-sec); padding:26px 16px;">' +
+      'По запросу «<b>' + escapeHtmlSafe(q) + '</b>» ничего не найдено' +
+    '</div>';
+  } else {
+    cardsHtml = batchNames.map(function(bName, idx) {
+      const items = groups[bName];
+      let totalByn = 0;
+      let totalCny = 0;
+      let totalWeight = 0;
+      let latestDate = '';
+      const matchedNames = [];
+
+      items.forEach(function(o) {
+        totalByn += Number(o.totalByn) || 0;
+        totalCny += Number(o.cny) || 0;
+        totalWeight += Number(o.weight) || 0;
+        const d = String(o.issuedDate || o.deliveredAt || o.updatedAt || o.date || '').trim();
+        if (d) latestDate = d;
+        if (q && (String(o.name || '').toLowerCase().indexOf(q) !== -1 || String(o.platform || '').toLowerCase().indexOf(q) !== -1)) {
+          matchedNames.push(o.name || 'Товар');
+        }
+      });
+
+      const matchHintHtml = matchedNames.length > 0
+        ? '<div style="margin-top:8px; padding:7px 10px; border-radius:10px; background:var(--brand-soft); color:var(--brand); font-size:11.5px; font-weight:700;">' +
+            '🔍 Найдено: ' + escapeHtmlSafe(matchedNames.slice(0, 2).join(', ')) + (matchedNames.length > 2 ? (' и ещё ' + (matchedNames.length - 2)) : '') +
+          '</div>'
+        : '';
+
+      return '<div class="batch-card" data-batch-idx="' + idx + '" onclick="openArchiveBatchByName(this.getAttribute(\'data-batch-name\'))" data-batch-name="' + escapeHtmlSafe(bName) + '">' +
+        '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">' +
+          '<div style="min-width:0; flex:1;">' +
+            '<div style="font-size:17px; font-weight:800; letter-spacing:-0.3px;">📦 ' + escapeHtmlSafe(bName) + '</div>' +
+            '<div style="font-size:12px; color:var(--text-sec); margin-top:2px;">' +
+              'Товаров выдано: <b>' + items.length + ' шт.</b>' +
+              (latestDate ? (' • ' + escapeHtmlSafe(latestDate)) : '') +
+            '</div>' +
+          '</div>' +
+          '<span class="pill pill-paid">✅ Выдано</span>' +
+        '</div>' +
+        '<div class="batch-stats">' +
+          '<div>' +
+            '<div style="font-size:10.5px; color:var(--text-sec);">Сумма в ¥</div>' +
+            '<div style="font-size:13.5px; font-weight:700;">' + (totalCny > 0 ? (totalCny + ' ¥') : '—') + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div style="font-size:10.5px; color:var(--text-sec);">Общий вес</div>' +
+            '<div style="font-size:13.5px; font-weight:700;">' + (totalWeight > 0 ? (totalWeight.toFixed(2) + ' кг') : '—') + '</div>' +
+          '</div>' +
+          '<div>' +
+            '<div style="font-size:10.5px; color:var(--text-sec);">Итого оплачено</div>' +
+            '<div style="font-size:13.5px; font-weight:800; color:var(--brand);">' + totalByn.toFixed(2) + ' BYN</div>' +
+          '</div>' +
+        '</div>' +
+        matchHintHtml +
+        '<div style="margin-top:10px; text-align:right; font-size:12px; font-weight:700; color:var(--brand);">Открыть все заказы партии →</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  let wrapper = document.getElementById('archCardsListWrap');
+  if (!skipInputReset || !wrapper) {
+    box.innerHTML = statsAndSearchHtml + '<div id="archCardsListWrap">' + cardsHtml + '</div>';
+  } else {
+    wrapper.innerHTML = cardsHtml;
+  }
+
+  if (currentArchiveBatchFilter && groups[currentArchiveBatchFilter]) {
+    renderArchiveBatchItemsView(currentArchiveBatchFilter, groups[currentArchiveBatchFilter]);
+  }
+}
+
+function openArchiveBatchByName(batchName) {
+  haptic('light');
+  const targetName = String(batchName || '').trim() || 'Архивная поставка';
+  currentArchiveBatchFilter = targetName;
+
+  const list = (appData.archivedOrders || []).filter(function(item) {
+    return getNormalizedBatchKey(item) === targetName;
+  });
+
+  renderArchiveBatchItemsView(targetName, list);
+  switchTab('archive-batch', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function repeatArchivedOrderItem(batchName, itemIdx) {
+  const bName = String(batchName || '').trim();
+  const list = (appData.archivedOrders || []).filter(function(item) {
+    return getNormalizedBatchKey(item) === bName;
+  });
+  const o = list[itemIdx];
+  if (!o) return;
+
+  haptic('medium');
+  const rawName = String(o.name || 'Товар из Китая').trim();
+  const nameParts = rawName.split('|').map(function(s) { return s.trim(); }).filter(Boolean);
+  const cleanTitle = nameParts[0] || rawName;
+  const extractedSize = nameParts.length > 1 ? nameParts.slice(1).join(' | ') : 'Не указан';
+
+  const cny = Number(o.cny) || 0;
+  const weight = Number(o.weight) || 0;
+  const calc = typeof calculateItemCost === 'function'
+    ? calculateItemCost(cny, weight, 1)
+    : { totalAll: Number(o.totalByn) || 0 };
+
+  if (typeof cart !== 'undefined' && Array.isArray(cart)) {
+    cart.push({
+      platform: o.platform || 'Китай',
+      title: cleanTitle,
+      link: o.link || '',
+      size: extractedSize,
+      qty: 1,
+      cny: cny,
+      weight: weight,
+      comment: 'Повтор заказа из ' + bName,
+      totalByn: calc.totalAll
+    });
+    if (typeof saveCart === 'function') saveCart();
+    if (typeof renderCart === 'function') renderCart();
+  }
+
+  closeProfileTab();
+  switchTab('calc', document.querySelector('.dock-item'));
+  showNotice('🔄 Позиция добавлена в корзину по курсу дня (' + calc.totalAll.toFixed(2) + ' BYN)!');
+}
+
+function renderArchiveBatchItemsView(batchName, items) {
+  const titleEl = document.getElementById('archBatchDetailTitle');
+  const subEl = document.getElementById('archBatchDetailSub');
+  const box = document.getElementById('archBatchItemsContainer');
+  if (!box) return;
+
+  let sumByn = 0;
+  items.forEach(function(o) { sumByn += Number(o.totalByn) || 0; });
+
+  if (titleEl) titleEl.innerText = '📦 ' + batchName;
+  if (subEl) {
+    subEl.innerText = 'Выдано позиций: ' + items.length + ' шт. на сумму ' + sumByn.toFixed(2) + ' BYN';
+  }
+
+  if (!items || items.length === 0) {
+    box.innerHTML = '<div class="card" style="text-align:center; color:var(--text-sec); padding:28px 16px;">В этой поставке нет позиций</div>';
+    return;
+  }
+
+  box.innerHTML = items.map(function(o, idx) {
+    const cny = Number(o.cny) || 0;
+    const buyoutByn = Number(o.buyoutByn) || 0;
+    const delivByn = Number(o.deliveryByn) || 0;
+    const totalByn = Number(o.totalByn) || 0;
+    const paidByn = Number(o.paidByn) || totalByn;
+    const weight = Number(o.weight) || 0;
+    const dateStr = String(o.issuedDate || o.deliveredAt || o.updatedAt || o.date || '').trim();
+
+    const delivText = weight > 0
+      ? (delivByn.toFixed(2) + ' BYN (' + weight.toFixed(3) + ' кг)')
+      : (delivByn > 0 ? (delivByn.toFixed(2) + ' BYN') : 'включена / 0.00 BYN');
+
+    return '<div class="order-card open" style="cursor:default;">' +
+      '<div class="order-top">' +
+        '<div class="order-name">' + (idx + 1) + '. ' + escapeHtmlSafe(o.name || 'Товар') + '</div>' +
+      '</div>' +
+      (o.link ? ('<a class="cart-link" href="' + escapeHtmlSafe(o.link) + '" target="_blank">🔗 Открыть ссылку на товар</a>') : '') +
+      '<div class="badges-row" style="margin-top:8px;">' +
+        '<span class="pill pill-minsk">✅ Выдан</span>' +
+        (o.platform ? ('<span class="pill pill-bought">' + escapeHtmlSafe(o.platform) + '</span>') : '') +
+        '<span class="pill pill-paid">Оплачено: ' + totalByn.toFixed(2) + ' BYN</span>' +
+        (dateStr ? ('<span class="pill pill-status">📅 ' + escapeHtmlSafe(dateStr) + '</span>') : '') +
+      '</div>' +
+      '<div class="order-details" style="display:block; margin-top:10px; padding-top:10px;">' +
+        '<div class="det-line"><span>Цена в Китае:</span><b>' + (cny > 0 ? (cny + ' ¥') : '—') + '</b></div>' +
+        '<div class="det-line"><span>Выкуп (с комиссией):</span><b>' + buyoutByn.toFixed(2) + ' BYN</b></div>' +
+        '<div class="det-line"><span>Доставка и вес:</span><b>' + delivText + '</b></div>' +
+        '<div class="det-line"><span>Итого по заказу:</span><b style="color:var(--brand); font-size:14px;">' + totalByn.toFixed(2) + ' BYN</b></div>' +
+        '<div class="det-line"><span>Внесено оплаты:</span><b>' + paidByn.toFixed(2) + ' BYN</b></div>' +
+      '</div>' +
+      '<button type="button" class="btn-secondary" style="width:100%; margin-top:10px; padding:10px; font-weight:700; color:var(--brand); border-color:var(--brand);" data-batch="' + escapeHtmlSafe(batchName) + '" onclick="repeatArchivedOrderItem(this.getAttribute(\'data-batch\'), ' + idx + ')">' +
+        '🔄 Повторить заказ (по курсу дня)' +
+      '</button>' +
+    '</div>';
+  }).join('');
+}
+
+function openArchiveBatchReceiptModal() {
+  haptic('light');
+  const bName = currentArchiveBatchFilter || 'Архивная поставка';
+  const items = (appData.archivedOrders || []).filter(function(item) {
+    return getNormalizedBatchKey(item) === bName;
+  });
+  if (items.length === 0) return;
+
+  const brand = (appData && appData.brandTitle) || 'Карманный байер';
+  const clientName = (appData && (appData.clientFullName || appData.resolvedUsername)) || 'Клиент';
+  let sumCny = 0;
+  let sumWeight = 0;
+  let sumBuyout = 0;
+  let sumDeliv = 0;
+  let sumTotal = 0;
+  let issuedDate = '';
+
+  const itemLines = items.map(function(o, idx) {
+    const cny = Number(o.cny) || 0;
+    const w = Number(o.weight) || 0;
+    const buy = Number(o.buyoutByn) || 0;
+    const del = Number(o.deliveryByn) || 0;
+    const tot = Number(o.totalByn) || 0;
+    const d = String(o.issuedDate || '').trim();
+    if (d) issuedDate = d;
+
+    sumCny += cny;
+    sumWeight += w;
+    sumBuyout += buy;
+    sumDeliv += del;
+    sumTotal += tot;
+
+    return (idx + 1) + '. ' + (o.name || 'Товар') + '\n' +
+      '   • Выкуп: ' + buy.toFixed(2) + ' BYN' + (cny > 0 ? (' (' + cny + ' ¥)') : '') + '\n' +
+      '   • Доставка: ' + del.toFixed(2) + ' BYN' + (w > 0 ? (' (' + w.toFixed(3) + ' кг)') : '') + '\n' +
+      '   • Сумма: ' + tot.toFixed(2) + ' BYN';
+  });
+
+  currentArchiveReceiptText =
+    '🧾 ЭЛЕКТРОННЫЙ ЧЕК «' + brand.toUpperCase() + '»\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n' +
+    '📦 Поставка: ' + bName + '\n' +
+    '👤 Получатель: ' + clientName + '\n' +
+    (issuedDate ? ('📅 Дата выдачи: ' + issuedDate + '\n') : '') +
+    '✅ Статус: Выдан и оплачен полностью\n\n' +
+    itemLines.join('\n\n') + '\n\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n' +
+    '• Позиций выдано: ' + items.length + ' шт.\n' +
+    (sumWeight > 0 ? ('• Общий вес: ' + sumWeight.toFixed(3) + ' кг\n') : '') +
+    '• Выкуп с комиссией: ' + sumBuyout.toFixed(2) + ' BYN\n' +
+    '• Доставка в Минск: ' + sumDeliv.toFixed(2) + ' BYN\n' +
+    '💰 ИТОГО ОПЛАЧЕНО: ' + sumTotal.toFixed(2) + ' BYN';
+
+  const bodyEl = document.getElementById('archiveReceiptBody');
+  const modal = document.getElementById('archiveReceiptModal');
+  if (bodyEl) bodyEl.innerText = currentArchiveReceiptText;
+  if (modal) modal.classList.add('show');
+}
+
+function closeArchiveBatchReceiptModal() {
+  const modal = document.getElementById('archiveReceiptModal');
+  if (modal) modal.classList.remove('show');
+}
+
+function copyArchiveBatchReceipt() {
+  haptic('medium');
+  if (!currentArchiveReceiptText) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(currentArchiveReceiptText).then(function() {
+      showNotice('📋 Электронный чек скопирован!');
+    });
+  }
+}
+
+function shareArchiveBatchReceipt() {
+  haptic('light');
+  if (!currentArchiveReceiptText) return;
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.openTelegramLink) {
+    const shareUrl = ['https:', '', 't.me', 'share', 'url'].join('/') + '?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(currentArchiveReceiptText);
+    tg.openTelegramLink(shareUrl);
+  } else if (navigator.share) {
+    navigator.share({ title: 'Чек поставки', text: currentArchiveReceiptText }).catch(function() {});
+  } else {
+    copyArchiveBatchReceipt();
+  }
+}
+
+function backToArchiveBatchesList() {
+  haptic('light');
+  currentArchiveBatchFilter = null;
+  switchTab('archive', null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderArchiveBatchesList(archivedOrders) {

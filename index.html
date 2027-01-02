@@ -552,7 +552,9 @@
     <section id="tab-archive-batch" class="tab">
       <div class="section-head">
         <button type="button" class="btn-secondary" onclick="backToArchiveBatchesList()">← К поставкам</button>
+        <button type="button" class="btn-secondary" onclick="openArchiveBatchReceiptModal()">🧾 Чек поставки</button>
       </div>
+
       <div class="card" style="padding:14px 16px;">
         <div style="font-size:17px; font-weight:800;" id="archBatchDetailTitle">📦 Поставка</div>
         <div style="font-size:12px; color:var(--text-sec); margin-top:2px;" id="archBatchDetailSub">—</div>
@@ -1117,6 +1119,24 @@
     </div>
   </div>
 </div>
+  <!-- МОДАЛЬНОЕ ОКНО: ЭЛЕКТРОННЫЙ ЧЕК ВЫДАННОЙ ПОСТАВКИ -->
+  <div class="modal-backdrop" id="archiveReceiptModal" onclick="if(event.target===this) closeArchiveBatchReceiptModal()">
+    <div class="modal-sheet" style="max-height:88vh; display:flex; flex-direction:column;">
+      <div class="modal-head">
+        <span style="font-size:15.5px; font-weight:800;">🧾 Электронный чек поставки</span>
+        <button type="button" class="btn-secondary" style="padding:5px 10px;" onclick="closeArchiveBatchReceiptModal()">✕</button>
+      </div>
+      <div id="archiveReceiptBody" style="overflow-y:auto; background:var(--surface-alt); border:1.5px dashed var(--border); border-radius:16px; padding:14px; font-size:12.5px; line-height:1.5; white-space:pre-line; margin-bottom:12px; user-select:all;"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-secondary" style="flex:1; padding:12px; border-radius:var(--radius-md); font-weight:700;" onclick="copyArchiveBatchReceipt()">
+          📋 Скопировать
+        </button>
+        <button type="button" class="btn-brand" style="flex:1; padding:12px;" onclick="shareArchiveBatchReceipt()">
+          <span>📤 Поделиться</span>
+        </button>
+      </div>
+    </div>
+  </div>
   <div id="createBatchModal" class="modal-backdrop" onclick="if(event.target===this) closeCreateBatchModal()">
   <div class="modal-sheet">
     <div class="modal-head">
