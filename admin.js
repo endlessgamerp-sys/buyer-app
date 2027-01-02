@@ -1487,11 +1487,6 @@ function saveSettings() {
     showNotice('❌ Ошибка сохранения.');
   });
 }
-let selectedReceiptClientByMode = {
-  PENDING: null,
-  APPROVED: null,
-  REJECTED: null
-};
 
 function ensureAdminReceiptsSection() {
   if (document.getElementById('tab-adm-receipts')) return;
